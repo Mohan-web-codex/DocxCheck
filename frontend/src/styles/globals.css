@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* DocXcheck Master Design Tokens */
+  --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F1F5F9;
+  --color-border: #E2E8F0;
+  --color-border-subtle: #EDF2F7;
+  --color-text: #0F172A;
+  --color-text-muted: #64748B;
+  --color-primary: #2563EB;
+  --color-primary-hover: #1D4ED8;
+  --color-primary-soft: #EFF6FF;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #0284C7;
+
+  /* Document Comparison Tokens */
+  --color-match-exact: #2563EB;
+  --color-match-exact-bg: #EFF6FF;
+  --color-match-exact-border: #BFDBFE;
+
+  --color-match-near: #7C3AED;
+  --color-match-near-bg: #F5F3FF;
+  --color-match-near-border: #DDD6FE;
+
+  --color-match-semantic: #0D9488;
+  --color-match-semantic-bg: #F0FDFA;
+  --color-match-semantic-border: #99F6E4;
+
+  /* Border Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+/* Accessibility & Base Typography */
+html,
+body {
+  height: 100%;
+  background-color: var(--color-canvas);
+  color: var(--color-text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular Numerals for metrics, page counts, scores, and dates */
+.num-tabular,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* High-Contrast Focus Ring */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+/* Custom Scrollbar for dense document and split-pane viewers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+

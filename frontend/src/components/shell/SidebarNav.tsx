@@ -12,7 +12,9 @@ import {
   ShieldAlert,
   ChevronLeft,
   ChevronRight,
-import { ShieldCheck, Settings } from 'lucide-react';
+  ShieldCheck,
+  Settings,
+} from 'lucide-react';
 import { NavSection, ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
