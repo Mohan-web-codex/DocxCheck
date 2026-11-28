@@ -1,0 +1,47 @@
+# Environment files — keep local secrets out of Git
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+
+# Credentials and private key material
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
+service-account*.json
+
+# Dependencies and build output
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+build/
+coverage/
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+
+# Local runtime data, uploads and logs
+uploads/
+storage/
+data/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local databases and editor/OS files
+*.sqlite
+*.sqlite3
+*.db
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
