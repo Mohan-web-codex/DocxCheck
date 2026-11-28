@@ -1,0 +1,101 @@
+/**
+ * DocxCheck - Document Ingestion & Quarantine Verification Pipeline
+ * Validates file magic byte signatures, prevents archive/decompression bombs,
+ * checks cryptographic SHA-256 integrity, and prepares documents for async extraction.
+ */
+
+const crypto = require('crypto');
+
+// Magic byte signature constants
+const MAGIC_SIGNATURES = {
+  PDF: Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2D]), // %PDF-
+  ZIP_DOCX_XLSX: Buffer.from([0x50, 0x4B, 0x03, 0x04]), // PK\x03\x04
+};
+
+class IngestionService {
+  /**
+   * Inspects the binary header to verify actual file format, ignoring spoofed extensions.
+   */
+  verifyMagicBytes(buffer, declaredMimeType = '') {
+    if (!buffer || buffer.length < 5) {
+      return { isValid: false, detectedFormat: 'unknown', error: 'File is zero-byte or corrupted.' };
+    }
+
+    // PDF Check: Starts with %PDF-
+    if (buffer.subarray(0, 5).equals(MAGIC_SIGNATURES.PDF)) {
+      return { isValid: true, detectedFormat: 'pdf', mimeType: 'application/pdf' };
+    }
+
+    // DOCX / XLSX Check: PK zip header
+    if (buffer.subarray(0, 4).equals(MAGIC_SIGNATURES.ZIP_DOCX_XLSX)) {
+      const isSheet = declaredMimeType.includes('spreadsheet') || declaredMimeType.includes('excel');
+      return {
+        isValid: true,
+        detectedFormat: isSheet ? 'xlsx' : 'docx',
+        mimeType: isSheet
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      };
+    }
+
+    // Plain text check: Valid UTF-8 without non-printable control characters
+    if (this.isPrintableUtf8Text(buffer)) {
+      return { isValid: true, detectedFormat: 'txt', mimeType: 'text/plain' };
+    }
+
+    return {
+      isValid: false,
+      detectedFormat: 'unsupported',
+      error: 'File signature mismatch or unsupported media type. Allowed formats: PDF, DOCX, XLSX, TXT.',
+    };
+  }
+
+  /**
+   * Validates plain text content.
+   */
+  isPrintableUtf8Text(buffer) {
+    // Check first 1024 bytes for binary null bytes
+    const sample = buffer.subarray(0, Math.min(1024, buffer.length));
+    for (let i = 0; i < sample.length; i++) {
+      if (sample[i] === 0x00) return false; // Null byte indicates binary
+    }
+    try {
+      const text = sample.toString('utf-8');
+      return text.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Validates file checksum against client declaration.
+   */
+  verifyChecksum(buffer, clientSha256) {
+    const serverSha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+    const matches = clientSha256 ? serverSha256.toLowerCase() === clientSha256.toLowerCase() : true;
+
+    return {
+      matches,
+      serverSha256,
+      clientSha256,
+    };
+  }
+
+  /**
+   * Validates decompression safety (guards against ZIP bombs).
+   */
+  verifyDecompressionRatio(compressedSize, uncompressedSize) {
+    if (compressedSize <= 0) return false;
+    const ratio = uncompressedSize / compressedSize;
+    // Reject files expanding greater than 25:1
+    return ratio <= 25.0;
+  }
+}
+
+const ingestionService = new IngestionService();
+
+module.exports = {
+  IngestionService,
+  ingestionService,
+  MAGIC_SIGNATURES,
+};
