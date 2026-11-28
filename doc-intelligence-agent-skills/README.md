@@ -1,8 +1,14 @@
 # DocxCheck — Agent Skills & Engineering Playbook
 
-This directory contains project-specific engineering skills, product/architecture documentation and design guidance for DocxCheck.
+This directory contains the canonical detailed project skills, engineering documentation and design guidance for DocxCheck.
 
-## Agent skills
+## Antigravity discovery
+
+Antigravity workspace skills are exposed at the repository root in `.agents/skills/<skill-name>/SKILL.md`. Those root-level files are short discovery wrappers that direct the agent to the canonical detailed skill files in this directory. This avoids maintaining two full copies of each skill while making them discoverable by Antigravity.
+
+The root `AGENTS.md` is the always-on repository rule set. Read it before implementation.
+
+## Canonical detailed skills
 
 - `.agent/skills/design-taste/SKILL.md` — visual quality and design restraint.
 - `.agent/skills/ui-ux-pro/SKILL.md` — UX and frontend implementation. Defer visual implementation until approved Figma designs are supplied.
@@ -22,13 +28,14 @@ This directory contains project-specific engineering skills, product/architectur
 - `docs/SECURITY.md` — security baseline.
 - `docs/TEST_PLAN.md` — verification matrix and release gates.
 - `docs/WORKFLOWS.md` — product and processing workflows.
+- `docs/REPOSITORY_AUDIT.md` — first-pass audit of the actual checked-in implementation and known drift.
 - `design-system/MASTER.md` — initial design system; approved Figma work supersedes speculative UI work.
 
-## Using with Antigravity
+## Current engineering phase
 
-Open the repository root in Antigravity. Start by reading root `AGENTS.md` and this file. Then read the skill relevant to the bounded task. Audit the existing implementation before writing code. Keep work incremental and verify it with actual commands.
+Backend and architecture first. Prioritize backend-engineering, api-contracts, document-architecture, document-security, secrets-configuration, document-intelligence, repository-maintenance and document-testing. Do not redesign or implement frontend screens until the product owner supplies approved Figma designs.
 
-For the current backend-first phase, prioritize backend-engineering, api-contracts, document-architecture, document-security, secrets-configuration, document-intelligence, repository-maintenance and document-testing. Defer UI/UX implementation until approved Figma designs are supplied.
+For every task, inspect the existing code, work in a small branch-sized change, run relevant checks, inspect the diff, and report PASS / FAIL / NOT RUN / BLOCKED truthfully.
 
 ## Product guardrails
 
