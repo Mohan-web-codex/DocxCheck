@@ -1,6 +1,17 @@
 ---
 name: document-security
 description: Threat-model and secure the document workspace, APIs, file-processing pipeline, AI features, exports and multi-tenant data.
+scope:
+  - documents, OCR, providers, storage, APIs, exports and tenant boundaries
+  - threat models, security controls, abuse cases, audit and incident readiness
+trigger_rules:
+  - Use before changing file handling, AI behavior, storage, search, exports, deletion or authorization.
+  - Use with authentication-authorization and secrets-configuration for identity and configuration boundaries.
+  - Use with document-testing for security regression and release evidence.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
+  - doc-intelligence-agent-skills/docs/TEST_PLAN.md
 ---
 
 # Document Security Skill — DocuScope
@@ -96,3 +107,44 @@ For every review, produce:
 6. controls not tested.
 
 Do not claim “secure,” “compliant,” or “penetration-tested” without evidence. Flag uncertain items for human verification.
+
+## Mandatory workflow
+
+1. Name assets, actors, trust boundaries and abuse cases, including malicious members, poisoned documents and compromised providers.
+2. Inspect actual authentication, object authorization, upload, parser, storage, search, queue, provider, log, export and deletion paths.
+3. Apply deny-by-default access, private storage, resource limits, safe parsing, tenant scope, redaction and auditability.
+4. Treat files, extracted text, OCR, web sources, retrieved chunks and model output as untrusted.
+5. Add negative tests for IDOR/BOLA, cross-tenant access, malicious files, prompt injection, SSRF, XSS and unsafe exports.
+6. Report severity, evidence, impact, remediation, regression test, residual risk, owner and untested controls.
+
+## Concrete checklist
+
+- [ ] Assets and trust boundaries are explicit.
+- [ ] Every object, job, search result, cache, export and signed URL is workspace-authorized.
+- [ ] File and parser resource limits are server-side.
+- [ ] Parsers/OCR run in isolated workers with restricted filesystem/network access.
+- [ ] Retention/deletion/legal-hold behavior is documented.
+- [ ] Provider data use, retention and training policy are explicit.
+- [ ] Logs contain no secrets, signed URLs or raw document text.
+
+## Security constraints
+
+- Deny by default; never trust frontend filtering or client roles.
+- Disable macros, scripts and external links and restrict parser/OCR network access.
+- Do not fetch embedded URLs by default; if required, allowlist and block private/link-local destinations.
+- Separate system instructions from document data, allowlist tools and validate model outputs.
+- Do not claim secure, compliant or penetration-tested without evidence.
+
+## Definition of done
+
+- [ ] Threat model and residual risk are recorded.
+- [ ] Controls are implemented or clearly marked proposed.
+- [ ] High-risk paths have regression tests.
+- [ ] Findings have evidence and an owner.
+- [ ] Manual/provider/compliance checks are marked NOT TESTED or BLOCKED.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`
+- `doc-intelligence-agent-skills/docs/TEST_PLAN.md`

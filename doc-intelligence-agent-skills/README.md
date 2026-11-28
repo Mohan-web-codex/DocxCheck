@@ -6,7 +6,7 @@ This directory contains the canonical detailed project skills, engineering docum
 
 Antigravity workspace skills are exposed at the repository root in `.agents/skills/<skill-name>/SKILL.md`. Those root-level files are short discovery wrappers that direct the agent to the canonical detailed skill files in this directory. This avoids maintaining two full copies of each skill while making them discoverable by Antigravity.
 
-The root `AGENTS.md` is the always-on repository rule set. Read it before implementation.
+The root `AGENTS.md` is the always-on repository rule set. Read it before implementation. GitHub login is only needed to access a connected private/local repository; never put credentials or API keys in a skill file. Application login is covered by `authentication-authorization`.
 
 ## Canonical detailed skills
 

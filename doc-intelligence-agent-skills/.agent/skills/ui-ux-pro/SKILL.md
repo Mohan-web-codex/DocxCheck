@@ -1,6 +1,17 @@
 ---
 name: ui-ux-pro
-description: Design and implement accessible, responsive, production-grade UX for a multilingual document analysis workspace.
+description: Design and implement accessible, responsive UX for the multilingual document workspace after approved Figma direction exists.
+scope:
+  - information architecture, user flows, responsive behavior and accessible UI
+  - upload, comparison, review, OCR correction, summary, translation and export states
+trigger_rules:
+  - Use before frontend UX or implementation.
+  - Until approved Figma designs arrive, defer speculative visual implementation and limit changes to explicit integration, accessibility or security defects.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/design-system/MASTER.md
+  - doc-intelligence-agent-skills/docs/PRODUCT_SPEC.md
+  - doc-intelligence-agent-skills/docs/WORKFLOWS.md
 ---
 
 # UI/UX Pro Skill — DocuScope
@@ -104,3 +115,46 @@ A screen is not done until:
 - errors are actionable;
 - tests and build pass;
 - the change is limited to the requested scope.
+
+## Mandatory workflow
+
+1. Inspect router, component library, tokens, tests, API contracts and current behavior.
+2. Define one user journey, actions, required data, permission model and loading/empty/partial/error/denied/success states.
+3. Obtain and follow approved Figma; reuse primitives and tokens and document deviations.
+4. Keep client state typed and explicit; keep authorization on the server.
+5. Render document content safely and keep source references, OCR confidence, generated status and review controls visible.
+6. Preserve input after failures, confirm destructive actions and make long-running work cancellable when safe.
+7. Verify desktop/tablet/mobile, keyboard, screen-reader, focus, contrast, zoom, long strings, RTL/mixed scripts and reduced motion.
+8. Add component/accessibility tests and report unrun checks honestly.
+
+## Concrete checklist
+
+- [ ] Comparison labels targets, sources, method and corpus scope.
+- [ ] OCR uncertainty, citations, generated status and review needs are visible.
+- [ ] Loading, empty, partial, failed, retry, cancelled and denied states are actionable.
+- [ ] Long filenames, translations, citations and tables do not clip or overflow.
+- [ ] Destructive actions require confirmation and remain discoverable on small screens.
+- [ ] No raw HTML, secrets, tokens or private text leak into logs, URLs, analytics or toasts.
+- [ ] New interactions have component and accessibility coverage.
+
+## Security constraints
+
+- Never make authorization decisions in the browser.
+- Do not trust hidden controls, route guards or client-supplied workspace IDs.
+- Do not invent similarity scores, citations, sources, progress or success states.
+- Never put secrets or raw sensitive content in browser storage or telemetry.
+
+## Definition of done
+
+- [ ] Approved Figma and design tokens are identified.
+- [ ] Primary flow and relevant states are implemented.
+- [ ] Keyboard, screen-reader, responsive and reduced-motion behavior are checked.
+- [ ] Tests/build pass or are reported as NOT TESTED/BLOCKED.
+- [ ] The change stays within approved scope and does not alter unrelated visual behavior.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/design-system/MASTER.md`
+- `doc-intelligence-agent-skills/docs/PRODUCT_SPEC.md`
+- `doc-intelligence-agent-skills/docs/WORKFLOWS.md`

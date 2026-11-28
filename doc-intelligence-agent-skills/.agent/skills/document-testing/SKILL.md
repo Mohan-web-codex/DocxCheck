@@ -1,6 +1,17 @@
 ---
 name: document-testing
-description: Create a layered, evidence-based testing strategy for the DocuScope frontend, APIs, processing jobs, AI outputs, security and exports.
+description: Create a layered, evidence-based testing strategy for APIs, processing jobs, AI outputs, security, exports, accessibility and performance.
+scope:
+  - static, unit, component, API, worker, end-to-end, security, AI evaluation and resilience checks
+  - evidence reporting with PASS, FAIL, NOT TESTED or BLOCKED
+trigger_rules:
+  - Use before adding features, fixing bugs, changing contracts or claiming readiness.
+  - Pair with the skill that governs the behavior under test.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/TEST_PLAN.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
+  - doc-intelligence-agent-skills/docs/WORKFLOWS.md
 ---
 
 # Testing Skill — DocuScope
@@ -102,3 +113,45 @@ A release candidate should not pass if:
 - AI quality has not been measured for the advertised languages.
 
 Separate **automated pass**, **manual pass**, **not tested**, and **blocked**. Do not treat missing hardware/provider credentials as a pass.
+
+## Mandatory workflow
+
+1. Translate acceptance criteria into behavior, security boundaries, failure states and release gates.
+2. Identify affected layers, fixtures, providers, environment constraints and deterministic seams.
+3. Use synthetic or approved fixtures; keep confidential documents and credentials out of tests.
+4. Add the smallest useful unit, integration, regression, security, evaluation or accessibility coverage.
+5. Run targeted checks first, then package-wide checks and builds; record command, environment, result and evidence.
+6. Classify every check PASS, FAIL, NOT TESTED or BLOCKED and review residual risk.
+
+## Concrete checklist
+
+- [ ] Static checks cover formatting, lint, types, dependencies and secrets where available.
+- [ ] API tests cover validation, authentication, authorization, tenancy, pagination, idempotency and safe errors.
+- [ ] Worker tests cover parsing, OCR, retries, timeouts, cancellation, crash recovery and artifacts.
+- [ ] Intelligence tests cover exact/near-exact/semantic/common-phrase/quotation/OCR-noise and multilingual cases.
+- [ ] Generation tests cover citations, incomplete sources, terminology, names, numbers and scripts.
+- [ ] Exports cover authorization, fidelity, filenames, MIME and formula injection.
+- [ ] Security covers IDOR/BOLA, prompt injection, malicious files, rate limits, signed URL expiry and redaction.
+- [ ] Accessibility/resilience covers keyboard, focus, announcements, contrast, zoom, reduced motion, large files and outages.
+
+## Security constraints
+
+- Never use real customer documents, credentials or provider keys in fixtures, logs or screenshots.
+- Keep adversarial fixtures isolated and bounded.
+- Keep evaluation datasets versioned, consented/licensed and separate from prompt examples.
+- Do not hide failures with skips or claim a manual/provider check passed without observing it.
+
+## Definition of done
+
+- [ ] Relevant checks execute successfully or are marked NOT TESTED/BLOCKED with a reason.
+- [ ] Bug fixes have regression tests where practical.
+- [ ] Release gates include tenant isolation, export authorization, original preservation, security severity and accessibility.
+- [ ] AI claims have representative evidence by relevant language/script/file type.
+- [ ] Results are reproducible from documented commands and fixture versions.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/TEST_PLAN.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`
+- `doc-intelligence-agent-skills/docs/WORKFLOWS.md`

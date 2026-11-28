@@ -1,6 +1,16 @@
 ---
 name: secrets-configuration
 description: Audit, configure and protect secrets, environment variables, credentials and deployment configuration in DocxCheck.
+scope:
+  - local, test, staging and production configuration
+  - secret storage, startup validation, logging, CI and browser exposure
+trigger_rules:
+  - Use before adding, renaming, reading, logging or deploying configuration.
+  - Use with authentication-authorization for session, JWT, OTP or provider credential changes.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
+  - doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md
 ---
 
 # Secrets & Configuration Skill — DocxCheck
@@ -66,3 +76,39 @@ Review exceptions carefully; do not broadly ignore legitimate source templates.
 - [ ] No server secret enters browser code or public env vars.
 - [ ] CI secret scanning is configured.
 - [ ] Findings distinguish confirmed secret, placeholder, public identifier and uncertain value.
+
+## Mandatory workflow
+
+1. Inspect tracked files and environment history without printing values.
+2. Classify variables by sensitivity, purpose, owner, environment and rotation path.
+3. Centralize typed startup parsing and fail closed for required production values.
+4. Verify ignore rules, safe examples, client bundles, logs, errors, analytics and CI output.
+5. Run scanning and report only redacted path/type/commit evidence; provider rotation is owner-confirmed.
+
+## Concrete checklist
+
+- [ ] `.env` and credential files are ignored while safe examples remain trackable.
+- [ ] No real secret appears in source, docs, fixtures, screenshots, bundles or CI output.
+- [ ] Required production values fail fast and formats are validated.
+- [ ] Environments use separate least-privilege credentials.
+- [ ] No server secret reaches `NEXT_PUBLIC_*`, browser storage, URLs, errors, logs or analytics.
+
+## Security constraints
+
+- Never print, paste, echo, return or commit secret values.
+- Never log `process.env`, authorization headers, OTPs, tokens, private keys, signed URLs or provider configuration.
+- Deleting a leaked value does not rotate it; provider rotation must be confirmed.
+- Do not claim a complete history result without scanning complete reachable history.
+
+## Definition of done
+
+- [ ] Current-tree and history risk are distinguished.
+- [ ] Ignore rules, safe examples and startup validation are verified.
+- [ ] Exposure paths and required rotations are recorded without values.
+- [ ] No credential value is present in the change.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`
+- `doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md`

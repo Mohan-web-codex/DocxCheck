@@ -1,8 +1,18 @@
 ---
 name: document-security
-description: Use this skill for threat modeling, authentication, authorization, upload handling, AI safety, data isolation, retention and secrets. Before acting, read and follow `doc-intelligence-agent-skills/.agent/skills/document-security/SKILL.md` and `doc-intelligence-agent-skills/docs/SECURITY.md`. Do not claim a control is implemented or compliant without evidence and tests.
+description: Threat-model and secure the document workspace, APIs, file-processing pipeline, AI features, exports and multi-tenant data.
+scope:
+  - documents, OCR, providers, storage, APIs, exports and tenant boundaries
+  - threat models, security controls, abuse cases, audit and incident readiness
+trigger_rules:
+  - Use before changing file handling, AI behavior, storage, search, exports, deletion or authorization.
+  - Use with authentication-authorization and secrets-configuration for identity and configuration boundaries.
+  - Use with document-testing for security regression and release evidence.
+canonical: doc-intelligence-agent-skills/.agent/skills/document-security/SKILL.md
 ---
 
 # Document Security
 
-This is the Antigravity workspace discovery entry for the canonical project skill. Read the exact canonical file named in the description before making changes, then follow it together with the repository-root `AGENTS.md`. Do not treat this wrapper as a replacement for the canonical skill.
+Read the canonical skill, root `AGENTS.md`, and the relevant implementation before acting. Follow the canonical mandatory workflow, checklists, security constraints and definition of done.
+
+
