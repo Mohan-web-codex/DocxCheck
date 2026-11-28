@@ -10,6 +10,7 @@ The root `AGENTS.md` is the always-on repository rule set. Read it before implem
 
 ## Canonical detailed skills
 
+- `.agent/skills/authentication-authorization/SKILL.md` — application login, OTP/password, sessions, MFA, membership, roles and object authorization.
 - `.agent/skills/design-taste/SKILL.md` — visual quality and design restraint.
 - `.agent/skills/ui-ux-pro/SKILL.md` — UX and frontend implementation. Defer visual implementation until approved Figma designs are supplied.
 - `.agent/skills/document-architecture/SKILL.md` — system boundaries, data model and async processing.
@@ -33,7 +34,7 @@ The root `AGENTS.md` is the always-on repository rule set. Read it before implem
 
 ## Current engineering phase
 
-Backend and architecture first. Prioritize backend-engineering, api-contracts, document-architecture, document-security, secrets-configuration, document-intelligence, repository-maintenance and document-testing. Do not redesign or implement frontend screens until the product owner supplies approved Figma designs.
+Backend and architecture first. Prioritize authentication-authorization, backend-engineering, api-contracts, document-architecture, document-security, secrets-configuration, document-intelligence, repository-maintenance and document-testing. Do not redesign or implement frontend screens until the product owner supplies approved Figma designs.
 
 For every task, inspect the existing code, work in a small branch-sized change, run relevant checks, inspect the diff, and report PASS / FAIL / NOT RUN / BLOCKED truthfully.
 
@@ -46,3 +47,4 @@ For every task, inspect the existing code, work in a small branch-sized change, 
 - AI summaries/translations are drafts unless a separate qualified review/certification process exists.
 - Customer content is not used for training by default.
 - No unlicensed internet-wide or academic-corpus plagiarism claims.
+- No credentials, API keys, OTPs, session tokens or private document content belong in skills.
