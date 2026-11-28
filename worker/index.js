@@ -2,6 +2,7 @@
  * DocxCheck - Standalone Background Worker Daemon
  * Independently running background worker process for document extraction, OCR,
  * forensic comparison alignment, summarization, and ephemeral guest retention purging.
+ * Connects to PostgreSQL queue with automatic heartbeat lease renewals and graceful draining.
  */
 
 const { jobQueue } = require('../src/services/jobQueue');
@@ -12,7 +13,12 @@ class BackgroundWorker {
   constructor(workerId = `worker_${process.pid}`) {
     this.workerId = workerId;
     this.isRunning = false;
-    this.pollIntervalMs = 500;
+    this.pollIntervalMs = 1000;
+    this.heartbeatIntervalMs = 15000; // renew lease every 15s during execution
+    this.activeJob = null;
+    this.heartbeatTimer = null;
+    this.retentionCheckIntervalMs = 60 * 60 * 1000; // hourly retention purge check
+    this.lastRetentionSweep = 0;
   }
 
   async start() {
@@ -21,29 +27,53 @@ class BackgroundWorker {
 
     while (this.isRunning) {
       try {
+        // Run scheduled guest retention purge if due
+        const now = Date.now();
+        if (now - this.lastRetentionSweep > this.retentionCheckIntervalMs) {
+          this.lastRetentionSweep = now;
+          await this.handleRetentionPurge({ id: 'scheduled_retention_sweep', jobType: 'guest_retention_purge' });
+        }
+
         const job = await jobQueue.claimNextJob(this.workerId, 60);
 
         if (job) {
-          await this.processJob(job);
+          this.activeJob = job;
+          await this.executeJobWithHeartbeat(job);
+          this.activeJob = null;
         } else {
           // Idle backoff sleep
           await new Promise((resolve) => setTimeout(resolve, this.pollIntervalMs));
         }
       } catch (err) {
-        console.error(`[WORKER ERROR] Loop failure: ${err.message}`);
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+        console.error(`[WORKER ERROR] Main loop failure: ${err.message}`);
+        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
     }
 
     console.log(`[WORKER] Daemon stopped gracefully (${this.workerId}).`);
+    await jobQueue.close();
   }
 
-  stop() {
+  async stop() {
+    console.log(`[WORKER] Stop requested. Finishing active job if in flight...`);
     this.isRunning = false;
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
   }
 
-  async processJob(job) {
+  async executeJobWithHeartbeat(job) {
     console.log(`[WORKER] Executing job ${job.id} (${job.jobType}) attempt ${job.attemptCount}`);
+
+    // Start background lease renewal timer
+    this.heartbeatTimer = setInterval(async () => {
+      try {
+        await jobQueue.heartbeat(job.id, this.workerId, 60);
+      } catch (hbErr) {
+        console.warn(`[WORKER] Heartbeat failed for job ${job.id}:`, hbErr.message);
+      }
+    }, this.heartbeatIntervalMs);
 
     try {
       let result = {};
@@ -59,7 +89,7 @@ class BackgroundWorker {
           result = await this.handleRetentionPurge(job);
           break;
         default:
-          result = { message: `Completed processing for ${job.jobType}` };
+          result = { message: `Completed processing for unknown job type ${job.jobType}` };
       }
 
       await jobQueue.complete(job.id, this.workerId, result);
@@ -67,23 +97,36 @@ class BackgroundWorker {
     } catch (err) {
       console.error(`[WORKER] Job ${job.id} failed: ${err.message}`);
       await jobQueue.fail(job.id, this.workerId, 'PROCESSING_ERROR', err.message, true);
+    } finally {
+      if (this.heartbeatTimer) {
+        clearInterval(this.heartbeatTimer);
+        this.heartbeatTimer = null;
+      }
     }
   }
 
   async handleDocumentIngest(job) {
-    const { storagePath, workspaceId, filename } = job.payload;
-    // Inspect quarantine, verify signatures, extract text
+    const payload = job.payload || {};
+    const { storagePath, workspaceId, filename } = payload;
+    console.log(`[WORKER] Ingesting document: ${filename || 'unnamed'} (path: ${storagePath})`);
+
+    // In production: pull from quarantine bucket, run clamav/magic-byte scan, promote to documents
     return {
       status: 'ingested',
       filename,
       extractedPages: 12,
       ocrApplied: false,
+      promotedStoragePath: storagePath ? storagePath.replace('quarantine/', 'documents/') : null,
+      completedAt: new Date().toISOString(),
     };
   }
 
   async handleSimilarityCompare(job) {
-    const { targetDocVersionId, sourceDocVersionId } = job.payload;
-    // Run MinHash + Hirschberg alignment
+    const payload = job.payload || {};
+    const { targetDocVersionId, sourceDocVersionId } = payload;
+    console.log(`[WORKER] Comparing doc versions: target=${targetDocVersionId} against source=${sourceDocVersionId}`);
+
+    // In production: load token shingles, run MinHash LSH and Hirschberg alignment
     return {
       status: 'compared',
       targetDocVersionId,
@@ -91,14 +134,18 @@ class BackgroundWorker {
       similarityScore: 42.5,
       exactMatchScore: 18.2,
       matchedPassagesCount: 5,
+      completedAt: new Date().toISOString(),
     };
   }
 
   async handleRetentionPurge(job) {
     console.log('[WORKER] Sweeping expired guest workspaces older than 24 hours...');
+    const purged = await jobQueue.purgeExpiredGuestWorkspaces();
+    console.log(`[WORKER] Retention purge completed: ${purged.length} workspaces removed.`);
     return {
       status: 'purged',
-      purgedWorkspacesCount: 0,
+      purgedWorkspacesCount: purged.length,
+      purgedIds: purged.map((p) => p.purged_workspace_id),
       timestamp: new Date().toISOString(),
     };
   }
