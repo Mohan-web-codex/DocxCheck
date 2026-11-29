@@ -5,11 +5,13 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const AdmZip = require('adm-zip');
+const jwt = require('jsonwebtoken');
 
 const app = require('../server');
 const { BackgroundWorker } = require('../worker/index');
 const { extractionService } = require('../src/services/extractionService');
 const { quotaEngine } = require('../src/services/quotaEngine');
+const { jobQueue } = require('../src/services/jobQueue');
 
 describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
   let server;
@@ -284,6 +286,144 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
     });
     assert.equal(crossJobCancelRes.status, 403);
     assert.equal(crossJobCancelRes.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+  });
+
+  it('7b. Enforces tenant isolation for PostgreSQL row shape (workspace_id) and blocks cross-workspace operations', async () => {
+    // 1. Establish two distinct guest workspaces
+    const guestARes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
+    const tokenA = guestARes.body.data.token;
+    const workspaceIdA = guestARes.body.data.workspace.id;
+
+    const guestBRes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
+    const tokenB = guestBRes.body.data.token;
+
+    // 2. Seed a job using raw PostgreSQL row shape (snake_case workspace_id, no workspaceId)
+    const pgJobId = `job_pg_shape_${Date.now()}`;
+    jobQueue.jobs.set(pgJobId, {
+      id: pgJobId,
+      workspace_id: workspaceIdA,
+      job_type: 'document_ingest',
+      status: 'queued',
+      stage: 'queued',
+      payload: { documentId: 'doc_pg_test_1' },
+      attempt_count: 0,
+      max_attempts: 3,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+    // 3. Foreign tenant (Guest B) attempts to read Guest A's PostgreSQL-shaped job -> must return 403
+    const crossRead = await apiRequest(`/api/v1/jobs/${pgJobId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    assert.equal(crossRead.status, 403);
+    assert.equal(crossRead.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+
+    // 4. Foreign tenant (Guest B) attempts to cancel Guest A's PostgreSQL-shaped job -> must return 403
+    const crossCancel = await apiRequest(`/api/v1/jobs/${pgJobId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenB}` },
+    });
+    assert.equal(crossCancel.status, 403);
+    assert.equal(crossCancel.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+
+    // 5. Authorized owner (Guest A) reads the job -> must succeed with 200 and normalized job payload
+    const ownerRead = await apiRequest(`/api/v1/jobs/${pgJobId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    assert.equal(ownerRead.status, 200);
+    assert.equal(ownerRead.body.data.job.id, pgJobId);
+    assert.equal(ownerRead.body.data.job.status, 'queued');
+
+    // 6. Authorized owner (Guest A) cancels the job -> must succeed with 200
+    const ownerCancel = await apiRequest(`/api/v1/jobs/${pgJobId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenA}` },
+    });
+    assert.equal(ownerCancel.status, 200);
+    assert.equal(ownerCancel.body.data.job.status, 'cancelled');
+  });
+
+  it('7c. Fails closed when job workspace metadata is missing or null', async () => {
+    const guestRes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
+    const token = guestRes.body.data.token;
+
+    // Seed a job with missing/null workspace metadata
+    const unownedJobId = `job_no_workspace_${Date.now()}`;
+    jobQueue.jobs.set(unownedJobId, {
+      id: unownedJobId,
+      workspaceId: null,
+      workspace_id: null,
+      jobType: 'document_ingest',
+      status: 'queued',
+      stage: 'queued',
+      payload: {},
+      attemptCount: 0,
+      maxAttempts: 3,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    // Read attempt must fail closed (403, NOT 200 or bypass)
+    const readRes = await apiRequest(`/api/v1/jobs/${unownedJobId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(readRes.status, 403);
+    assert.equal(readRes.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+
+    // Cancel attempt must fail closed (403)
+    const cancelRes = await apiRequest(`/api/v1/jobs/${unownedJobId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(cancelRes.status, 403);
+    assert.equal(cancelRes.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+  });
+
+  it('7d. Fails closed when caller authentication token lacks workspace claim', async () => {
+    // 1. Create a regular owned job
+    const guestRes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
+    const token = guestRes.body.data.token;
+    const workspaceId = guestRes.body.data.workspace.id;
+
+    const normalJobId = `job_normal_${Date.now()}`;
+    jobQueue.jobs.set(normalJobId, {
+      id: normalJobId,
+      workspaceId,
+      jobType: 'document_ingest',
+      status: 'queued',
+      stage: 'queued',
+      payload: {},
+      attemptCount: 0,
+      maxAttempts: 3,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    // 2. Generate signed token missing workspace claims (no sub, _id, or workspace_id)
+    const tokenWithoutWorkspace = jwt.sign(
+      { role: 'anonymous_caller_missing_claims' },
+      process.env.JWT_SECRET
+    );
+
+    // Read attempt must fail closed (403)
+    const readRes = await apiRequest(`/api/v1/jobs/${normalJobId}`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${tokenWithoutWorkspace}` },
+    });
+    assert.equal(readRes.status, 403);
+    assert.equal(readRes.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
+
+    // Cancel attempt must fail closed (403)
+    const cancelRes = await apiRequest(`/api/v1/jobs/${normalJobId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${tokenWithoutWorkspace}` },
+    });
+    assert.equal(cancelRes.status, 403);
+    assert.equal(cancelRes.body.error.code, 'FORBIDDEN_WORKSPACE_ACCESS');
   });
 
   it('8. Generates authorized signed download URLs for owner', async () => {

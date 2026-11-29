@@ -1,8 +1,15 @@
 ---
 name: design-taste
-description: Use this skill for visual design quality, composition, typography, spacing, motion restraint and avoiding generic template aesthetics. Before acting, read and follow `doc-intelligence-agent-skills/.agent/skills/design-taste/SKILL.md` and `doc-intelligence-agent-skills/design-system/MASTER.md`. The nested file is the canonical detailed guidance. During the current backend-first phase, do not modify frontend design unless explicitly requested.
+description: Create distinctive, calm and credible visual direction for the DocuScope document workspace without generic AI-demo patterns.
+scope:
+  - visual hierarchy, typography, spacing, color, density, states and motion
+  - Figma/design-system review and visual acceptance criteria
+trigger_rules:
+  - Use before visual design or UI implementation.
+  - During backend-first work, defer frontend design changes until approved Figma work is supplied.
+canonical: doc-intelligence-agent-skills/.agent/skills/design-taste/SKILL.md
 ---
 
 # Design Taste
 
-This is the Antigravity workspace discovery entry for the canonical project skill. Read the exact canonical file named in the description before making changes, then follow it together with the repository-root `AGENTS.md`. Do not treat this wrapper as a replacement for the canonical skill.
+Read the canonical skill, root `AGENTS.md`, and the relevant implementation before acting. Follow the canonical mandatory workflow, checklists, security constraints and definition of done.

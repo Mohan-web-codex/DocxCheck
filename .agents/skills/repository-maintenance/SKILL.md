@@ -1,8 +1,15 @@
 ---
 name: repository-maintenance
-description: Use this skill for Git hygiene, branching, commits, dependencies, CI and documentation maintenance. Before acting, read and follow `doc-intelligence-agent-skills/.agent/skills/repository-maintenance/SKILL.md` and root `AGENTS.md`. Preserve user changes and never merge without explicit approval.
+description: Maintain DocxCheck structure, branches, commits, dependencies, CI, documentation and release hygiene.
+scope:
+  - Git history, branch and pull-request workflow
+  - package manifests, lockfiles, CI, docs, generated files and repository structure
+trigger_rules:
+  - Use before changing repository structure, dependencies, CI, documentation or branch state.
+  - Preserve unrelated work and the existing open draft PR; never merge without explicit approval.
+canonical: doc-intelligence-agent-skills/.agent/skills/repository-maintenance/SKILL.md
 ---
 
 # Repository Maintenance
 
-This is the Antigravity workspace discovery entry for the canonical project skill. Read the exact canonical file named in the description before making changes, then follow it together with the repository-root `AGENTS.md`. Do not treat this wrapper as a replacement for the canonical skill.
+Read the canonical skill, root `AGENTS.md`, and the relevant implementation before acting. Follow the canonical mandatory workflow, checklists, security constraints and definition of done.

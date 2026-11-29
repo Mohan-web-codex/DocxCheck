@@ -27,12 +27,15 @@ function createJobsRouter(authMiddleware) {
         });
       }
 
-      // Verify workspace ownership
-      if (job.workspaceId && req.user.workspaceId && job.workspaceId !== req.user.workspaceId) {
+      // Verify workspace ownership (Fail-closed: requires matching authenticated workspace and job workspace)
+      const jobWorkspaceId = job.workspaceId || job.workspace_id;
+      const callerWorkspaceId = req.user?.workspaceId || req.user?.workspace_id;
+
+      if (!jobWorkspaceId || !callerWorkspaceId || jobWorkspaceId !== callerWorkspaceId) {
         return res.status(403).json({
           error: {
             code: 'FORBIDDEN_WORKSPACE_ACCESS',
-            message: 'Access denied: Job belongs to another workspace.',
+            message: 'Access denied: Job belongs to another workspace or workspace context is missing.',
             requestId: req.id,
           },
         });
@@ -85,12 +88,15 @@ function createJobsRouter(authMiddleware) {
         });
       }
 
-      // Verify workspace ownership
-      if (existingJob.workspaceId && req.user.workspaceId && existingJob.workspaceId !== req.user.workspaceId) {
+      // Verify workspace ownership (Fail-closed: requires matching authenticated workspace and job workspace)
+      const jobWorkspaceId = existingJob.workspaceId || existingJob.workspace_id;
+      const callerWorkspaceId = req.user?.workspaceId || req.user?.workspace_id;
+
+      if (!jobWorkspaceId || !callerWorkspaceId || jobWorkspaceId !== callerWorkspaceId) {
         return res.status(403).json({
           error: {
             code: 'FORBIDDEN_WORKSPACE_ACCESS',
-            message: 'Access denied: Job belongs to another workspace.',
+            message: 'Access denied: Job belongs to another workspace or workspace context is missing.',
             requestId: req.id,
           },
         });

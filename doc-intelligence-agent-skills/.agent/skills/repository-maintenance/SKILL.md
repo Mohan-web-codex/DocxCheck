@@ -1,6 +1,16 @@
 ---
 name: repository-maintenance
-description: Maintain DocxCheck repository structure, branches, commits, dependencies, CI, documentation and release hygiene.
+description: Maintain DocxCheck structure, branches, commits, dependencies, CI, documentation and release hygiene.
+scope:
+  - Git history, branch and pull-request workflow
+  - package manifests, lockfiles, CI, docs, generated files and repository structure
+trigger_rules:
+  - Use before changing repository structure, dependencies, CI, documentation or branch state.
+  - Preserve unrelated work and the existing open draft PR; never merge without explicit approval.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/README.md
+  - doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md
 ---
 
 # Repository Maintenance Skill — DocxCheck
@@ -58,3 +68,39 @@ Always report:
 - outstanding risks and next action.
 
 Do not say “pushed,” “committed,” “fetched,” or “tested” unless the corresponding operation actually succeeded.
+
+## Mandatory workflow
+
+1. Inspect repository, branch, base, open PRs, status, instructions, manifests and lockfiles.
+2. State current state, bounded change, files, compatibility risk, rollback and verification plan.
+3. Preserve unrelated changes and use focused conventional commits; never rewrite shared history without approval.
+4. Keep canonical skills and concise wrappers in their documented paths and update the index.
+5. Run relevant checks, inspect the diff for secrets/generated files/unrelated formatting and report exact results.
+
+## Concrete checklist
+
+- [ ] Correct branch and intended base are confirmed.
+- [ ] Existing open PR and draft state are preserved.
+- [ ] Each changed file has a clear reason and is listed exactly.
+- [ ] Dependencies and lockfiles are synchronized if dependencies change.
+- [ ] Docs and indexes point to real paths.
+- [ ] Secrets, generated artifacts, local data and machine files are excluded.
+
+## Security constraints
+
+- Do not commit credentials, `.env`, private keys, dependency folders, build output, local databases, uploads, logs or generated binaries.
+- Do not force-push, amend, reset, merge or close a PR without explicit authorization.
+- Do not expose private repository credentials in skill files or reports.
+
+## Definition of done
+
+- [ ] The branch differs only by requested focused work.
+- [ ] The diff is reviewable and docs are internally consistent.
+- [ ] Verification is evidence-based and limitations are explicit.
+- [ ] The open draft PR remains open and unmerged.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/README.md`
+- `doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md`

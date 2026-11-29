@@ -96,7 +96,7 @@ class JobQueue {
     };
 
     this.jobs.set(jobId, job);
-    return { job, isDuplicate: false };
+    return { job: this._normalizeJob(job), isDuplicate: false };
   }
 
   /**
@@ -109,15 +109,15 @@ class JobQueue {
         const res = await this.pool.query(query, [workerId, leaseSeconds]);
         if (res.rows.length > 0) {
           const row = res.rows[0];
-          return {
+          return this._normalizeJob({
             id: row.job_id,
-            jobType: row.job_type,
-            workspaceId: row.workspace_id,
+            job_type: row.job_type,
+            workspace_id: row.workspace_id,
             payload: typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload,
-            attemptCount: row.attempt_count,
-            workerId,
+            attempt_count: row.attempt_count,
+            worker_id: workerId,
             status: 'leased',
-          };
+          });
         }
         return null;
       } catch (dbErr) {
@@ -139,7 +139,7 @@ class JobQueue {
         job.lastHeartbeatAt = now.toISOString();
         job.updatedAt = now.toISOString();
 
-        return job;
+        return this._normalizeJob(job);
       }
     }
 
@@ -240,7 +240,7 @@ class JobQueue {
     job.resultMetadata = resultMetadata;
     job.updatedAt = new Date().toISOString();
 
-    return job;
+    return this._normalizeJob(job);
   }
 
   /**
@@ -276,7 +276,7 @@ class JobQueue {
       job.status = 'failed';
     }
 
-    return job;
+    return this._normalizeJob(job);
   }
 
   /**

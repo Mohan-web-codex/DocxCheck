@@ -1,6 +1,18 @@
 ---
 name: api-contracts
 description: Define stable, secure, versioned HTTP and event contracts for DocxCheck before UI integration.
+scope:
+  - REST endpoints, event payloads and durable job resources
+  - schemas, runtime validation, API documentation and typed clients
+trigger_rules:
+  - Use before adding, changing, deprecating or consuming an API or event.
+  - Use with authentication-authorization for login and role behavior.
+  - Use with document-intelligence and document-testing for analysis contracts and evidence.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/WORKFLOWS.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
+  - doc-intelligence-agent-skills/docs/TEST_PLAN.md
 ---
 
 # API Contracts Skill — DocxCheck
@@ -97,3 +109,40 @@ Do not invent percentages when total work is unknown.
 - Idempotency and replay behavior are tested.
 - Pagination and upload limits are enforced.
 - API examples contain no secrets or real customer content.
+
+## Mandatory workflow
+
+1. Inspect current route ownership, version prefixes, middleware, schemas, tests and client consumers.
+2. Define method, path, auth/role requirements, schemas, errors, limits, idempotency and examples before coding.
+3. Update the contract source, runtime validators, documentation and client types together.
+4. Resolve workspace authorization before creating a job and re-check it at polling, cancellation, export and download.
+5. Test happy path, malformed input, authorization, replay, limits, provider failure and compatibility.
+
+## Concrete checklist
+
+- [ ] IDs are opaque, timestamps are UTC and pagination is bounded.
+- [ ] Success and error envelopes include a request/correlation ID.
+- [ ] 401/403/404/409/413/415/422/429 and safe 5xx behavior are intentional.
+- [ ] Side effects define replay and idempotency behavior.
+- [ ] Examples contain no secrets, customer content or storage keys.
+
+## Security constraints
+
+- Never return stack traces, provider raw responses, secrets, storage keys or unauthorized signed URLs.
+- Never trust client-supplied workspace IDs, roles, permissions or document selection.
+- Protect cookie-authenticated changes with CSRF controls and exact trusted CORS.
+- Cap body, batch, page, upload and expensive-comparison limits.
+
+## Definition of done
+
+- [ ] Schema, runtime validation, documentation and client types agree.
+- [ ] Auth, tenancy, validation, limits, idempotency and errors are tested.
+- [ ] Compatibility or versioned migration is documented.
+- [ ] Contract examples are safe and the diff stays within scope.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/WORKFLOWS.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`
+- `doc-intelligence-agent-skills/docs/TEST_PLAN.md`

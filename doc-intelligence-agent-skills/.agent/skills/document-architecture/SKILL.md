@@ -1,6 +1,17 @@
 ---
 name: document-architecture
-description: Plan and implement maintainable architecture and backend workflows for secure, asynchronous document intelligence.
+description: Plan and implement maintainable architecture for secure, asynchronous document intelligence.
+scope:
+  - document lifecycle, persistence and derived artifact ownership
+  - upload, extraction, OCR, indexing, analysis, export, retention and audit workflows
+trigger_rules:
+  - Use before introducing a service, datastore, queue, provider, schema or long-running workflow.
+  - Use with backend-engineering, document-security and document-intelligence for implementation decisions.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/ARCHITECTURE.md
+  - doc-intelligence-agent-skills/docs/WORKFLOWS.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
 ---
 
 # Document Architecture Skill — DocuScope
@@ -109,3 +120,42 @@ Use pagination, request-size limits, typed schemas, consistent error envelopes, 
 
 ## Architecture decision record
 Before adding a major service or provider, write an ADR with: context, options, decision, consequences, security/privacy impact, cost, rollback path, and validation plan.
+
+## Mandatory workflow
+
+1. Map current runtime, route ownership, databases, storage, queues, providers, deployments and failure boundaries.
+2. Define capability, data owners, trust boundaries, lifecycle, scale assumptions, operational owner and user-visible failure states.
+3. Write an ADR for material service/datastore/provider/queue choices with migration, rollback, security/privacy, cost and validation.
+4. Preserve originals as immutable evidence and version all derived artifacts.
+5. Model explicit job states, idempotency, bounded retries, cancellation, outbox publication and retention/deletion.
+6. Verify workspace scope in database, storage, search, cache, queue and provider retrieval.
+
+## Concrete checklist
+
+- [ ] Each entity has one authoritative owner and documented boundary.
+- [ ] Derived artifacts record source and extractor/OCR/algorithm/model/template versions.
+- [ ] Large files and model work are streamed or queued.
+- [ ] Transactions are short and queue publication is durable.
+- [ ] Quotas, concurrency, timeouts, dead letters and retry limits are bounded.
+- [ ] Deletion covers originals, derived data, caches and backups subject to legal hold.
+
+## Security constraints
+
+- Do not introduce PostgreSQL alongside MongoDB without an explicit ownership/migration decision.
+- Keep binary content private and expose only short-lived authorized downloads.
+- Treat files, extracted text, OCR, web sources and provider outputs as untrusted.
+- Do not let models choose arbitrary paths, URLs, SQL, tools or storage objects.
+
+## Definition of done
+
+- [ ] Current and proposed states are labeled.
+- [ ] Material choices have an ADR with migration, rollback and validation.
+- [ ] Job, tenancy, retention, failure and observability behavior is testable.
+- [ ] Architecture docs and API contracts are synchronized.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/ARCHITECTURE.md`
+- `doc-intelligence-agent-skills/docs/WORKFLOWS.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`

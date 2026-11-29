@@ -1,6 +1,20 @@
 ---
 name: backend-engineering
-description: Design, implement, review and harden DocxCheck backend APIs, persistence, queues, workers, configuration and production operations.
+description: Design, implement, review and operate the DocxCheck backend without assuming a greenfield system.
+scope:
+  - HTTP controllers, application services, persistence and provider adapters
+  - durable document-processing jobs, workers, queues and operational telemetry
+  - root Express and frontend server-route ownership boundaries
+trigger_rules:
+  - Use before changing backend behavior, data ownership, job execution or runtime configuration.
+  - Use with api-contracts for endpoint changes and authentication-authorization for identity or access changes.
+  - Use with document-security and document-testing for sensitive document or worker changes.
+canonical_references:
+  - AGENTS.md
+  - doc-intelligence-agent-skills/docs/ARCHITECTURE.md
+  - doc-intelligence-agent-skills/docs/SECURITY.md
+  - doc-intelligence-agent-skills/docs/WORKFLOWS.md
+  - doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md
 ---
 
 # Backend Engineering Skill — DocxCheck
@@ -69,3 +83,41 @@ description: Design, implement, review and harden DocxCheck backend APIs, persis
 - Are logs useful without exposing sensitive content?
 - Is the failure behavior useful and honest?
 - Can the change be rolled back?
+
+## Mandatory workflow
+
+1. Inspect the actual runtime topology, package manifests, route owners, data stores, tests and deployment assumptions.
+2. Record the bounded change, compatibility impact, migration/rollback path, security impact and verification plan.
+3. Keep controllers thin, business rules explicit, persistence behind adapters and provider calls behind interfaces.
+4. Make long document work durable, idempotent, observable and safe to retry or cancel.
+5. Run targeted checks, then review the diff for tenant leaks, unsafe logs, secrets and duplicate API ownership.
+
+## Concrete checklist
+
+- [ ] Every read, write, job poll, cache access, search and export is workspace-scoped.
+- [ ] Originals are immutable and derived artifacts are versioned.
+- [ ] Worker stages are resumable and do not fabricate progress.
+- [ ] Transactions are short and provider/model versions are recorded.
+- [ ] Readiness, correlation IDs and redacted logs support operations.
+
+## Security constraints
+
+- Fail closed when required production configuration is absent.
+- Do not trust client IDs, roles, filenames, MIME types, storage keys or progress values.
+- Never log document text, private prompts, authorization headers, tokens, signed URLs or environment values.
+- Do not add a second datastore, queue or API owner without an explicit ownership and rollback decision.
+
+## Definition of done
+
+- [ ] Current behavior and compatibility are verified.
+- [ ] Validation, authentication, authorization, failure, retry and cancellation paths are tested where relevant.
+- [ ] Available checks are reported as PASS, FAIL, NOT TESTED or BLOCKED.
+- [ ] No secrets, generated output, unrelated refactors or speculative frontend redesign are in the diff.
+
+## References
+
+- `AGENTS.md`
+- `doc-intelligence-agent-skills/docs/ARCHITECTURE.md`
+- `doc-intelligence-agent-skills/docs/SECURITY.md`
+- `doc-intelligence-agent-skills/docs/WORKFLOWS.md`
+- `doc-intelligence-agent-skills/docs/REPOSITORY_AUDIT.md`
