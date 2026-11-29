@@ -19,6 +19,7 @@ const { notFoundHandler } = require('./src/middleware/notFoundHandler');
 const { createAuthMiddleware } = require('./src/middleware/auth');
 const { generateSecureOtp, hashOtp, verifyOtpHash } = require('./src/utils/security');
 const { createV1Router } = require('./src/routes/v1');
+const { jobQueue } = require('./src/services/jobQueue');
 
 // ==========================================
 // 1. CONFIGURATION & STARTUP VALIDATION
@@ -71,21 +72,54 @@ app.get('/healthz', (req, res) => {
   });
 });
 
-app.get('/readyz', (req, res) => {
-  const isDbConnected = mongoose.connection.readyState === 1;
-  if (!isDbConnected) {
-    return res.status(503).json({
-      status: 'degraded',
-      checks: {
-        database: 'disconnected',
-      },
-      timestamp: new Date().toISOString(),
-    });
+app.get('/readyz', async (req, res) => {
+  const isDbConfigured = Boolean(
+    process.env.DATABASE_URL &&
+    !process.env.DATABASE_URL.includes('your-project') &&
+    !process.env.DATABASE_URL.includes('placeholder')
+  );
+
+  if (isDbConfigured) {
+    if (!jobQueue.pool) {
+      return res.status(503).json({
+        status: 'degraded',
+        checks: {
+          database: 'disconnected',
+          mode: 'postgresql',
+        },
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    try {
+      await jobQueue.pool.query('SELECT 1;');
+      return res.json({
+        status: 'ready',
+        checks: {
+          database: 'connected',
+          mode: 'postgresql',
+        },
+        timestamp: new Date().toISOString(),
+      });
+    } catch (dbErr) {
+      return res.status(503).json({
+        status: 'degraded',
+        checks: {
+          database: 'error',
+          mode: 'postgresql',
+          message: dbErr.message,
+        },
+        timestamp: new Date().toISOString(),
+      });
+    }
   }
+
+  // When DATABASE_URL is unset (dev/test environment), report in-memory fallback
   res.json({
     status: 'ready',
     checks: {
-      database: 'connected',
+      database: 'in-memory-fallback',
+      mode: 'in-memory',
     },
     timestamp: new Date().toISOString(),
   });

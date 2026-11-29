@@ -37,6 +37,15 @@ describe('API Health & 404 Routing', () => {
     assert.ok(res.headers.get('x-request-id'));
   });
 
+  test('GET /readyz returns 200 with in-memory-fallback when DATABASE_URL is unset', async () => {
+    const res = await fetch(`${baseUrl}/readyz`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.status, 'ready');
+    assert.equal(body.checks.database, 'in-memory-fallback');
+    assert.equal(body.checks.mode, 'in-memory');
+  });
+
   test('GET /non-existent-route returns JSON 404 with standard envelope', async () => {
     const res = await fetch(`${baseUrl}/api/v1/non-existent-route`);
     assert.equal(res.status, 404);

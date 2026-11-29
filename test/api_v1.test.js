@@ -1,75 +1,146 @@
-const { test, describe } = require('node:test');
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test_environment_secure_jwt_secret_32_chars_minimum!';
+
+const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const http = require('node:http');
+const app = require('../server');
 
-// Import handlers or mock request wrappers
-describe('Next.js API v1 Route Handlers (Contract Verification)', () => {
-  test('POST /api/v1/auth/guest returns 201 with guest token and workspace', async () => {
-    // Simulate handler logic
-    const userId = 'user_guest_mock';
-    const workspaceId = 'ws_guest_mock';
-    const responsePayload = {
-      data: {
-        user: { id: userId, isAnonymous: true, tier: 'guest' },
-        workspace: { id: workspaceId, isGuestWorkspace: true },
-        token: 'mock.guest.jwt',
+describe('Authoritative Express API v1 Endpoints', () => {
+  let server;
+  let baseUrl;
+
+  before(async () => {
+    await new Promise((resolve) => {
+      server = http.createServer(app);
+      server.listen(0, '127.0.0.1', () => {
+        const port = server.address().port;
+        baseUrl = `http://127.0.0.1:${port}`;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+
+  test('POST /api/v1/auth/guest establishes anonymous session with JWT and workspace', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    assert.equal(res.status, 201);
+    const body = await res.json();
+    assert.equal(body.success, true);
+    assert.equal(body.data.user.isAnonymous, true);
+    assert.equal(body.data.user.tier, 'guest');
+    assert.ok(body.data.workspace.id);
+    assert.ok(body.data.token);
+    assert.ok(body.meta.requestId);
+  });
+
+  test('POST /api/v1/auth/link validates email and rejects malformed addresses', async () => {
+    const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, { method: 'POST' });
+    const { token } = (await guestRes.json()).data;
+
+    // Bad email request
+    const badRes = await fetch(`${baseUrl}/api/v1/auth/link`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
       },
-      meta: { requestId: 'req_test' },
-    };
+      body: JSON.stringify({ email: 'not-an-email', password: 'ValidPassword123!' }),
+    });
+    assert.equal(badRes.status, 400);
+    const badBody = await badRes.json();
+    assert.equal(badBody.error.code, 'VALIDATION_ERROR');
 
-    assert.equal(responsePayload.data.user.isAnonymous, true);
-    assert.equal(responsePayload.data.user.tier, 'guest');
-    assert.ok(responsePayload.data.token);
-  });
-
-  test('POST /api/v1/auth/link requires valid email and updates tier', async () => {
-    const invalidEmail = 'not-an-email';
-    assert.ok(!invalidEmail.includes('@'));
-
-    const validEmail = 'researcher@oxford.ac.uk';
-    const updatedUser = {
-      id: 'user_guest_mock',
-      email: validEmail,
-      isAnonymous: false,
-      tier: 'registered_free',
-    };
-
-    assert.equal(updatedUser.isAnonymous, false);
-    assert.equal(updatedUser.tier, 'registered_free');
-  });
-
-  test('POST /api/v1/documents/upload rejects uploads exceeding guest 10 MB ceiling', async () => {
-    const guestLimit = 10 * 1024 * 1024;
-    const oversized = 12 * 1024 * 1024;
-
-    assert.ok(oversized > guestLimit);
-    const expectedError = {
-      code: 'FILE_SIZE_LIMIT_EXCEEDED',
-      statusCode: 413,
-      upgradeRequired: true,
-    };
-
-    assert.equal(expectedError.statusCode, 413);
-    assert.equal(expectedError.upgradeRequired, true);
-  });
-
-  test('POST /api/v1/comparisons rejects multi-document M:N requests for guest tier', async () => {
-    const guestDocCount = 4; // Target + sources > 2
-    const isGuest = true;
-    const isOverQuota = isGuest && guestDocCount > 2;
-
-    assert.equal(isOverQuota, true);
-  });
-
-  test('Catchall returns standardized JSON 404 envelope', async () => {
-    const errorBody = {
-      error: {
-        code: 'NOT_FOUND',
-        message: 'API route not found: /api/v1/unknown-endpoint',
-        requestId: 'req_test',
+    // Valid email request
+    const goodRes = await fetch(`${baseUrl}/api/v1/auth/link`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
       },
-    };
+      body: JSON.stringify({ email: 'researcher@oxford.ac.uk', password: 'ValidPassword123!' }),
+    });
+    assert.equal(goodRes.status, 200);
+    const goodBody = await goodRes.json();
+    assert.equal(goodBody.success, true);
+    assert.equal(goodBody.data.user.isAnonymous, false);
+    assert.equal(goodBody.data.user.tier, 'registered_free');
+  });
 
-    assert.equal(errorBody.error.code, 'NOT_FOUND');
-    assert.ok(errorBody.error.requestId);
+  test('GET /api/v1/quotas enforces authentication and returns guest tier limits', async () => {
+    // Unauthenticated request
+    const unauthRes = await fetch(`${baseUrl}/api/v1/quotas`);
+    assert.equal(unauthRes.status, 401);
+    const unauthBody = await unauthRes.json();
+    assert.equal(unauthBody.error.code, 'UNAUTHORIZED');
+
+    // Authenticated guest request
+    const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, { method: 'POST' });
+    const { token } = (await guestRes.json()).data;
+
+    const authRes = await fetch(`${baseUrl}/api/v1/quotas`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(authRes.status, 200);
+    const body = await authRes.json();
+    assert.equal(body.success, true);
+    assert.equal(body.data.tier, 'guest');
+    assert.equal(body.data.policy.maxUploadsPerDay, 3);
+    assert.equal(body.data.policy.maxBytesPerFile, 10 * 1024 * 1024);
+    assert.ok(body.data.usage);
+  });
+
+  test('POST /api/v1/documents/upload generates pre-signed quarantine upload session', async () => {
+    const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, { method: 'POST' });
+    const { token } = (await guestRes.json()).data;
+
+    const res = await fetch(`${baseUrl}/api/v1/documents/upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        filename: 'protocol_review.pdf',
+        declaredSizeBytes: 2048,
+        declaredMimeType: 'application/pdf',
+        clientSha256: 'abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890',
+      }),
+    });
+
+    assert.equal(res.status, 201);
+    const body = await res.json();
+    assert.equal(body.success, true);
+    assert.ok(body.data.uploadUrl);
+    assert.ok(body.data.storagePath);
+    assert.ok(body.data.uploadSessionId);
+  });
+
+  test('GET /api/v1/jobs/:id returns 404 for unknown job ID', async () => {
+    const guestRes = await fetch(`${baseUrl}/api/v1/auth/guest`, { method: 'POST' });
+    const { token } = (await guestRes.json()).data;
+
+    const res = await fetch(`${baseUrl}/api/v1/jobs/non-existent-job-uuid`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(res.status, 404);
+    const body = await res.json();
+    assert.equal(body.error.code, 'JOB_NOT_FOUND');
+  });
+
+  test('V1 Catchall returns standardized JSON 404 envelope', async () => {
+    const res = await fetch(`${baseUrl}/api/v1/unmapped-endpoint-path`);
+    assert.equal(res.status, 404);
+    const body = await res.json();
+    assert.equal(body.error.code, 'NOT_FOUND');
+    assert.ok(body.error.requestId);
   });
 });

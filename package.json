@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "test": "node --test test/**/*.test.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "worker": "node worker/index.js"
   },
   "keywords": [],
   "author": "",
