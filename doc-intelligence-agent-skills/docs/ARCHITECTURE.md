@@ -39,14 +39,14 @@ flowchart TD
 
     subgraph DataPlane ["Persistence & Storage Plane"]
         PG[("PostgreSQL 16 + pgvector (System of Record)")]
-        RedisQueue[("Redis 7 (BullMQ Job Queues & Distributed Locks)")]
-        ObjStore[("Private S3-Compatible Object Storage")]
+        PGQueue[("PostgreSQL Transactional Lease Queue (SKIP LOCKED)")]
+        ObjStore[("Private S3-Compatible / Supabase Storage")]
         Quarantine["Quarantine Bucket (Write-Once / Sealed)"]
         Artifacts["Artifacts Bucket (Versioned Derived Data)"]
     end
 
     subgraph WorkerPlane ["Isolated Background Processing Plane"]
-        WorkerPool["Durable Background Workers (BullMQ Worker Cluster)"]
+        WorkerPool["Durable Background Workers (Standalone Node Daemon)"]
         Sandbox["Sandboxed Extraction & OCR Container"]
         VectorEngine["Chunking, Embedding & MinHash Engine"]
         SimEngine["Forensic Comparison & Alignment Engine"]
@@ -69,11 +69,10 @@ flowchart TD
     %% API Direct Interactions
     API -->|Metadata / Relations / Outbox| PG
     API -->|Signed Upload URL Request| ObjStore
-    API -->|Enqueue Jobs Transactionally| RedisQueue
-    API -->|Direct Cache / Session| RedisQueue
+    API -->|Enqueue Jobs Transactionally| PGQueue
 
     %% Worker Processing
-    RedisQueue -->|Pull Jobs with Backoff| WorkerPool
+    PGQueue -->|Claim Jobs with SKIP LOCKED & Leases| WorkerPool
     WorkerPool --> Sandbox
     Sandbox -->|Fetch Quarantined Bytes| Quarantine
     Sandbox --> OCRAdapter

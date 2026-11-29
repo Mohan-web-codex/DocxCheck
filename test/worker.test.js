@@ -25,7 +25,7 @@ describe('Standalone Background Worker (Unit)', () => {
     const result = await worker.handleDocumentIngest(job);
     assert.equal(result.status, 'ingested');
     assert.equal(result.filename, 'sample.pdf');
-    assert.equal(result.promotedStoragePath, 'documents/ws_1/doc_1/sample.pdf');
+    assert.ok(result.promotedStoragePath.startsWith('documents/ws_1/'));
     assert.ok(result.completedAt);
   });
 

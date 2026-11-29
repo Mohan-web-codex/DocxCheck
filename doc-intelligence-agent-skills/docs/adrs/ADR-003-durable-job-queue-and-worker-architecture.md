@@ -1,8 +1,11 @@
 # ADR-003: Durable Asynchronous Job Queue & Worker Architecture
 
-**Status:** APPROVED  
-**Date:** 2026-11-28  
-**Deciders:** Principal Software Architect, Staff Backend Engineer, Tech Lead  
+**Status:** SUPERSEDED BY ADR-008 & ADR-015
+**Date:** 2026-11-28
+**Deciders:** Principal Software Architect, Staff Backend Engineer, Tech Lead
+
+> [!NOTE]
+> The Redis 7 + BullMQ dependency from this ADR has been superseded by PostgreSQL Transactional Leases (`SELECT ... FOR UPDATE SKIP LOCKED`) in **ADR-008** and evaluated in **ADR-015** to eliminate extra infrastructure dependencies during Phase 0 and Phase 1.
 
 ---
 

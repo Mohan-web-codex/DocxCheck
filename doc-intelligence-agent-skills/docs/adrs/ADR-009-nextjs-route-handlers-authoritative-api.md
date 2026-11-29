@@ -1,8 +1,11 @@
 # ADR-009: Next.js Route Handlers as Authoritative Public API Boundary
 
-**Status:** APPROVED (Supersedes ADR-001 deployment topology)  
-**Date:** 2026-11-28  
-**Deciders:** Principal Backend Architect, Staff Backend Engineer, Tech Lead  
+**Status:** SUPERSEDED BY ADR-013
+**Date:** 2026-11-28
+**Deciders:** Principal Backend Architect, Staff Backend Engineer, Tech Lead
+
+> [!NOTE]
+> This ADR is formally superseded by **ADR-013**. Express 5 (`server.js`) is designated as the sole authoritative API boundary during migration to prevent split-brain logic and duplicated handlers. Next.js routes traffic to Express via Next.js proxy rewrites or direct client calls.
 
 ---
 

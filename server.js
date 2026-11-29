@@ -18,6 +18,7 @@ const { errorHandler } = require('./src/middleware/errorHandler');
 const { notFoundHandler } = require('./src/middleware/notFoundHandler');
 const { createAuthMiddleware } = require('./src/middleware/auth');
 const { generateSecureOtp, hashOtp, verifyOtpHash } = require('./src/utils/security');
+const { createV1Router } = require('./src/routes/v1');
 
 // ==========================================
 // 1. CONFIGURATION & STARTUP VALIDATION
@@ -50,6 +51,16 @@ app.use(cors({
   maxAge: 86400,
 }));
 app.use(express.json({ limit: '10mb' }));
+
+// Mount Authoritative V1 API Modular Monolith
+app.use('/api/v1', createV1Router(authMiddleware, config.jwtSecret));
+
+// Legacy Route Deprecation Headers
+app.use(['/api/auth', '/api/analyze', '/api/webscan', '/api/summarize', '/api/history'], (req, res, next) => {
+  res.setHeader('Deprecation', 'true');
+  res.setHeader('Link', '</api/v1>; rel="successor-version"');
+  next();
+});
 
 // Health and Diagnostics Endpoints
 app.get('/healthz', (req, res) => {

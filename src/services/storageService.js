@@ -72,6 +72,14 @@ class StorageService {
   }
 
   /**
+   * Deletes an object from the storage registry.
+   */
+  async deleteObject(bucket, storagePath) {
+    const key = `${bucket}:${storagePath}`;
+    return this.storageObjects.delete(key);
+  }
+
+  /**
    * Moves a validated file from quarantine to the immutable documents bucket.
    */
   async promoteFromQuarantine(quarantinePath, workspaceId, documentId, versionNumber, sha256) {

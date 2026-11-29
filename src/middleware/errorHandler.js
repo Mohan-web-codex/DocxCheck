@@ -71,13 +71,27 @@ function errorHandler(err, req, res, next) {
 
   const errorCode = err.code || (status === 400 ? 'BAD_REQUEST' : status === 401 ? 'UNAUTHORIZED' : status === 403 ? 'FORBIDDEN' : 'INTERNAL_SERVER_ERROR');
 
+  const errorResponse = {
+    code: errorCode,
+    message: safeMessage,
+    details: err.details || undefined,
+    requestId,
+  };
+  if (typeof err.upgradeRequired === 'boolean') {
+    errorResponse.upgradeRequired = err.upgradeRequired;
+  }
+  if (err.current !== undefined) {
+    errorResponse.current = err.current;
+  }
+  if (err.limit !== undefined) {
+    errorResponse.limit = err.limit;
+  }
+  if (err.resetAt !== undefined) {
+    errorResponse.resetAt = err.resetAt;
+  }
+
   res.status(status).json({
-    error: {
-      code: errorCode,
-      message: safeMessage,
-      details: err.details || undefined,
-      requestId,
-    },
+    error: errorResponse,
   });
 }
 

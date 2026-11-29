@@ -20,7 +20,15 @@ function createAuthMiddleware(jwtSecret) {
 
     try {
       const decoded = jwt.verify(token, jwtSecret);
-      req.user = decoded;
+      // Normalize user context for both hybrid guest/Supabase and legacy MongoDB tokens
+      req.user = {
+        ...decoded,
+        id: decoded.sub || decoded._id || 'user_unknown',
+        _id: decoded._id || decoded.sub,
+        workspaceId: decoded.workspace_id || (decoded.sub ? `ws_${decoded.sub}` : `ws_${decoded._id}`),
+        isAnonymous: Boolean(decoded.is_anonymous),
+        tier: decoded.is_anonymous ? 'guest' : (decoded.tier || 'registered_free'),
+      };
       next();
     } catch (ex) {
       const isExpired = ex.name === 'TokenExpiredError';
