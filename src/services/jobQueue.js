@@ -57,7 +57,7 @@ class JobQueue {
           maxAttempts,
         ]);
         const isDuplicate = res.rows[0].id !== jobId;
-        return { job: res.rows[0], isDuplicate };
+        return { job: this._normalizeJob(res.rows[0]), isDuplicate };
       } catch (dbErr) {
         console.error('[JobQueue] DB enqueue error, falling back to memory:', dbErr.message);
       }
@@ -66,7 +66,7 @@ class JobQueue {
     // In-memory fallback
     for (const job of this.jobs.values()) {
       if (job.workspaceId === workspaceId && job.idempotencyKey === idempotencyKey) {
-        return { job, isDuplicate: true };
+        return { job: this._normalizeJob(job), isDuplicate: true };
       }
     }
 
@@ -191,7 +191,7 @@ class JobQueue {
         if (res.rows.length === 0) {
           return { success: false, message: 'Job not found or already in terminal state.' };
         }
-        return { success: true, job: res.rows[0] };
+        return { success: true, job: this._normalizeJob(res.rows[0]) };
       } catch (dbErr) {
         console.error('[JobQueue] DB cancel error:', dbErr.message);
       }
@@ -209,7 +209,7 @@ class JobQueue {
     job.leasedUntil = null;
     job.updatedAt = new Date().toISOString();
 
-    return { success: true, job };
+    return { success: true, job: this._normalizeJob(job) };
   }
 
   /**
@@ -301,12 +301,75 @@ class JobQueue {
     if (this.pool) {
       try {
         const res = await this.pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
-        return res.rows[0] || null;
+        return this._normalizeJob(res.rows[0]);
       } catch (dbErr) {
         console.error('[JobQueue] DB getJob error:', dbErr.message);
       }
     }
-    return this.jobs.get(jobId) || null;
+    return this._normalizeJob(this.jobs.get(jobId));
+  }
+
+  /**
+   * Normalizes raw database rows (snake_case) or in-memory job records into canonical shape
+   * providing both canonical camelCase and backwards-compatible aliases.
+   */
+  _normalizeJob(job) {
+    if (!job) return null;
+
+    const workspaceId = job.workspaceId || job.workspace_id || null;
+    const jobType = job.jobType || job.job_type || null;
+    const idempotencyKey = job.idempotencyKey || job.idempotency_key || null;
+
+    let payload = job.payload;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        payload = {};
+      }
+    } else if (!payload) {
+      payload = {};
+    }
+
+    let resultMetadata = job.resultMetadata || job.result_metadata;
+    if (typeof resultMetadata === 'string') {
+      try {
+        resultMetadata = JSON.parse(resultMetadata);
+      } catch {
+        resultMetadata = {};
+      }
+    } else if (!resultMetadata) {
+      resultMetadata = {};
+    }
+
+    return {
+      id: job.id || job.job_id,
+      workspaceId,
+      workspace_id: workspaceId,
+      jobType,
+      job_type: jobType,
+      status: job.status,
+      currentStage: job.currentStage || job.stage || job.status,
+      stage: job.stage || job.currentStage || job.status,
+      idempotencyKey,
+      idempotency_key: idempotencyKey,
+      payload,
+      attemptCount: job.attemptCount !== undefined ? job.attemptCount : (job.attempt_count !== undefined ? job.attempt_count : 0),
+      attempt_count: job.attempt_count !== undefined ? job.attempt_count : (job.attemptCount !== undefined ? job.attemptCount : 0),
+      maxAttempts: job.maxAttempts !== undefined ? job.maxAttempts : (job.max_attempts !== undefined ? job.max_attempts : this.maxAttempts),
+      max_attempts: job.max_attempts !== undefined ? job.max_attempts : (job.maxAttempts !== undefined ? job.maxAttempts : this.maxAttempts),
+      totalUnits: job.totalUnits !== undefined ? job.totalUnits : (job.total_units !== undefined ? job.total_units : null),
+      completedUnits: job.completedUnits !== undefined ? job.completedUnits : (job.completed_units !== undefined ? job.completed_units : 0),
+      workerId: job.workerId || job.worker_id || null,
+      leasedUntil: job.leasedUntil || job.leased_until || null,
+      lastHeartbeatAt: job.lastHeartbeatAt || job.last_heartbeat_at || null,
+      errorCode: job.errorCode || job.error_code || null,
+      errorMessage: job.errorMessage || job.error_message || null,
+      resultMetadata,
+      result_metadata: resultMetadata,
+      createdAt: job.createdAt || job.created_at || new Date().toISOString(),
+      updatedAt: job.updatedAt || job.updated_at || new Date().toISOString(),
+    };
   }
 
   /**
