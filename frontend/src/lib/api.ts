@@ -1,21 +1,31 @@
 /**
  * DocxCheck - Authoritative API Client (v1)
- * Connects directly to Next.js /api/v1 Route Handlers supporting the
- * Hybrid Guest + Registered Account Architecture.
+ * Connects via Next.js /api/v1/* proxy to the authoritative Express backend.
+ * Supports Hybrid Guest + Account Linking, Document Upload Pipeline,
+ * Ask Doc Grounded SSE Streaming, Source Trace, and AI Signal Scans.
  */
 
 const API_BASE_URL =
   typeof window !== 'undefined'
-    ? '' // In-browser calls target relative Next.js endpoints
-    : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000');
+    ? ''
+    : (process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/v1$/, '') || 'http://localhost:3000');
 
 export interface GuestSession {
   token: string;
-  guestId: string;
+  user: {
+    id: string;
+    isAnonymous: boolean;
+    tier: string;
+    email?: string;
+    expiresAt?: string | null;
+  };
+  workspace: {
+    id: string;
+    name: string;
+    isGuestWorkspace?: boolean;
+    expiresAt?: string | null;
+  };
   expiresAt: string;
-  isAnonymous: boolean;
-  tier: string;
-  workspaceId: string;
 }
 
 export interface QuotaStatus {
@@ -24,10 +34,13 @@ export interface QuotaStatus {
   policy: {
     maxUploadsPerDay: number;
     maxBytesPerFile: number;
+    maxPagesPerDoc: number;
     maxPagesPerFile: number;
     maxPagesPerDay: number;
     maxConcurrentJobs: number;
     maxChatMessagesPerDay: number;
+    maxSourceTracesPerDay?: number;
+    maxAiSignalScansPerDay?: number;
     maxComparisonsPerDay: number;
     maxDocsPerComparison: number;
     retentionHours: number;
@@ -37,6 +50,8 @@ export interface QuotaStatus {
     pagesToday: number;
     bytesToday: number;
     chatsToday: number;
+    sourceTracesToday?: number;
+    aiSignalsToday?: number;
     comparisonsToday: number;
     activeJobs: number;
   };
@@ -44,6 +59,8 @@ export interface QuotaStatus {
     uploads: number;
     pages: number;
     chats: number;
+    sourceTraces?: number;
+    aiSignals?: number;
     comparisons: number;
   };
   resetsAt: string;
@@ -73,6 +90,36 @@ export interface DocumentCompleteResponse {
   };
 }
 
+export interface ExtractedPage {
+  id: string;
+  pageNumber: number;
+  rawText: string;
+  charCount: number;
+}
+
+export interface DocumentRecord {
+  id: string;
+  workspaceId: string;
+  title: string;
+  fileType: string;
+  currentVersionNumber: number;
+  currentVersionId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  currentVersion?: {
+    id: string;
+    versionNumber: number;
+    sha256: string;
+    storagePath: string;
+    fileSizeBytes: number;
+    pageCount: number;
+    detectedLanguage?: string;
+    status?: string;
+    fullText?: string;
+    extractedPages?: ExtractedPage[];
+  } | null;
+}
+
 export interface ComparisonResponse {
   comparison: {
     id: string;
@@ -91,22 +138,128 @@ export interface ComparisonResponse {
 export interface JobStatusResponse {
   id: string;
   jobType: string;
-  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
-  progressPct?: number;
+  status: 'queued' | 'leased' | 'running' | 'succeeded' | 'completed' | 'failed' | 'cancelled';
+  progressPct?: number | null;
   stage?: string;
   result?: Record<string, unknown>;
   errorMessage?: string;
   errorCode?: string;
   createdAt: string;
+  updatedAt?: string;
   completedAt?: string;
 }
 
-export interface ApiResponse<T> {
-  success: boolean;
-  data: T;
-  meta: {
-    requestId: string;
-    timestamp: string;
+export interface VerifiedCitation {
+  index: number;
+  documentId: string;
+  documentName?: string;
+  versionId?: string;
+  chunkId: string;
+  page: number;
+  section?: string | null;
+  excerpt: string;
+}
+
+export interface StructuredAnswer {
+  format?: string;
+  summary: string;
+  keyPoints: string[];
+  evidenceTable?: Array<{
+    citationIndex: number;
+    sourceDoc: string;
+    page: number;
+    section: string;
+    excerpt: string;
+  }>;
+  grounded: boolean;
+  responseLanguage: string;
+}
+
+export interface ChatSession {
+  id: string;
+  workspaceId: string;
+  title: string;
+  documentScopeIds: string[];
+  responseLanguage: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  sessionId: string;
+  role: 'user' | 'assistant';
+  content: string;
+  structuredPayload?: StructuredAnswer | null;
+  citations?: VerifiedCitation[];
+  followUpQuestions?: string[];
+  grounded?: boolean;
+  modelProvider?: string | null;
+  modelId?: string | null;
+  latencyMs?: number;
+  createdAt: string;
+}
+
+export interface SseCallbacks {
+  onMeta?: (meta: { requestId: string; sessionId: string; messageId: string; provider?: string; modelId?: string; quota?: unknown }) => void;
+  onToken?: (delta: string) => void;
+  onStructured?: (structured: StructuredAnswer) => void;
+  onCitations?: (citations: VerifiedCitation[]) => void;
+  onSuggestions?: (suggestions: { followUpQuestions: string[] }) => void;
+  onDone?: (done: { messageId: string; provider?: string; modelId?: string; grounded: boolean; latencyMs: number; quotaRemaining?: number | null }) => void;
+  onError?: (err: { code: string; message: string }) => void;
+}
+
+export interface SourceTraceResult {
+  runId: string;
+  runType: 'source_trace';
+  status: string;
+  result: {
+    documentTitle?: string;
+    internalMatches: Array<{
+      sourceChunkId: string;
+      sourcePage: number;
+      matchedDocumentId: string;
+      matchedDocumentTitle?: string;
+      matchedPage: number;
+      matchedExcerpt: string;
+      overlapScore: number;
+      similarityScore?: number;
+    }>;
+    externalMatches: Array<{
+      source: string;
+      title: string;
+      url: string;
+      doi?: string | null;
+      matchingExcerpt?: string;
+      relevanceScore: number;
+    }>;
+    message?: string;
+  };
+}
+
+export interface AiSignalsResult {
+  runId: string;
+  runType: 'ai_signals';
+  status: string;
+  result: {
+    documentTitle?: string;
+    documentSummary: {
+      overallBand: string;
+      totalPoints: number;
+      distribution?: Record<string, number>;
+      engine?: string;
+    };
+    points: Array<{
+      pointIndex: number;
+      page: number;
+      excerpt: string;
+      wordCount: number;
+      signalBand: 'low' | 'moderate' | 'high' | 'too_short';
+      confidence: number;
+      reasons: string[];
+    }>;
+    disclaimer: string;
   };
 }
 
@@ -114,19 +267,30 @@ export class ApiError extends Error {
   statusCode?: number;
   errorCode?: string;
   details?: Record<string, unknown>;
+  quotaInfo?: {
+    resource?: string;
+    limit?: number;
+    used?: number;
+    resetAt?: string;
+    upgradePrompt?: boolean;
+  };
 
-  constructor(message: string, statusCode?: number, errorCode?: string, details?: Record<string, unknown>) {
+  constructor(
+    message: string,
+    statusCode?: number,
+    errorCode?: string,
+    details?: Record<string, unknown>,
+    quotaInfo?: ApiError['quotaInfo']
+  ) {
     super(message);
     this.name = 'ApiError';
     this.statusCode = statusCode;
     this.errorCode = errorCode;
     this.details = details;
+    this.quotaInfo = quotaInfo;
   }
 }
 
-/**
- * Storage helpers for authentication token and guest installation ID.
- */
 export const getAuthToken = (): string | null => {
   if (typeof window === 'undefined') return null;
   return localStorage.getItem('docxcheck_auth_token') || localStorage.getItem('antigravity_jwt_token');
@@ -135,7 +299,6 @@ export const getAuthToken = (): string | null => {
 export const setAuthToken = (token: string): void => {
   if (typeof window === 'undefined') return;
   localStorage.setItem('docxcheck_auth_token', token);
-  // Maintain backward-compatibility key
   localStorage.setItem('antigravity_jwt_token', token);
 };
 
@@ -155,9 +318,6 @@ export const getInstallationId = (): string => {
   return instId;
 };
 
-/**
- * Low-level JSON fetch wrapper with authorization headers and error parsing.
- */
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
@@ -192,13 +352,21 @@ async function request<T>(
     const json = await response.json().catch(() => null);
 
     if (!response.ok) {
-      const errorMsg = json?.error?.message || json?.error || `HTTP error ${response.status}`;
-      const errorCode = json?.error?.code || 'API_ERROR';
-      const details = json?.error?.details || {};
-      throw new ApiError(errorMsg, response.status, errorCode, details);
+      const errorObj = json?.error || {};
+      const errorMsg = errorObj.message || (typeof json?.error === 'string' ? json.error : `HTTP error ${response.status}`);
+      const errorCode = errorObj.code || 'API_ERROR';
+      const quotaInfo = response.status === 429
+        ? {
+            resource: errorObj.resource,
+            limit: errorObj.limit,
+            used: errorObj.used ?? errorObj.current,
+            resetAt: errorObj.resetAt,
+            upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
+          }
+        : undefined;
+      throw new ApiError(errorMsg, response.status, errorCode, errorObj.details, quotaInfo);
     }
 
-    // Unpack standard envelope if present: { success: true, data: ... }
     if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
       return json.data as T;
     }
@@ -217,26 +385,14 @@ async function request<T>(
   }
 }
 
-/**
- * Calculates SHA-256 hash of a file or ArrayBuffer in the browser.
- */
 async function calculateSha256(data: ArrayBuffer): Promise<string> {
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/**
- * Primary API Client export for DocxCheck
- */
 export const api = {
-  /**
-   * Hybrid Guest & Account Authentication
-   */
   auth: {
-    /**
-     * Initializes or resumes an anonymous guest session.
-     */
     initGuestSession: async (turnstileToken?: string): Promise<GuestSession> => {
       const instId = getInstallationId();
       const res = await request<GuestSession>('/api/v1/auth/guest', {
@@ -254,16 +410,13 @@ export const api = {
       return res;
     },
 
-    /**
-     * Seamlessly upgrades a guest session to a registered account (Magic Link / OAuth).
-     */
     linkAccount: async (payload: {
       email?: string;
       code?: string;
-      provider?: 'email' | 'google';
+      provider?: 'email' | 'google' | 'email_magic_link';
       providerToken?: string;
-    }): Promise<{ user: { id: string; email: string }; session: { token: string } }> => {
-      const res = await request<{ user: { id: string; email: string }; session: { token: string } }>(
+    }): Promise<{ success: boolean; user: { id: string; email: string; tier: string; isAnonymous: boolean }; token: string }> => {
+      const res = await request<{ success: boolean; user: { id: string; email: string; tier: string; isAnonymous: boolean }; token: string }>(
         '/api/v1/auth/link',
         {
           method: 'POST',
@@ -271,13 +424,12 @@ export const api = {
           body: JSON.stringify(payload),
         }
       );
-      if (res?.session?.token) {
-        setAuthToken(res.session.token);
+      if (res?.token) {
+        setAuthToken(res.token);
       }
       return res;
     },
 
-    // Legacy OTP helpers preserved for backward compatibility
     sendOtp: async (phone: string) => {
       return request<{ message: string }>('/api/auth/send-otp', {
         method: 'POST',
@@ -292,64 +444,82 @@ export const api = {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, otp }),
       });
-      if (res.token) {
-        setAuthToken(res.token);
-      }
+      if (res.token) setAuthToken(res.token);
       return res;
     },
   },
 
-  /**
-   * Quota & Anti-Abuse Inspection
-   */
   quotas: {
     getQuotas: async (): Promise<QuotaStatus> => {
-      return request<QuotaStatus>('/api/v1/quotas', {
-        method: 'GET',
-      });
+      return request<QuotaStatus>('/api/v1/quotas', { method: 'GET' });
     },
   },
 
-  /**
-   * Document Ingestion & Storage Pipeline
-   */
   documents: {
-    /**
-     * Step 1: Request pre-signed quarantine upload session
-     */
+    list: async (): Promise<DocumentRecord[]> => {
+      const res = await request<{ documents: DocumentRecord[]; count: number }>('/api/v1/documents', {
+        method: 'GET',
+      });
+      return res.documents || [];
+    },
+
+    get: async (documentId: string): Promise<DocumentRecord> => {
+      const res = await request<{ document: DocumentRecord }>(`/api/v1/documents/${documentId}`, {
+        method: 'GET',
+      });
+      return res.document;
+    },
+
+    getDownloadUrl: async (documentId: string): Promise<{ downloadUrl: string; filename: string; expiresAt: string }> => {
+      return request<{ downloadUrl: string; filename: string; expiresAt: string }>(
+        `/api/v1/documents/${documentId}/download`,
+        { method: 'GET' }
+      );
+    },
+
+    delete: async (documentId: string): Promise<{ message: string }> => {
+      return request<{ message: string }>(`/api/v1/documents/${documentId}`, {
+        method: 'DELETE',
+      });
+    },
+
     createUploadSession: async (params: {
       filename: string;
       declaredSizeBytes: number;
       declaredMimeType: string;
       clientSha256: string;
     }): Promise<UploadSessionResponse> => {
-      return request<UploadSessionResponse>('/api/v1/documents/upload', {
+      return request<UploadSessionResponse>('/api/v1/documents/upload-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       });
     },
 
-    /**
-     * Step 2: Finalize upload, register document version, and trigger extraction
-     */
     completeUpload: async (params: {
       uploadSessionId: string;
       storagePath: string;
       filename: string;
       fileSizeBytes: number;
+      clientSha256?: string;
+      declaredMimeType?: string;
     }): Promise<DocumentCompleteResponse> => {
-      return request<DocumentCompleteResponse>('/api/v1/documents/complete', {
+      return request<DocumentCompleteResponse>('/api/v1/documents/complete-upload', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       });
     },
 
-    /**
-     * End-to-end client upload helper:
-     * Hashes file, gets quarantine slot, transmits bytes, and triggers worker.
-     */
+    uploadDirect: async (file: File): Promise<DocumentCompleteResponse> => {
+      const formData = new FormData();
+      formData.append('file', file);
+      return request<DocumentCompleteResponse>('/api/v1/documents/upload-direct', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+
     uploadFile: async (
       file: File,
       onProgress?: (percent: number) => void
@@ -357,9 +527,8 @@ export const api = {
       const arrayBuffer = await file.arrayBuffer();
       const clientSha256 = await calculateSha256(arrayBuffer);
 
-      if (onProgress) onProgress(10);
+      if (onProgress) onProgress(15);
 
-      // 1. Get signed quarantine upload target
       const session = await api.documents.createUploadSession({
         filename: file.name,
         declaredSizeBytes: file.size,
@@ -367,40 +536,275 @@ export const api = {
         clientSha256,
       });
 
-      if (onProgress) onProgress(30);
+      if (onProgress) onProgress(45);
 
-      // 2. Transmit to upload URL (or mock simulation in local development)
-      try {
-        if (!session.uploadUrl.includes('.internal')) {
-          await fetch(session.uploadUrl, {
-            method: 'PUT',
-            headers: { 'Content-Type': file.type || 'application/octet-stream' },
-            body: file,
-          });
+      if (!session.uploadUrl.includes('.internal')) {
+        const putRes = await fetch(session.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': file.type || 'application/octet-stream' },
+          body: file,
+        });
+        if (!putRes.ok) {
+          throw new ApiError(`Quarantine storage upload failed (HTTP ${putRes.status})`, putRes.status, 'STORAGE_UPLOAD_FAILED');
         }
-      } catch (uploadErr) {
-        console.warn('[DocxCheck] Direct quarantine upload skipped in dev environment:', uploadErr);
       }
 
       if (onProgress) onProgress(80);
 
-      // 3. Finalize and queue background ingest job
       const completeRes = await api.documents.completeUpload({
         uploadSessionId: session.uploadSessionId,
         storagePath: session.storagePath,
         filename: file.name,
         fileSizeBytes: file.size,
+        clientSha256,
+        declaredMimeType: file.type || 'application/octet-stream',
       });
 
       if (onProgress) onProgress(100);
-
       return completeRes;
     },
   },
 
-  /**
-   * Similarity Comparisons
-   */
+  jobs: {
+    get: async (jobId: string): Promise<JobStatusResponse> => {
+      const res = await request<{ job: JobStatusResponse } | JobStatusResponse>(`/api/v1/jobs/${jobId}`, {
+        method: 'GET',
+      });
+      return 'job' in res ? res.job : res;
+    },
+
+    pollUntilComplete: async (
+      jobId: string,
+      intervalMs: number = 1000,
+      maxAttempts: number = 60,
+      onStage?: (job: JobStatusResponse) => void
+    ): Promise<JobStatusResponse> => {
+      let triggeredDevWorker = false;
+      for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const job = await api.jobs.get(jobId);
+        if (onStage) onStage(job);
+
+        if (job.status === 'succeeded' || job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
+          return job;
+        }
+
+        // In local dev without separate worker daemon running, kick dev worker once if job waits queued
+        if (attempt === 1 && !triggeredDevWorker && job.status === 'queued') {
+          triggeredDevWorker = true;
+          fetch('/api/v1/dev/trigger-worker', { method: 'POST' }).catch(() => {});
+        }
+
+        await new Promise((r) => setTimeout(r, intervalMs));
+      }
+      throw new ApiError(`Job ${jobId} did not complete within timeout`, 408, 'JOB_TIMEOUT');
+    },
+  },
+
+  chat: {
+    createSession: async (params: {
+      title?: string;
+      documentScopeIds?: string[];
+      responseLanguage?: string;
+    } = {}): Promise<ChatSession> => {
+      const res = await request<{ session: ChatSession }>('/api/v1/chat/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+      return res.session;
+    },
+
+    listSessions: async (limit: number = 20): Promise<ChatSession[]> => {
+      const res = await request<{ sessions: ChatSession[] }>(`/api/v1/chat/sessions?limit=${limit}`, {
+        method: 'GET',
+      });
+      return res.sessions || [];
+    },
+
+    updateSession: async (
+      sessionId: string,
+      updates: { title?: string; documentScopeIds?: string[]; responseLanguage?: string }
+    ): Promise<ChatSession> => {
+      const res = await request<{ session: ChatSession }>(`/api/v1/chat/sessions/${sessionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      return res.session;
+    },
+
+    deleteSession: async (sessionId: string): Promise<void> => {
+      await request<{ deleted: boolean }>(`/api/v1/chat/sessions/${sessionId}`, {
+        method: 'DELETE',
+      });
+    },
+
+    getMessages: async (sessionId: string, limit: number = 50): Promise<ChatMessage[]> => {
+      const res = await request<{ messages: ChatMessage[] }>(
+        `/api/v1/chat/sessions/${sessionId}/messages?limit=${limit}`,
+        { method: 'GET' }
+      );
+      return res.messages || [];
+    },
+
+    streamMessage: async (
+      sessionId: string,
+      payload: {
+        message: string;
+        documentScopeIds?: string[];
+        responseLanguage?: string;
+        outputFormat?: 'concise' | 'detailed' | 'bullet';
+        regenerateMessageId?: string;
+        turnstileToken?: string;
+      },
+      callbacks: SseCallbacks
+    ): Promise<void> => {
+      const token = getAuthToken();
+      const instId = getInstallationId();
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream',
+        'x-installation-id': instId,
+      };
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sessionId}/messages`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ ...payload, stream: true }),
+      });
+
+      if (!res.ok) {
+        const json = await res.json().catch(() => null);
+        const errorObj = json?.error || {};
+        const quotaInfo = res.status === 429
+          ? {
+              resource: errorObj.resource,
+              limit: errorObj.limit,
+              used: errorObj.used,
+              resetAt: errorObj.resetAt,
+              upgradePrompt: Boolean(errorObj.upgradePrompt),
+            }
+          : undefined;
+        throw new ApiError(
+          errorObj.message || `Ask Doc request failed (HTTP ${res.status})`,
+          res.status,
+          errorObj.code || 'CHAT_ERROR',
+          errorObj.details,
+          quotaInfo
+        );
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('text/event-stream') || !res.body) {
+        const json = await res.json();
+        if (callbacks.onToken && json.content) callbacks.onToken(json.content);
+        if (callbacks.onStructured && json.structuredPayload) callbacks.onStructured(json.structuredPayload);
+        if (callbacks.onCitations && json.citations) callbacks.onCitations(json.citations);
+        if (callbacks.onSuggestions && json.followUpQuestions) {
+          callbacks.onSuggestions({ followUpQuestions: json.followUpQuestions });
+        }
+        if (callbacks.onDone) {
+          callbacks.onDone({
+            messageId: json.messageId,
+            provider: json.provider,
+            modelId: json.modelId,
+            grounded: Boolean(json.grounded),
+            latencyMs: json.latencyMs || 0,
+            quotaRemaining: json.quotaRemaining,
+          });
+        }
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let currentEvent = 'message';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trimEnd();
+          if (!line) {
+            currentEvent = 'message';
+            continue;
+          }
+          if (line.startsWith('event:')) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            const dataStr = line.slice(5).trim();
+            try {
+              const data = JSON.parse(dataStr);
+              switch (currentEvent) {
+                case 'meta':
+                  callbacks.onMeta?.(data);
+                  break;
+                case 'token':
+                  callbacks.onToken?.(data.delta || '');
+                  break;
+                case 'structured':
+                  callbacks.onStructured?.(data);
+                  break;
+                case 'citations':
+                  callbacks.onCitations?.(Array.isArray(data) ? data : []);
+                  break;
+                case 'suggestions':
+                  callbacks.onSuggestions?.(data);
+                  break;
+                case 'done':
+                  callbacks.onDone?.(data);
+                  break;
+                case 'error':
+                  callbacks.onError?.(data);
+                  break;
+              }
+            } catch { /* ignore partial frame */ }
+          }
+        }
+      }
+    },
+
+    exportSession: async (sessionId: string, format: 'md' | 'json' | 'txt' = 'md'): Promise<string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sessionId}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export conversation (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      return res.text();
+    },
+  },
+
+  askDoc: {
+    runSourceTrace: async (documentId: string, includeExternal: boolean = false): Promise<SourceTraceResult> => {
+      return request<SourceTraceResult>('/api/v1/ask-doc/source-trace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentId, includeExternal }),
+      });
+    },
+
+    runAiSignals: async (documentId: string): Promise<AiSignalsResult> => {
+      return request<AiSignalsResult>('/api/v1/ask-doc/ai-signals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ documentId }),
+      });
+    },
+  },
+
   comparisons: {
     create: async (params: {
       targetDocVersionId: string;
@@ -411,81 +815,6 @@ export const api = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
-      });
-    },
-  },
-
-  /**
-   * Background Job Tracking
-   */
-  jobs: {
-    get: async (jobId: string): Promise<JobStatusResponse> => {
-      return request<JobStatusResponse>(`/api/v1/jobs/${jobId}`, {
-        method: 'GET',
-      });
-    },
-
-    pollUntilComplete: async (
-      jobId: string,
-      intervalMs: number = 1000,
-      maxAttempts: number = 60
-    ): Promise<JobStatusResponse> => {
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const job = await api.jobs.get(jobId);
-        if (job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled') {
-          return job;
-        }
-        await new Promise((r) => setTimeout(r, intervalMs));
-      }
-      throw new ApiError(`Job ${jobId} did not complete within timeout`, 408, 'JOB_TIMEOUT');
-    },
-  },
-
-  /**
-   * Legacy Analysis and History APIs (for existing frontend pages)
-   */
-  analysis: {
-    compare: async (params: {
-      refFile?: File;
-      tgtFile?: File;
-      refText?: string;
-      tgtText?: string;
-    }) => {
-      const formData = new FormData();
-      if (params.refFile) formData.append('refFile', params.refFile);
-      if (params.tgtFile) formData.append('tgtFile', params.tgtFile);
-      if (params.refText) formData.append('refText', params.refText);
-      if (params.tgtText) formData.append('tgtText', params.tgtText);
-
-      return request<any>('/api/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-    },
-
-    webScan: async (document: File) => {
-      const formData = new FormData();
-      formData.append('document', document);
-      return request<any>('/api/webscan', {
-        method: 'POST',
-        body: formData,
-      });
-    },
-
-    summarize: async (document: File) => {
-      const formData = new FormData();
-      formData.append('document', document);
-      return request<any>('/api/summarize', {
-        method: 'POST',
-        body: formData,
-      });
-    },
-  },
-
-  history: {
-    getHistory: async () => {
-      return request<any[]>('/api/history', {
-        method: 'GET',
       });
     },
   },

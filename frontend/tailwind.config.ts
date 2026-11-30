@@ -9,10 +9,15 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-inter)', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        heading: ['var(--font-manrope)', 'Manrope', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+      },
       colors: {
         canvas: 'var(--color-canvas)',
         surface: 'var(--color-surface)',
         'surface-subtle': 'var(--color-surface-subtle)',
+        panel: 'var(--color-surface-subtle)',
         'border-default': 'var(--color-border)',
         'border-subtle': 'var(--color-border-subtle)',
         'text-main': 'var(--color-text)',
@@ -22,6 +27,11 @@ const config: Config = {
           hover: 'var(--color-primary-hover)',
           soft: 'var(--color-primary-soft)',
         },
+        coral: '#FF5A45',
+        violet: '#9D92F4',
+        mint: '#85CDAE',
+        ink: '#1B1B1B',
+        ivory: '#FAF9F5',
         success: 'var(--color-success)',
         warning: 'var(--color-warning)',
         danger: 'var(--color-danger)',
@@ -31,6 +41,7 @@ const config: Config = {
         sm: 'var(--radius-sm)',
         md: 'var(--radius-md)',
         lg: 'var(--radius-lg)',
+        card: '22px',
       },
     },
   },
@@ -38,4 +49,3 @@ const config: Config = {
 };
 
 export default config;
-

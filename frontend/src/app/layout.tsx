@@ -1,10 +1,23 @@
 import type { Metadata } from 'next';
+import { Manrope, Inter } from 'next/font/google';
 import '../styles/globals.css';
 
+const manrope = Manrope({
+  subsets: ['latin'],
+  variable: '--font-manrope',
+  display: 'swap',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'DocXcheck — Zero-Maintenance Document Analysis',
+  title: 'DocxCheck — Evidence-First Document Intelligence Workspace',
   description:
-    'Stateless document intelligence web application with client-side 5-page ceiling enforcement, Firebase Storage, MongoDB Atlas Vector Search, Gemini 1.5 Flash, and Groq.',
+    'Ask Doc with grounded page citations, source provenance tracing, AI writing signal review, and forensic document comparison.',
 };
 
 export default function RootLayout({
@@ -13,8 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-canvas text-text-main selection:bg-primary-soft selection:text-primary">
+    <html lang="en" className={`h-full antialiased ${manrope.variable} ${inter.variable}`}>
+      <body className="min-h-full flex flex-col bg-canvas text-text-main font-sans selection:bg-primary-soft selection:text-primary">
         {children}
       </body>
     </html>

@@ -31,24 +31,22 @@ interface NavItemConfig {
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
   description: string;
-  requiresFiles?: boolean;
 }
 
 const NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'workspace',
     href: '/workspace',
-    label: 'Workspace',
+    label: 'Ask Doc',
     icon: LayoutGrid,
-    description: 'Active project overview & metrics',
+    description: 'Grounded Q&A, AI signals, and source trace',
   },
   {
     id: 'library',
     href: '/workspace/library',
     label: 'Library',
     icon: Files,
-    badge: '12',
-    description: 'Validated document repository',
+    description: 'Workspace document library & quarantine',
   },
   {
     id: 'compare',
@@ -57,7 +55,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     icon: GitCompareArrows,
     badge: 'M:N',
     description: 'Multi-document forensic alignment',
-    requiresFiles: true,
   },
   {
     id: 'translate',
@@ -65,7 +62,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     label: 'Translate',
     icon: Languages,
     description: 'Structure-preserving localized review',
-    requiresFiles: true,
   },
   {
     id: 'exports',
@@ -73,7 +69,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     label: 'Exports',
     icon: FileDown,
     description: 'Multi-layer PDF & audit summaries',
-    requiresFiles: true,
   },
   {
     id: 'audit',
@@ -81,14 +76,13 @@ const NAV_ITEMS: NavItemConfig[] = [
     label: 'Audit Log',
     icon: ShieldAlert,
     description: 'Cryptographic provenance trail',
-    requiresFiles: true,
   },
   {
     id: 'settings',
     href: '/workspace/settings',
     label: 'Settings',
     icon: Settings,
-    description: 'Tenancy policies and engine bounds',
+    description: 'Tenancy policies and account upgrade',
   },
 ];
 
@@ -98,7 +92,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   currentProject,
 }) => {
   const pathname = usePathname();
-  const { isReady } = useWorkspace();
+  const { documents, workspace, user } = useWorkspace();
+
+  const workspaceTitle = workspace?.name || currentProject.name;
+  const workspaceScopeId = workspace?.id ? workspace.id.slice(0, 12) : 'initializing...';
 
   return (
     <aside
@@ -107,31 +104,33 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       }`}
       aria-label="Primary Navigation"
     >
-      {/* Brand & Project Selector */}
+      {/* Brand & Workspace Selector */}
       <div className="flex flex-col border-b border-border-subtle p-3 h-[68px] justify-center">
         {isCollapsed ? (
           <div className="flex items-center justify-center">
             <Link
               href="/"
-              className="w-10 h-10 rounded-md bg-primary-soft text-primary flex items-center justify-center font-bold text-base tracking-wider hover:bg-primary hover:text-white transition-colors"
-              title="Antigravity Workspace (Return to Home)"
+              className="w-10 h-10 rounded-xl bg-primary-soft text-primary flex items-center justify-center font-heading font-bold text-sm tracking-wider hover:bg-primary hover:text-white transition-colors"
+              title="DocxCheck Home"
             >
-              AG
+              DX
             </Link>
           </div>
         ) : (
           <div className="flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-              <div className="w-8 h-8 rounded-md bg-primary text-white flex items-center justify-center font-bold text-sm tracking-wider shrink-0 shadow-xs group-hover:bg-primary-hover transition-colors">
-                AG
+              <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center font-heading font-bold text-sm tracking-wider shrink-0 shadow-xs group-hover:bg-primary-hover transition-colors">
+                DX
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold tracking-wider uppercase text-primary flex items-center gap-1">
-                  <span>Antigravity</span>
-                  <span className="text-[10px] px-1 py-0.2 bg-primary-soft text-primary rounded font-mono font-medium">v1.0</span>
+                <div className="text-xs font-heading font-bold tracking-wider uppercase text-primary flex items-center gap-1">
+                  <span>DocxCheck</span>
+                  <span className="text-[10px] px-1.5 py-0.2 bg-surface-subtle text-text-main rounded font-mono font-medium">
+                    {user?.isAnonymous ? 'Guest' : 'Pro'}
+                  </span>
                 </div>
-                <div className="text-xs font-medium text-text-muted truncate mt-0.5" title={currentProject.name}>
-                  {currentProject.name}
+                <div className="text-xs font-medium text-text-muted truncate mt-0.5" title={workspaceTitle}>
+                  {workspaceTitle}
                 </div>
               </div>
             </Link>
@@ -139,7 +138,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         )}
       </div>
 
-      {/* Navigation Items with Persistent Links */}
+      {/* Navigation Links */}
       <nav className="flex-1 p-2 space-y-1 overflow-y-auto" aria-label="Main Navigation">
         {!isCollapsed && (
           <div className="px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
@@ -154,27 +153,22 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               ? pathname === '/workspace'
               : pathname.startsWith(item.href);
 
-          const isDisabled = item.requiresFiles && !isReady;
+          const liveBadge = item.id === 'library' ? String(documents.length) : item.badge;
 
           return (
             <Link
               key={item.id}
-              href={isDisabled ? '#' : item.href}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors text-left relative group ${
-                isDisabled
-                  ? 'opacity-50 cursor-not-allowed text-text-muted'
-                  : isActive
+              href={item.href}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left relative group ${
+                isActive
                   ? 'bg-primary-soft text-primary font-semibold'
                   : 'text-text-muted hover:text-text-main hover:bg-surface-subtle'
               }`}
-              onClick={(e) => {
-                if (isDisabled) e.preventDefault();
-              }}
-              aria-current={isActive && !isDisabled ? 'page' : undefined}
+              aria-current={isActive ? 'page' : undefined}
               title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
             >
               {isActive && (
-                <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-primary rounded-r" />
+                <div className="absolute left-0 top-2 bottom-2 w-1 bg-primary rounded-r" />
               )}
               <Icon
                 className={`w-4 h-4 shrink-0 transition-colors ${
@@ -185,7 +179,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               {!isCollapsed && (
                 <div className="flex items-center justify-between flex-1 min-w-0">
                   <span className="truncate">{item.label}</span>
-                  {item.badge && (
+                  {liveBadge && (
                     <span
                       className={`text-[11px] px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums ${
                         isActive
@@ -193,7 +187,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                           : 'bg-surface-subtle text-text-muted border border-border-subtle'
                       }`}
                     >
-                      {item.badge}
+                      {liveBadge}
                     </span>
                   )}
                 </div>
@@ -203,30 +197,31 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         })}
       </nav>
 
-      {/* Security & Workspace Tenancy Notice */}
+      {/* Isolated Tenancy Notice */}
       {!isCollapsed && (
-        <div className="p-3 mx-2 mb-2 bg-surface-subtle border border-border-subtle rounded-md text-[11px] text-text-muted">
+        <div className="p-3 mx-2 mb-2 bg-surface-subtle border border-border-subtle rounded-xl text-[11px] text-text-muted">
           <div className="flex items-center gap-1.5 font-semibold text-text-main text-[11px] mb-1">
             <ShieldCheck className="w-3.5 h-3.5 text-success shrink-0" />
-            <span>Isolated Tenancy</span>
+            <span>RLS Isolated Workspace</span>
           </div>
           <p className="line-clamp-2 leading-relaxed">
-            E2E zero-knowledge boundary. Documents quarantined to private memory.
+            {user?.isAnonymous ? '24h ephemeral sandbox. Link an email anytime to save your work.' : 'Persistent workspace with tenant-scoped storage.'}
           </p>
           <div className="mt-1.5 flex items-center gap-1 font-mono text-[10px] text-primary">
             <span>Scope:</span>
-            <span className="font-semibold truncate">{currentProject.id}</span>
+            <span className="font-semibold truncate">{workspaceScopeId}</span>
           </div>
         </div>
       )}
 
-      {/* Collapse Toggle Footer */}
+      {/* Collapse Toggle */}
       <div className="p-2 border-t border-border-subtle flex items-center justify-between">
         <button
+          type="button"
           onClick={onToggleCollapse}
-          className="w-full flex items-center justify-center gap-2 px-2.5 py-2 text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface-subtle rounded-md transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-2.5 py-2 text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface-subtle rounded-lg transition-colors"
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isCollapsed ? 'Expand sidebar (Shortcut: [)' : 'Collapse sidebar (Shortcut: [)'}
+          title={isCollapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
         >
           {isCollapsed ? (
             <ChevronRight className="w-4 h-4" />
