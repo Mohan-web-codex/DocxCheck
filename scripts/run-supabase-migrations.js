@@ -6,13 +6,14 @@
 require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
-const { Pool } = require('pg');
+const { getPool, closePool } = require('../src/db/pool');
 
 const migrationFiles = [
   '20261129000001_initial_hybrid_schema.sql',
   '20261129000002_rls_policies.sql',
   '20261129000003_quota_and_queue_functions.sql',
   '20261129000004_ask_doc_full.sql',
+  '20261130000005_comparison_engine.sql',
 ];
 
 async function executeMigration(filename) {
@@ -20,13 +21,10 @@ async function executeMigration(filename) {
   const sql = fs.readFileSync(filePath, 'utf8');
 
   for (let attempt = 1; attempt <= 3; attempt++) {
-    const pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      ssl: { rejectUnauthorized: false },
-      connectionTimeoutMillis: 5000,
-      idleTimeoutMillis: 10000,
-      keepAlive: true,
-    });
+    const pool = getPool();
+    if (!pool) {
+      throw new Error('PostgreSQL pool could not be initialized from DATABASE_URL.');
+    }
 
     try {
       const client = await pool.connect();
@@ -36,11 +34,10 @@ async function executeMigration(filename) {
       await client.query(sql);
       await client.query('COMMIT');
       client.release();
-      await pool.end();
       console.log(`✓ Migration ${filename} committed successfully in ${Date.now() - start}ms`);
       return;
     } catch (err) {
-      await pool.end().catch(() => {});
+      await closePool().catch(() => {});
       console.warn(`Attempt ${attempt} for ${filename} failed: ${err.message}`);
       if (attempt === 3) throw err;
       await new Promise((r) => setTimeout(r, 2000));
@@ -49,12 +46,10 @@ async function executeMigration(filename) {
 }
 
 async function verify() {
-  const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-    connectionTimeoutMillis: 5000,
-    idleTimeoutMillis: 10000,
-  });
+  const pool = getPool();
+  if (!pool) {
+    throw new Error('PostgreSQL pool could not be initialized for verification.');
+  }
 
   const client = await pool.connect();
   try {
@@ -87,7 +82,7 @@ async function verify() {
       SELECT proname, prorettype::regtype as return_type 
       FROM pg_proc 
       WHERE pronamespace = 'public'::regnamespace 
-        AND proname IN ('check_and_increment_quota', 'claim_next_job', 'heartbeat_job', 'complete_job', 'purge_expired_guest_workspaces', 'user_has_workspace_access')
+        AND proname IN ('check_and_increment_quota', 'claim_next_job', 'heartbeat_job', 'complete_job', 'purge_expired_guest_workspaces', 'user_has_workspace_access', 'release_quota_increment')
       ORDER BY proname;
     `);
     console.table(funcsRes.rows);
@@ -95,7 +90,7 @@ async function verify() {
     console.log('\nAll migrations verified successfully!');
   } finally {
     client.release();
-    await pool.end();
+    await closePool();
   }
 }
 
