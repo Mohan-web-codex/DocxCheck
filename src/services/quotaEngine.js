@@ -1,8 +1,11 @@
 /**
  * DocxCheck - Centralized Quota Engine
  * Concurrency-safe quota enforcement for both Guest and Registered accounts.
- * Enforces rolling 24-hour windows, file size limits, page counts, and AI feature budgets.
+ * Enforces rolling 24-hour windows, file size limits, page counts, and Ask Doc feature budgets.
+ * Supports atomic reservation & release on upstream provider failure (HTTP 502).
  */
+
+const { getPool, isLiveDbEnabled } = require('../db/pool');
 
 const DEFAULT_GUEST_POLICY = {
   tier: 'guest',
@@ -12,6 +15,8 @@ const DEFAULT_GUEST_POLICY = {
   dailyPagesLimit: 60,
   maxConcurrentJobs: 1,
   dailyChatLimit: 5,
+  dailySourceTraceLimit: 2,
+  dailyAiSignalsLimit: 2,
   dailyComparisonLimit: 2,
   dailyTranslationLimit: 1,
   maxPagesPerTranslation: 10,
@@ -27,7 +32,9 @@ const DEFAULT_REGISTERED_POLICY = {
   maxPagesPerDoc: 200,
   dailyPagesLimit: 500,
   maxConcurrentJobs: 3,
-  dailyChatLimit: 50,
+  dailyChatLimit: 100,
+  dailySourceTraceLimit: 25,
+  dailyAiSignalsLimit: 25,
   dailyComparisonLimit: 20,
   dailyTranslationLimit: 10,
   maxPagesPerTranslation: 50,
@@ -36,10 +43,26 @@ const DEFAULT_REGISTERED_POLICY = {
   retentionHours: 0, // indefinite
 };
 
+// Normalize aliases cleanly to canonical counter keys
+function normalizeMetric(metricName) {
+  switch (metricName) {
+    case 'chats':
+    case 'ai_chat_messages':
+      return 'ai_chat_messages';
+    case 'source_traces':
+    case 'source_trace_runs':
+      return 'source_trace_runs';
+    case 'ai_signals':
+    case 'ai_signal_scans':
+      return 'ai_signal_scans';
+    default:
+      return metricName;
+  }
+}
+
 class QuotaEngine {
   constructor(dbClient = null) {
     this.db = dbClient;
-    // In-memory atomic fallback store for test environments or initial bootstrap
     this.memoryCounters = new Map();
   }
 
@@ -51,14 +74,14 @@ class QuotaEngine {
   }
 
   /**
-   * Evaluates whether a requested action is within quota boundaries.
-   * Throws a structured error if exceeded.
+   * Evaluates & atomically reserves quota before work executes.
+   * Throws a structured 413 / 422 / 429 error if exceeded.
    */
   async enforceQuota(userId, tier, metricName, increment = 1, options = {}) {
     const policy = this.getPolicyForTier(tier);
-    const limit = this.getLimitForMetric(policy, metricName);
+    const canonicalMetric = normalizeMetric(metricName);
+    const limit = this.getLimitForMetric(policy, canonicalMetric);
 
-    // Validate static per-document limits (e.g. file size, page count)
     if (metricName === 'fileSize' && options.fileSizeBytes) {
       if (options.fileSizeBytes > policy.maxFileSizeBytes) {
         const error = new Error(`File size ${Math.round(options.fileSizeBytes / (1024 * 1024))} MB exceeds the ${tier} maximum limit of ${Math.round(policy.maxFileSizeBytes / (1024 * 1024))} MB.`);
@@ -81,18 +104,61 @@ class QuotaEngine {
       return { allowed: true };
     }
 
-    // Atomic rolling daily counter check
-    const today = new Date().toISOString().slice(0, 10);
-    const counterKey = `${userId}:${metricName}:${today}`;
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+    if (isLiveDbEnabled() && isUuid) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          const res = await pool.query(
+            'SELECT check_and_increment_quota($1, $2, $3, $4) as result;',
+            [userId, canonicalMetric, increment, limit]
+          );
+          const result = res.rows[0]?.result;
 
-    let current = this.memoryCounters.get(counterKey) || 0;
+          if (result && !result.allowed) {
+            const resetAt = result.reset_at || new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString();
+            const error = new Error(`Daily quota reached for ${canonicalMetric} (${result.current_count}/${limit}).`);
+            error.code = tier === 'guest' ? 'GUEST_QUOTA_EXCEEDED' : 'ACCOUNT_QUOTA_EXCEEDED';
+            error.resource = canonicalMetric;
+            error.statusCode = 429;
+            error.upgradeRequired = (tier === 'guest');
+            error.current = result.current_count;
+            error.limit = limit;
+            error.resetAt = resetAt;
+            throw error;
+          }
+
+          if (result && result.allowed) {
+            return {
+              allowed: true,
+              resource: canonicalMetric,
+              currentCount: result.current_count,
+              limit,
+              remaining: Math.max(0, limit - result.current_count),
+              resetAt: result.reset_at || new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString(),
+            };
+          }
+        } catch (dbErr) {
+          if (dbErr.statusCode === 429 || dbErr.code === 'GUEST_QUOTA_EXCEEDED' || dbErr.code === 'ACCOUNT_QUOTA_EXCEEDED') {
+            throw dbErr;
+          }
+          console.error('[QuotaEngine] DB check_and_increment_quota error, falling back to memory:', dbErr.message);
+        }
+      }
+    }
+
+    // In-memory atomic fallback
+    const today = new Date().toISOString().slice(0, 10);
+    const counterKey = `${userId}:${canonicalMetric}:${today}`;
+    const current = this.memoryCounters.get(counterKey) || 0;
 
     if (current + increment > limit) {
       const resetAt = new Date();
-      resetAt.setUTCHours(24, 0, 0, 0); // Next UTC midnight
+      resetAt.setUTCHours(24, 0, 0, 0);
 
-      const error = new Error(`Daily quota reached for ${metricName} (${current}/${limit}).`);
+      const error = new Error(`Daily quota reached for ${canonicalMetric} (${current}/${limit}).`);
       error.code = tier === 'guest' ? 'GUEST_QUOTA_EXCEEDED' : 'ACCOUNT_QUOTA_EXCEEDED';
+      error.resource = canonicalMetric;
       error.statusCode = 429;
       error.upgradeRequired = (tier === 'guest');
       error.current = current;
@@ -101,11 +167,11 @@ class QuotaEngine {
       throw error;
     }
 
-    // Atomic increment
     this.memoryCounters.set(counterKey, current + increment);
 
     return {
       allowed: true,
+      resource: canonicalMetric,
       currentCount: current + increment,
       limit,
       remaining: limit - (current + increment),
@@ -113,11 +179,75 @@ class QuotaEngine {
     };
   }
 
+  /**
+   * Releases a previously reserved quota increment (ONLY on internal provider 502 failure).
+   */
+  async releaseQuota(userId, metricName, decrement = 1) {
+    const canonicalMetric = normalizeMetric(metricName);
+    const today = new Date().toISOString().slice(0, 10);
+    const counterKey = `${userId}:${canonicalMetric}:${today}`;
+    const current = this.memoryCounters.get(counterKey) || 0;
+    this.memoryCounters.set(counterKey, Math.max(0, current - decrement));
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+    if (isLiveDbEnabled() && isUuid) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          await pool.query('SELECT release_quota_increment($1, $2, $3);', [userId, canonicalMetric, decrement]);
+        } catch {
+          // Non-fatal if DB unavailable during cleanup
+        }
+      }
+    }
+  }
+
+  /**
+   * Reads current daily usage counters across all Ask Doc & core metrics.
+   */
+  async getUsageSnapshot(userId, tier) {
+    const policy = this.getPolicyForTier(tier);
+    const today = new Date().toISOString().slice(0, 10);
+
+    const counts = {
+      uploads: this.memoryCounters.get(`${userId}:uploads:${today}`) || 0,
+      pages: this.memoryCounters.get(`${userId}:pages:${today}`) || 0,
+      ai_chat_messages: this.memoryCounters.get(`${userId}:ai_chat_messages:${today}`) || 0,
+      source_trace_runs: this.memoryCounters.get(`${userId}:source_trace_runs:${today}`) || 0,
+      ai_signal_scans: this.memoryCounters.get(`${userId}:ai_signal_scans:${today}`) || 0,
+      comparisons: this.memoryCounters.get(`${userId}:comparisons:${today}`) || 0,
+    };
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+    if (isLiveDbEnabled() && isUuid) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          const res = await pool.query(
+            `SELECT metric_name, current_count FROM usage_counters
+             WHERE user_id = $1 AND window_date = CURRENT_DATE;`,
+            [userId]
+          );
+          for (const row of res.rows) {
+            const key = normalizeMetric(row.metric_name);
+            counts[key] = row.current_count;
+          }
+        } catch (dbErr) {
+          console.error('[QuotaEngine] DB getUsageSnapshot error:', dbErr.message);
+        }
+      }
+    }
+
+    return { policy, counts };
+  }
+
   getLimitForMetric(policy, metricName) {
-    switch (metricName) {
+    switch (normalizeMetric(metricName)) {
       case 'uploads': return policy.dailyUploadsLimit;
       case 'pages': return policy.dailyPagesLimit;
-      case 'chats': return policy.dailyChatLimit;
+      case 'ai_chat_messages': return policy.dailyChatLimit;
+      case 'source_trace_runs': return policy.dailySourceTraceLimit;
+      case 'ai_signal_scans': return policy.dailyAiSignalsLimit;
       case 'comparisons': return policy.dailyComparisonLimit;
       case 'translations': return policy.dailyTranslationLimit;
       case 'summaries': return policy.dailySummaryLimit;
@@ -136,6 +266,7 @@ const quotaEngine = new QuotaEngine();
 module.exports = {
   QuotaEngine,
   quotaEngine,
+  normalizeMetric,
   DEFAULT_GUEST_POLICY,
   DEFAULT_REGISTERED_POLICY,
 };

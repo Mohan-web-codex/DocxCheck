@@ -4,7 +4,7 @@
   "description": "Production-grade, AI-powered Document Intelligence Workspace backend",
   "main": "server.js",
   "scripts": {
-    "test": "node --test test/**/*.test.js",
+    "test": "node --test --test-timeout=30000 test/**/*.test.js",
     "start": "node server.js",
     "worker": "node worker/index.js"
   },
@@ -14,6 +14,7 @@
   "type": "commonjs",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@supabase/supabase-js": "^2.119.2",
     "adm-zip": "^0.6.1",
     "cors": "^2.8.6",
     "dotenv": "^17.3.1",

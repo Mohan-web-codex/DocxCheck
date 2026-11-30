@@ -5,6 +5,7 @@
  */
 
 const crypto = require('crypto');
+const { getPool, isLiveDbEnabled } = require('../db/pool');
 
 class AntiAbuseService {
   constructor(secretKey = 'docxcheck_anti_abuse_hmac_secret') {
@@ -67,6 +68,25 @@ class AntiAbuseService {
     }
 
     this.networkBuckets.set(ipHash, record);
+
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool) {
+        pool.query(
+          `INSERT INTO network_abuse_signals (ip_hmac_hash, window_hour, guest_sessions_created, is_throttled, requires_turnstile)
+           VALUES ($1, date_trunc('hour', NOW()), 1, $2, $3)
+           ON CONFLICT (ip_hmac_hash, window_hour)
+           DO UPDATE SET
+             guest_sessions_created = network_abuse_signals.guest_sessions_created + 1,
+             is_throttled = $2,
+             requires_turnstile = $3,
+             updated_at = NOW();`,
+          [ipHash, record.count > 60, record.count > 30]
+        ).catch(() => {
+          // Non-blocking telemetry
+        });
+      }
+    }
 
     // Graduated response
     if (record.count > 100) {

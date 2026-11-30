@@ -92,7 +92,7 @@ BEGIN
         worker_id = p_worker_id,
         leased_until = CURRENT_TIMESTAMP + (p_lease_seconds || ' seconds')::interval,
         last_heartbeat_at = CURRENT_TIMESTAMP,
-        attempt_count = attempt_count + 1,
+        attempt_count = j.attempt_count + 1,
         updated_at = CURRENT_TIMESTAMP
     FROM candidate_job
     WHERE j.id = candidate_job.id
@@ -169,3 +169,10 @@ BEGIN
     SELECT id, owner_user_id FROM expired_workspaces;
 END;
 $$;
+
+-- Grant execution permissions on queue and quota functions
+GRANT EXECUTE ON FUNCTION check_and_increment_quota(UUID, VARCHAR, INT, INT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION claim_next_job(VARCHAR, INT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION heartbeat_job(UUID, VARCHAR, INT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION complete_job(UUID, VARCHAR, JSONB, VARCHAR, TEXT) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION purge_expired_guest_workspaces() TO authenticated, service_role;

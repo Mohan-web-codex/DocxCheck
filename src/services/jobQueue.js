@@ -6,6 +6,7 @@
  */
 
 const crypto = require('crypto');
+const { getPool, isLiveDbEnabled } = require('../db/pool');
 
 class JobQueue {
   constructor(options = {}) {
@@ -14,15 +15,9 @@ class JobQueue {
     this.jobs = new Map(); // in-memory fallback: jobId -> jobRecord
     this.pool = null;
 
-    if (process.env.DATABASE_URL && !options.inMemoryOnly) {
+    if (!options.inMemoryOnly && isLiveDbEnabled()) {
       try {
-        const { Pool } = require('pg');
-        this.pool = new Pool({
-          connectionString: process.env.DATABASE_URL,
-          ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
-          max: options.maxPoolSize || 10,
-          idleTimeoutMillis: 30000,
-        });
+        this.pool = getPool();
       } catch (err) {
         console.warn('[JobQueue] PostgreSQL pool initialization skipped, using in-memory queue:', err.message);
       }
@@ -38,16 +33,22 @@ class JobQueue {
 
     if (this.pool) {
       const jobId = crypto.randomUUID();
-      const query = `
-        INSERT INTO processing_jobs (
-          id, workspace_id, job_type, idempotency_key, payload, max_attempts, status, stage
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, 'queued', 'queued')
-        ON CONFLICT (workspace_id, idempotency_key)
-        DO UPDATE SET updated_at = CURRENT_TIMESTAMP
-        RETURNING id, workspace_id, job_type, idempotency_key, payload, status, attempt_count, max_attempts;
-      `;
       try {
+        let userId = options.userId || payload.userId || payload.created_by_user_id;
+        if (!userId) {
+          const ownerRes = await this.pool.query('SELECT owner_user_id FROM workspaces WHERE id = $1;', [workspaceId]);
+          userId = ownerRes.rows[0]?.owner_user_id;
+        }
+
+        const query = `
+          INSERT INTO processing_jobs (
+            id, workspace_id, job_type, idempotency_key, payload, max_attempts, status, current_stage, created_by_user_id
+          )
+          VALUES ($1, $2, $3, $4, $5, $6, 'queued', 'queued', $7)
+          ON CONFLICT (workspace_id, idempotency_key)
+          DO UPDATE SET updated_at = CURRENT_TIMESTAMP
+          RETURNING id, workspace_id, job_type, idempotency_key, payload, status, attempt_count, max_attempts;
+        `;
         const res = await this.pool.query(query, [
           jobId,
           workspaceId,
@@ -55,6 +56,7 @@ class JobQueue {
           idempotencyKey,
           JSON.stringify(payload),
           maxAttempts,
+          userId,
         ]);
         const isDuplicate = res.rows[0].id !== jobId;
         return { job: this._normalizeJob(res.rows[0]), isDuplicate };
@@ -179,7 +181,8 @@ class JobQueue {
    * Cooperatively cancels a job.
    */
   async cancel(jobId, reason = 'User requested cancellation') {
-    if (this.pool) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(jobId);
+    if (this.pool && isUuid) {
       try {
         const res = await this.pool.query(
           `UPDATE processing_jobs
@@ -298,10 +301,13 @@ class JobQueue {
    * Queries job status.
    */
   async getJob(jobId) {
-    if (this.pool) {
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(jobId);
+    if (this.pool && isUuid) {
       try {
         const res = await this.pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
-        return this._normalizeJob(res.rows[0]);
+        if (res && res.rows.length > 0) {
+          return this._normalizeJob(res.rows[0]);
+        }
       } catch (dbErr) {
         console.error('[JobQueue] DB getJob error:', dbErr.message);
       }

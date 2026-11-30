@@ -11,6 +11,8 @@ const { ingestionService } = require('../src/services/ingestionService');
 const { storageService } = require('../src/services/storageService');
 const { extractionService } = require('../src/services/extractionService');
 const { documentService } = require('../src/services/documentService');
+const { chunkingService } = require('../src/services/chunkingService');
+const aiAdapter = require('../src/services/aiAdapter');
 
 class BackgroundWorker {
   constructor(workerId = `worker_${process.pid}`) {
@@ -148,6 +150,18 @@ class BackgroundWorker {
       await documentService.saveExtractedPages(versionId, extracted.pages, extracted.fullText);
     }
 
+    // Generate structure-aware chunks & 384-dim embeddings automatically
+    const targetDocId = documentId || 'doc_default';
+    const targetVerId = versionId || `ver_${job.id}`;
+    const targetWsId = workspaceId || 'ws_default';
+    const chunks = await chunkingService.chunkDocument(targetDocId, targetVerId, targetWsId, extracted.pages, {
+      language: payload.language || 'en',
+    });
+    const embeddings = chunks.length > 0
+      ? await aiAdapter.generateEmbeddings(chunks.map((c) => c.content))
+      : [];
+    await chunkingService.persistChunks(chunks, embeddings);
+
     return {
       status: 'ingested',
       filename,
@@ -155,6 +169,7 @@ class BackgroundWorker {
       pageCount: extracted.pageCount,
       totalChars: extracted.totalChars,
       extractedPagesCount: extracted.pages.length,
+      chunksCount: chunks.length,
       snippet: extracted.fullText.slice(0, 300),
       promotedStoragePath: promoted.permanentPath,
       completedAt: new Date().toISOString(),

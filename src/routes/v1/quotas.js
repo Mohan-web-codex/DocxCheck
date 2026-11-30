@@ -1,6 +1,7 @@
 /**
  * DocxCheck - V1 Quota Engine Route Handler
- * Returns active tier policy limits, usage counters, and remaining quotas.
+ * Returns active tier policy limits, usage counters, and remaining quotas
+ * including Ask Doc chat messages, source traces, and AI signal scans.
  */
 
 const express = require('express');
@@ -9,20 +10,17 @@ const { quotaEngine } = require('../../services/quotaEngine');
 function createQuotaRouter(authMiddleware) {
   const router = express.Router();
 
-  /**
-   * GET /api/v1/quotas
-   * Retrieves current tier policies, usage counters, and rolling window limits.
-   */
   router.get('/', authMiddleware, async (req, res, next) => {
     try {
       const tier = req.user.tier || (req.user.isAnonymous ? 'guest' : 'registered_free');
-      const policy = quotaEngine.getPolicyForTier(tier);
+      const { policy, counts } = await quotaEngine.getUsageSnapshot(req.user.id, tier);
 
-      const today = new Date().toISOString().slice(0, 10);
-      const uploadsUsed = quotaEngine.memoryCounters.get(`${req.user.id}:uploads:${today}`) || 0;
-      const pagesUsed = quotaEngine.memoryCounters.get(`${req.user.id}:pages:${today}`) || 0;
-      const chatsUsed = quotaEngine.memoryCounters.get(`${req.user.id}:chats:${today}`) || 0;
-      const comparisonsUsed = quotaEngine.memoryCounters.get(`${req.user.id}:comparisons:${today}`) || 0;
+      const uploadsUsed = counts.uploads || 0;
+      const pagesUsed = counts.pages || 0;
+      const chatsUsed = counts.ai_chat_messages || 0;
+      const sourceTracesUsed = counts.source_trace_runs || 0;
+      const aiSignalsUsed = counts.ai_signal_scans || 0;
+      const comparisonsUsed = counts.comparisons || 0;
 
       const resetAt = new Date();
       resetAt.setUTCHours(24, 0, 0, 0);
@@ -36,9 +34,12 @@ function createQuotaRouter(authMiddleware) {
             maxUploadsPerDay: policy.dailyUploadsLimit,
             maxBytesPerFile: policy.maxFileSizeBytes,
             maxPagesPerDoc: policy.maxPagesPerDoc,
+            maxPagesPerFile: policy.maxPagesPerDoc,
             maxPagesPerDay: policy.dailyPagesLimit,
             maxConcurrentJobs: policy.maxConcurrentJobs,
             maxChatMessagesPerDay: policy.dailyChatLimit,
+            maxSourceTracesPerDay: policy.dailySourceTraceLimit,
+            maxAiSignalScansPerDay: policy.dailyAiSignalsLimit,
             maxComparisonsPerDay: policy.dailyComparisonLimit,
             maxDocsPerComparison: tier === 'guest' ? 2 : 100,
             retentionHours: policy.retentionHours,
@@ -46,7 +47,10 @@ function createQuotaRouter(authMiddleware) {
           usage: {
             uploadsToday: uploadsUsed,
             pagesToday: pagesUsed,
+            bytesToday: 0,
             chatsToday: chatsUsed,
+            sourceTracesToday: sourceTracesUsed,
+            aiSignalsToday: aiSignalsUsed,
             comparisonsToday: comparisonsUsed,
             activeJobs: 0,
           },
@@ -54,6 +58,8 @@ function createQuotaRouter(authMiddleware) {
             uploads: Math.max(0, policy.dailyUploadsLimit - uploadsUsed),
             pages: Math.max(0, policy.dailyPagesLimit - pagesUsed),
             chats: Math.max(0, policy.dailyChatLimit - chatsUsed),
+            sourceTraces: Math.max(0, policy.dailySourceTraceLimit - sourceTracesUsed),
+            aiSignals: Math.max(0, policy.dailyAiSignalsLimit - aiSignalsUsed),
             comparisons: Math.max(0, policy.dailyComparisonLimit - comparisonsUsed),
           },
           resetsAt: resetAt.toISOString(),

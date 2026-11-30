@@ -31,7 +31,10 @@ function createAuthRouter(jwtSecret) {
         });
       }
 
-      const session = authService.createAnonymousSession(installationId);
+      const session = authService.createAnonymousSession(installationId, { clientIp });
+      if (session.persisted) {
+        await session.persisted;
+      }
 
       // Set httpOnly cookie for session persistence across refreshes
       res.cookie('docxcheck_guest_token', session.token, {
@@ -96,6 +99,9 @@ function createAuthRouter(jwtSecret) {
         email,
         authProvider: provider,
       });
+      if (linkResult.persisted) {
+        await linkResult.persisted;
+      }
 
       res.json({
         success: true,

@@ -34,40 +34,56 @@ class ExtractionService {
    */
   async extractFromPdf(buffer) {
     try {
-      const pdfParse = require('pdf-parse');
-      const data = await pdfParse(buffer);
+      const pdfModule = require('pdf-parse');
+      let rawText = '';
+      let totalPages = 1;
+      let pages = [];
 
-      const rawText = data.text || '';
-      const totalPages = data.numpages || 1;
-
-      // Split raw text into approximate pages if page break markers exist or by length
-      const pages = [];
-      const pageSnippets = rawText.split('\n\n\n');
-
-      if (pageSnippets.length >= totalPages && pageSnippets.length > 1) {
-        for (let i = 0; i < totalPages; i++) {
-          pages.push({
-            pageNumber: i + 1,
-            rawText: (pageSnippets[i] || '').trim(),
-            charCount: (pageSnippets[i] || '').trim().length,
-          });
+      if (typeof pdfModule === 'function') {
+        const data = await pdfModule(buffer);
+        rawText = data.text || '';
+        totalPages = data.numpages || 1;
+      } else if (pdfModule && pdfModule.PDFParse) {
+        const parser = new pdfModule.PDFParse(new Uint8Array(buffer));
+        const res = await parser.getText();
+        rawText = res.text || '';
+        totalPages = res.total || (res.pages ? res.pages.length : 1);
+        if (res.pages && res.pages.length > 0) {
+          pages = res.pages.map((p, idx) => ({
+            pageNumber: p.num || idx + 1,
+            rawText: (p.text || '').trim(),
+            charCount: (p.text || '').trim().length,
+          }));
         }
-      } else {
-        // Distribute evenly across detected page count
-        const charsPerPage = Math.max(1, Math.ceil(rawText.length / totalPages));
-        for (let i = 0; i < totalPages; i++) {
-          const slice = rawText.slice(i * charsPerPage, (i + 1) * charsPerPage).trim();
-          pages.push({
-            pageNumber: i + 1,
-            rawText: slice,
-            charCount: slice.length,
-          });
+      }
+
+      if (pages.length === 0) {
+        const pageSnippets = rawText.split('\n\n\n');
+        if (pageSnippets.length >= totalPages && pageSnippets.length > 1) {
+          for (let i = 0; i < totalPages; i++) {
+            pages.push({
+              pageNumber: i + 1,
+              rawText: (pageSnippets[i] || '').trim(),
+              charCount: (pageSnippets[i] || '').trim().length,
+            });
+          }
+        } else {
+          // Distribute evenly across detected page count
+          const charsPerPage = Math.max(1, Math.ceil(rawText.length / totalPages));
+          for (let i = 0; i < totalPages; i++) {
+            const slice = rawText.slice(i * charsPerPage, (i + 1) * charsPerPage).trim();
+            pages.push({
+              pageNumber: i + 1,
+              rawText: slice,
+              charCount: slice.length,
+            });
+          }
         }
       }
 
       return {
         format: 'pdf',
-        pageCount: totalPages,
+        pageCount: pages.length > 0 ? pages.length : totalPages,
         fullText: rawText.trim(),
         pages,
         totalChars: rawText.length,

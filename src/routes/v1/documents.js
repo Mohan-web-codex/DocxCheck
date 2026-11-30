@@ -22,10 +22,10 @@ function createDocumentsRouter(authMiddleware) {
   const router = express.Router();
 
   /**
-   * POST /api/v1/documents/upload
+   * POST /api/v1/documents/upload (and /upload-session alias)
    * Step 1: Pre-flight check and signed quarantine upload session generation.
    */
-  router.post('/upload', authMiddleware, async (req, res, next) => {
+  const handleCreateUploadSession = async (req, res, next) => {
     try {
       const { filename, declaredSizeBytes, declaredMimeType, clientSha256 } = req.body || {};
 
@@ -51,7 +51,7 @@ function createDocumentsRouter(authMiddleware) {
 
       // 3. Generate pre-signed upload session target in private quarantine
       const uploadSessionId = crypto.randomUUID();
-      const signedUpload = storageService.generateSignedUploadUrl(
+      const signedUpload = await storageService.createLiveSignedUploadUrl(
         req.user.workspaceId,
         uploadSessionId,
         filename
@@ -74,13 +74,16 @@ function createDocumentsRouter(authMiddleware) {
     } catch (err) {
       next(err);
     }
-  });
+  };
+
+  router.post('/upload', authMiddleware, handleCreateUploadSession);
+  router.post('/upload-session', authMiddleware, handleCreateUploadSession);
 
   /**
-   * POST /api/v1/documents/complete
+   * POST /api/v1/documents/complete (and /complete-upload alias)
    * Step 2: Finalizes upload, registers document version, and queues background ingest job.
    */
-  router.post('/complete', authMiddleware, async (req, res, next) => {
+  const handleCompleteUpload = async (req, res, next) => {
     try {
       const { uploadSessionId, storagePath, filename, fileSizeBytes, clientSha256, declaredMimeType } = req.body || {};
 
@@ -154,7 +157,10 @@ function createDocumentsRouter(authMiddleware) {
     } catch (err) {
       next(err);
     }
-  });
+  };
+
+  router.post('/complete', authMiddleware, handleCompleteUpload);
+  router.post('/complete-upload', authMiddleware, handleCompleteUpload);
 
   /**
    * POST /api/v1/documents/upload-direct
@@ -309,7 +315,7 @@ function createDocumentsRouter(authMiddleware) {
         });
       }
 
-      const signed = storageService.generateSignedDownloadUrl(
+      const signed = await storageService.createLiveSignedDownloadUrl(
         doc.currentVersion.storagePath,
         doc.title
       );

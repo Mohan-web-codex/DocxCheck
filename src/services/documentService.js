@@ -2,10 +2,13 @@
  * DocxCheck - Document & Version Management Service
  * Manages multi-tenant documents, version metadata, extracted page text,
  * and authorized deletion/retrieval with workspace isolation.
+ * Persists to Supabase PostgreSQL with in-memory fallback.
  */
 
 const crypto = require('crypto');
+const { getPool, isLiveDbEnabled } = require('../db/pool');
 const { storageService } = require('./storageService');
+const { chunkingService } = require('./chunkingService');
 
 class DocumentService {
   constructor() {
@@ -35,6 +38,22 @@ class DocumentService {
     };
 
     this.documents.set(documentId, doc);
+
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          await pool.query(
+            `INSERT INTO documents (id, workspace_id, owner_user_id, title, file_type, current_version_number, is_deleted)
+             VALUES ($1, $2, $3, $4, $5, 1, false);`,
+            [documentId, workspaceId, ownerUserId, doc.title, fileType]
+          );
+        } catch (dbErr) {
+          console.error('[DocumentService] DB createDocument error:', dbErr.message);
+        }
+      }
+    }
+
     return doc;
   }
 
@@ -58,26 +77,62 @@ class DocumentService {
       documentId,
       workspaceId,
       versionNumber,
-      sha256,
+      sha256: sha256 || '0'.repeat(64),
       storagePath,
-      fileSizeBytes,
-      pageCount,
-      detectedLanguage,
-      ocrApplied,
+      fileSizeBytes: fileSizeBytes || 0,
+      pageCount: pageCount || 0,
+      detectedLanguage: detectedLanguage || 'en',
+      ocrApplied: ocrApplied || false,
       extractedPages: [],
       fullText: '',
-      status: 'quarantined', // 'quarantined', 'processing', 'extracted', 'failed'
+      status: 'quarantined',
       createdAt: now,
     };
 
     this.versions.set(versionId, version);
 
-    // Update document's current version pointer
+    // Update document's current version pointer in memory
     const doc = this.documents.get(documentId);
     if (doc) {
       doc.currentVersionId = versionId;
       doc.currentVersionNumber = versionNumber;
       doc.updatedAt = now;
+    }
+
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          await pool.query(
+            `INSERT INTO document_versions (
+               id, document_id, workspace_id, version_number, sha256, storage_path,
+               file_size_bytes, page_count, detected_language, ocr_applied
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);`,
+            [
+              versionId,
+              documentId,
+              workspaceId,
+              versionNumber,
+              version.sha256,
+              storagePath || '',
+              version.fileSizeBytes,
+              version.pageCount,
+              version.detectedLanguage,
+              version.ocrApplied,
+            ]
+          );
+
+          await pool.query(
+            `UPDATE documents
+             SET current_version_number = $1, updated_at = NOW()
+             WHERE id = $2;`,
+            [versionNumber, documentId]
+          );
+        } catch (dbErr) {
+          console.error('[DocumentService] DB createDocumentVersion error:', dbErr.message);
+        }
+      }
     }
 
     return version;
@@ -87,10 +142,43 @@ class DocumentService {
    * Retrieves a document with its current version, verifying workspace scope.
    */
   async getDocument(documentId, workspaceId) {
-    const doc = this.documents.get(documentId);
+    let doc = this.documents.get(documentId);
+
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId);
+
+      if (pool && isUuid && !doc) {
+        try {
+          const docRes = await pool.query(
+            'SELECT * FROM documents WHERE id = $1 AND is_deleted = false;',
+            [documentId]
+          );
+          if (docRes.rows.length > 0) {
+            const row = docRes.rows[0];
+            doc = {
+              id: row.id,
+              workspaceId: row.workspace_id,
+              ownerUserId: row.owner_user_id,
+              title: row.title,
+              fileType: row.file_type,
+              currentVersionNumber: row.current_version_number,
+              currentVersionId: null,
+              isDeleted: row.is_deleted,
+              createdAt: row.created_at,
+              updatedAt: row.updated_at,
+            };
+            this.documents.set(documentId, doc);
+          }
+        } catch (dbErr) {
+          console.error('[DocumentService] DB getDocument error:', dbErr.message);
+        }
+      }
+    }
+
     if (!doc || doc.isDeleted) return null;
 
-    // Strict Tenant Isolation check
+    // Strict Tenant Isolation check: fail closed
     if (doc.workspaceId !== workspaceId) {
       const err = new Error('Access denied: Document does not belong to your workspace.');
       err.code = 'FORBIDDEN_WORKSPACE_ACCESS';
@@ -98,7 +186,66 @@ class DocumentService {
       throw err;
     }
 
-    const currentVersion = doc.currentVersionId ? this.versions.get(doc.currentVersionId) : null;
+    let currentVersion = doc.currentVersionId ? this.versions.get(doc.currentVersionId) : null;
+
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool && !currentVersion) {
+        try {
+          const verRes = await pool.query(
+            'SELECT * FROM document_versions WHERE document_id = $1 ORDER BY version_number DESC LIMIT 1;',
+            [documentId]
+          );
+          if (verRes.rows.length > 0) {
+            const vRow = verRes.rows[0];
+            currentVersion = {
+              id: vRow.id,
+              documentId: vRow.document_id,
+              workspaceId: vRow.workspace_id,
+              versionNumber: vRow.version_number,
+              sha256: vRow.sha256,
+              storagePath: vRow.storage_path,
+              fileSizeBytes: vRow.file_size_bytes,
+              pageCount: vRow.page_count,
+              detectedLanguage: vRow.detected_language,
+              ocrApplied: vRow.ocr_applied,
+              extractedPages: [],
+              fullText: '',
+              status: 'extracted',
+              createdAt: vRow.created_at,
+            };
+            doc.currentVersionId = vRow.id;
+            this.versions.set(vRow.id, currentVersion);
+          }
+        } catch (dbErr) {
+          console.error('[DocumentService] DB getVersion error:', dbErr.message);
+        }
+      }
+
+      if (currentVersion && pool && currentVersion.extractedPages.length === 0) {
+        try {
+          const pagesRes = await pool.query(
+            'SELECT * FROM document_pages WHERE document_version_id = $1 ORDER BY page_number ASC;',
+            [currentVersion.id]
+          );
+          if (pagesRes.rows.length > 0) {
+            currentVersion.extractedPages = pagesRes.rows.map((p) => ({
+              id: p.id,
+              documentVersionId: p.document_version_id,
+              pageNumber: p.page_number,
+              rawText: p.raw_text,
+              charCount: (p.raw_text || '').length,
+              hasHandwriting: p.has_handwriting,
+              createdAt: p.created_at,
+            }));
+            currentVersion.fullText = currentVersion.extractedPages.map((p) => p.rawText).join('\n');
+          }
+        } catch (dbErr) {
+          console.error('[DocumentService] DB getPages error:', dbErr.message);
+        }
+      }
+    }
+
     return {
       ...doc,
       currentVersion,
@@ -110,11 +257,10 @@ class DocumentService {
    */
   async saveExtractedPages(versionId, pages = [], fullText = '') {
     const version = this.versions.get(versionId);
-    if (!version) {
-      throw new Error(`Version ${versionId} not found.`);
-    }
 
     const savedPages = [];
+    const pool = isLiveDbEnabled() ? getPool() : null;
+
     for (const p of pages) {
       const pageId = crypto.randomUUID();
       const pageRecord = {
@@ -128,14 +274,43 @@ class DocumentService {
       };
       this.pages.set(pageId, pageRecord);
       savedPages.push(pageRecord);
+
+      if (pool) {
+        try {
+          await pool.query(
+            `INSERT INTO document_pages (id, document_version_id, page_number, raw_text, normalized_text, has_handwriting)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             ON CONFLICT (document_version_id, page_number)
+             DO UPDATE SET raw_text = $4, normalized_text = $5, has_handwriting = $6;`,
+            [pageId, versionId, pageRecord.pageNumber, pageRecord.rawText, pageRecord.rawText, pageRecord.hasHandwriting]
+          );
+        } catch (dbErr) {
+          console.error('[DocumentService] DB insert page error:', dbErr.message);
+        }
+      }
     }
 
-    version.extractedPages = savedPages;
-    version.fullText = fullText;
-    version.pageCount = pages.length > 0 ? pages.length : 1;
-    version.status = 'extracted';
+    if (version) {
+      version.extractedPages = savedPages;
+      version.fullText = fullText;
+      version.pageCount = pages.length > 0 ? pages.length : 1;
+      version.status = 'extracted';
+    }
 
-    return version;
+    if (pool) {
+      try {
+        await pool.query(
+          `UPDATE document_versions
+           SET page_count = $1
+           WHERE id = $2;`,
+          [pages.length > 0 ? pages.length : 1, versionId]
+        );
+      } catch (dbErr) {
+        console.error('[DocumentService] DB update version pageCount error:', dbErr.message);
+      }
+    }
+
+    return version || { id: versionId, extractedPages: savedPages, fullText, status: 'extracted' };
   }
 
   /**
@@ -162,6 +337,23 @@ class DocumentService {
       rawDoc.updatedAt = new Date().toISOString();
     }
 
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          await pool.query(
+            `UPDATE documents SET is_deleted = true, updated_at = NOW() WHERE id = $1 AND workspace_id = $2;`,
+            [documentId, workspaceId]
+          );
+        } catch (dbErr) {
+          console.error('[DocumentService] DB deleteDocument error:', dbErr.message);
+        }
+      }
+    }
+
+    // Clean up derived document chunks
+    await chunkingService.deleteChunksForDocument(documentId);
+
     // Clean up storage objects associated with versions
     for (const [vId, ver] of this.versions.entries()) {
       if (ver.documentId === documentId) {
@@ -179,6 +371,26 @@ class DocumentService {
    * Lists all non-deleted documents in a workspace.
    */
   async listDocuments(workspaceId) {
+    if (isLiveDbEnabled()) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          const res = await pool.query(
+            'SELECT * FROM documents WHERE workspace_id = $1 AND is_deleted = false ORDER BY created_at DESC;',
+            [workspaceId]
+          );
+          const docs = [];
+          for (const row of res.rows) {
+            const doc = await this.getDocument(row.id, workspaceId);
+            if (doc) docs.push(doc);
+          }
+          return docs;
+        } catch (dbErr) {
+          console.error('[DocumentService] DB listDocuments error:', dbErr.message);
+        }
+      }
+    }
+
     const results = [];
     for (const doc of this.documents.values()) {
       if (doc.workspaceId === workspaceId && !doc.isDeleted) {
