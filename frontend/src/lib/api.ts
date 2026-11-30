@@ -120,17 +120,145 @@ export interface DocumentRecord {
   } | null;
 }
 
+export type ComparisonMode =
+  | 'one_to_one'
+  | 'one_to_many'
+  | 'many_to_one'
+  | 'many_to_many'
+  | 'version_diff'
+  | 'cross_language';
+
+export type ComparisonMatchType = 'exact' | 'near_exact' | 'semantic' | 'modified';
+
+export interface ComparisonStructuralDiff {
+  sourceSections: Array<{ heading: string; page: number; documentTitle: string }>;
+  targetSections: Array<{ heading: string; page: number; documentTitle: string }>;
+  missingInTarget: Array<{ heading: string; documentTitle: string; page: number }>;
+  uniqueToTarget: Array<{ heading: string; documentTitle: string; page: number }>;
+  sharedSections: Array<{
+    heading: string;
+    targetHeading: string;
+    sourcePage: number;
+    targetPage: number;
+    reordered: boolean;
+  }>;
+  counts: {
+    sourceSections: number;
+    targetSections: number;
+    missingSections: number;
+    uniqueTargetSections: number;
+    sourceTables: number;
+    targetTables: number;
+    sourceParagraphs: number;
+    targetParagraphs: number;
+    sourcePages: number;
+    targetPages: number;
+  };
+}
+
+export interface ComparisonContradiction {
+  matchId: string;
+  sourceDocumentId: string;
+  sourceDocumentTitle?: string;
+  sourcePage: number;
+  targetDocumentId: string;
+  targetDocumentTitle?: string;
+  targetPage: number;
+  sourceExcerpt: string;
+  targetExcerpt: string;
+  note: string;
+  disclaimer: string;
+}
+
+export interface ComparisonSummary {
+  mode: ComparisonMode;
+  exactOverlapPct: number;
+  nearExactPct: number;
+  semanticSimilarityPct: number;
+  similarityScore: number;
+  uniqueSectionsCount: number;
+  missingSectionsCount: number;
+  sharedSectionsCount: number;
+  contradictionsCount: number;
+  matchCounts: {
+    exact: number;
+    near_exact: number;
+    semantic: number;
+    modified: number;
+    total: number;
+  };
+  documentsCompared?: {
+    sources: Array<{ documentId: string; versionId: string; title: string; pageCount: number; chunkCount: number; language: string }>;
+    targets: Array<{ documentId: string; versionId: string; title: string; pageCount: number; chunkCount: number; language: string }>;
+  };
+  candidateStats?: {
+    sourceChunksCount: number;
+    targetChunksCount: number;
+    theoreticalAllPairs: number;
+    candidatesEvaluated: number;
+  };
+  algorithmVersion: string;
+  embeddingModelVersion?: string;
+  methodologyDisclaimer: string;
+  error?: string;
+}
+
+export interface ComparisonRun {
+  id: string;
+  workspaceId: string;
+  jobId: string | null;
+  mode: ComparisonMode;
+  sourceVersionIds: string[];
+  targetVersionIds: string[];
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  algorithmVersion: string;
+  embeddingModelVersion?: string | null;
+  summary?: ComparisonSummary | null;
+  structuralDiff?: ComparisonStructuralDiff | null;
+  contradictions?: ComparisonContradiction[];
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface ComparisonMatch {
+  id: string;
+  runId: string;
+  sourceDocumentId: string;
+  sourceVersionId: string;
+  sourceDocumentTitle?: string;
+  sourcePage: number;
+  sourceSection?: string | null;
+  sourceExcerpt: string;
+  targetDocumentId: string;
+  targetVersionId: string;
+  targetDocumentTitle?: string;
+  targetPage: number;
+  targetSection?: string | null;
+  targetExcerpt: string;
+  matchType: ComparisonMatchType;
+  exactScore: number;
+  semanticScore: number;
+  confidence: number;
+  explanation: string;
+  createdAt: string;
+}
+
 export interface ComparisonResponse {
+  runId: string;
+  jobId: string;
+  status: string;
+  mode: ComparisonMode;
   comparison: {
     id: string;
     workspaceId: string;
-    targetDocVersionId: string;
+    mode: ComparisonMode;
     status: string;
   };
   job: {
     id: string;
     jobType: string;
     status: string;
+    stage?: string;
     createdAt: string;
   };
 }
@@ -355,15 +483,16 @@ async function request<T>(
       const errorObj = json?.error || {};
       const errorMsg = errorObj.message || (typeof json?.error === 'string' ? json.error : `HTTP error ${response.status}`);
       const errorCode = errorObj.code || 'API_ERROR';
-      const quotaInfo = response.status === 429
-        ? {
-            resource: errorObj.resource,
-            limit: errorObj.limit,
-            used: errorObj.used ?? errorObj.current,
-            resetAt: errorObj.resetAt,
-            upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
-          }
-        : undefined;
+      const quotaInfo =
+        response.status === 429 || (response.status === 403 && Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired))
+          ? {
+              resource: errorObj.resource,
+              limit: errorObj.limit,
+              used: errorObj.used ?? errorObj.current,
+              resetAt: errorObj.resetAt,
+              upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
+            }
+          : undefined;
       throw new ApiError(errorMsg, response.status, errorCode, errorObj.details, quotaInfo);
     }
 
@@ -571,6 +700,12 @@ export const api = {
         method: 'GET',
       });
       return 'job' in res ? res.job : res;
+    },
+
+    cancel: async (jobId: string): Promise<{ job: JobStatusResponse; message: string }> => {
+      return request<{ job: JobStatusResponse; message: string }>(`/api/v1/jobs/${jobId}/cancel`, {
+        method: 'POST',
+      });
     },
 
     pollUntilComplete: async (
@@ -807,15 +942,61 @@ export const api = {
 
   comparisons: {
     create: async (params: {
-      targetDocVersionId: string;
-      sourceDocVersionIds: string[];
-      comparisonType?: 'exact' | 'semantic' | 'forensic';
+      mode: ComparisonMode;
+      sourceDocumentIds?: string[];
+      targetDocumentIds?: string[];
+      sourceVersionIds?: string[];
+      targetVersionIds?: string[];
+      settings?: { enableContradictionAnalysis?: boolean };
+      idempotencyKey?: string;
     }): Promise<ComparisonResponse> => {
       return request<ComparisonResponse>('/api/v1/comparisons', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params),
       });
+    },
+
+    list: async (limit: number = 20, offset: number = 0): Promise<{ runs: ComparisonRun[]; total: number }> => {
+      return request<{ runs: ComparisonRun[]; total: number }>(
+        `/api/v1/comparisons?limit=${limit}&offset=${offset}`,
+        { method: 'GET' }
+      );
+    },
+
+    get: async (runId: string): Promise<{ run: ComparisonRun; job: JobStatusResponse | null }> => {
+      return request<{ run: ComparisonRun; job: JobStatusResponse | null }>(`/api/v1/comparisons/${runId}`, {
+        method: 'GET',
+      });
+    },
+
+    getMatches: async (
+      runId: string,
+      params: { matchType?: ComparisonMatchType; limit?: number; offset?: number } = {}
+    ): Promise<{ runId: string; matches: ComparisonMatch[]; total: number }> => {
+      const qs = new URLSearchParams();
+      if (params.matchType) qs.set('matchType', params.matchType);
+      if (params.limit) qs.set('limit', String(params.limit));
+      if (params.offset) qs.set('offset', String(params.offset));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return request<{ runId: string; matches: ComparisonMatch[]; total: number }>(
+        `/api/v1/comparisons/${runId}/matches${suffix}`,
+        { method: 'GET' }
+      );
+    },
+
+    exportReport: async (runId: string, format: 'json' | 'md' = 'md'): Promise<string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/comparisons/${runId}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export comparison report (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      return res.text();
     },
   },
 };
