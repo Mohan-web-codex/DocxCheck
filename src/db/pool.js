@@ -50,6 +50,32 @@ function isLiveDbEnabled() {
   return hasDbUrl && !isTest;
 }
 
+/**
+ * Normalizes PostgreSQL connection strings so `sslmode=require`/`prefer` does not
+ * get promoted to `verify-full` by pg-connection-string and override `{ rejectUnauthorized: false }`
+ * unless strict verification or custom root certs are requested.
+ */
+function normalizePoolConnectionString(rawUrl) {
+  if (!rawUrl || process.env.DATABASE_SSL === 'false' || process.env.DATABASE_SSL_STRICT === 'true') {
+    return rawUrl;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    const sslmode = parsed.searchParams.get('sslmode');
+    if (
+      (sslmode === 'require' || sslmode === 'prefer') &&
+      !parsed.searchParams.has('uselibpqcompat') &&
+      !parsed.searchParams.has('sslrootcert')
+    ) {
+      parsed.searchParams.set('uselibpqcompat', 'true');
+      return parsed.toString();
+    }
+  } catch {
+    return rawUrl;
+  }
+  return rawUrl;
+}
+
 function getPool() {
   if (!isLiveDbEnabled()) {
     return null;
@@ -58,10 +84,10 @@ function getPool() {
   if (!poolInstance) {
     try {
       poolInstance = new Pool({
-        connectionString: process.env.DATABASE_URL,
+        connectionString: normalizePoolConnectionString(process.env.DATABASE_URL),
         ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
         max: parseInt(process.env.DB_POOL_MAX || '10', 10),
-        connectionTimeoutMillis: 5000,
+        connectionTimeoutMillis: 15000,
         idleTimeoutMillis: 10000,
         statement_timeout: 30000,
         lookup: dualStackLookup,
