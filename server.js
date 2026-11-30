@@ -20,6 +20,7 @@ const { createAuthMiddleware } = require('./src/middleware/auth');
 const { generateSecureOtp, hashOtp, verifyOtpHash } = require('./src/utils/security');
 const { createV1Router } = require('./src/routes/v1');
 const { jobQueue } = require('./src/services/jobQueue');
+const { isLiveDbEnabled, getPool } = require('./src/db/pool');
 
 // ==========================================
 // 1. CONFIGURATION & STARTUP VALIDATION
@@ -73,14 +74,11 @@ app.get('/healthz', (req, res) => {
 });
 
 app.get('/readyz', async (req, res) => {
-  const isDbConfigured = Boolean(
-    process.env.DATABASE_URL &&
-    !process.env.DATABASE_URL.includes('your-project') &&
-    !process.env.DATABASE_URL.includes('placeholder')
-  );
+  const isDbConfigured = isLiveDbEnabled();
 
   if (isDbConfigured) {
-    if (!jobQueue.pool) {
+    const pool = getPool();
+    if (!pool) {
       return res.status(503).json({
         status: 'degraded',
         checks: {
@@ -92,7 +90,7 @@ app.get('/readyz', async (req, res) => {
     }
 
     try {
-      await jobQueue.pool.query('SELECT 1;');
+      await pool.query('SELECT 1;');
       return res.json({
         status: 'ready',
         checks: {
@@ -142,8 +140,8 @@ const upload = multer({
   limits: { fileSize: 50 * 1024 * 1024 }, // 50 MB cap
 });
 
-// Connect to MongoDB if URI is configured
-if (config.mongodbUri) {
+// Connect to MongoDB if URI is configured (skip during unit tests unless explicitly enabled)
+if (config.mongodbUri && config.env !== 'test') {
   mongoose
     .connect(config.mongodbUri)
     .then(() => console.log('✅ MongoDB Connected'))
