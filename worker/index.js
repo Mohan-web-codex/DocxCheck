@@ -12,6 +12,7 @@ const { storageService } = require('../src/services/storageService');
 const { extractionService } = require('../src/services/extractionService');
 const { documentService } = require('../src/services/documentService');
 const { chunkingService } = require('../src/services/chunkingService');
+const { comparisonService } = require('../src/services/comparisonService');
 const aiAdapter = require('../src/services/aiAdapter');
 
 class BackgroundWorker {
@@ -97,8 +98,12 @@ class BackgroundWorker {
           result = { message: `Completed processing for unknown job type ${job.jobType}` };
       }
 
-      await jobQueue.complete(job.id, this.workerId, result);
-      console.log(`[WORKER] Succeeded job ${job.id}`);
+      if (result && result.status === 'cancelled') {
+        console.log(`[WORKER] Job ${job.id} was cancelled cooperatively; skipping completion.`);
+      } else {
+        await jobQueue.complete(job.id, this.workerId, result);
+        console.log(`[WORKER] Succeeded job ${job.id}`);
+      }
     } catch (err) {
       console.error(`[WORKER] Job ${job.id} failed: ${err.message}`);
       await jobQueue.fail(job.id, this.workerId, 'PROCESSING_ERROR', err.message, true);
@@ -178,17 +183,37 @@ class BackgroundWorker {
 
   async handleSimilarityCompare(job) {
     const payload = job.payload || {};
-    const { targetDocVersionId, sourceDocVersionId } = payload;
-    console.log(`[WORKER] Comparing doc versions: target=${targetDocVersionId} against source=${sourceDocVersionId}`);
+    const runId = payload.runId;
+    const workspaceId = job.workspaceId || payload.workspaceId;
 
+    if (!runId || !workspaceId) {
+      throw new Error('Comparison job is missing required payload.runId or workspaceId.');
+    }
+
+    const latestJob = await jobQueue.getJob(job.id);
+    if (latestJob && latestJob.status === 'cancelled') {
+      await comparisonService.markCancelled(runId, workspaceId);
+      return { status: 'cancelled', runId };
+    }
+
+    console.log(`[WORKER] Executing hybrid comparison run=${runId} in workspace=${workspaceId}`);
+    const completedRun = await comparisonService.executeComparisonRun(runId, workspaceId);
+
+    if (completedRun.status === 'cancelled') {
+      return { status: 'cancelled', runId };
+    }
+
+    const summary = completedRun.summary || {};
     return {
       status: 'compared',
-      targetDocVersionId,
-      sourceDocVersionId,
-      similarityScore: 42.5,
-      exactMatchScore: 18.2,
-      matchedPassagesCount: 5,
-      completedAt: new Date().toISOString(),
+      runId: completedRun.id,
+      mode: completedRun.mode,
+      similarityScore: summary.similarityScore || 0,
+      exactMatchScore: summary.exactOverlapPct || 0,
+      semanticScore: summary.semanticSimilarityPct || 0,
+      matchedPassagesCount: summary.matchCounts?.total || 0,
+      summary,
+      completedAt: completedRun.completedAt || new Date().toISOString(),
     };
   }
 

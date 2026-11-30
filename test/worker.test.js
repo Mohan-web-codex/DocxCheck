@@ -2,6 +2,8 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { BackgroundWorker } = require('../worker/index.js');
 const { jobQueue } = require('../src/services/jobQueue');
+const { documentService } = require('../src/services/documentService');
+const { comparisonService } = require('../src/services/comparisonService');
 
 describe('Standalone Background Worker (Unit)', () => {
   it('instantiates worker daemon with unique id', () => {
@@ -31,20 +33,40 @@ describe('Standalone Background Worker (Unit)', () => {
 
   it('handles similarity comparison jobs successfully', async () => {
     const worker = new BackgroundWorker('test_worker_compare');
+    const wsId = 'ws_worker_cmp_test';
+    const docSrc = await documentService.createDocument(wsId, 'u_worker', { title: 'Source.txt', fileType: 'txt' });
+    const verSrc = await documentService.createDocumentVersion(docSrc.id, wsId, { storagePath: 'q/s.txt', fileSizeBytes: 100 });
+    await documentService.saveExtractedPages(verSrc.id, [
+      { pageNumber: 1, rawText: 'The vendor must maintain strict confidentiality for all client audit materials.' },
+    ], 'The vendor must maintain strict confidentiality for all client audit materials.');
+
+    const docTgt = await documentService.createDocument(wsId, 'u_worker', { title: 'Target.txt', fileType: 'txt' });
+    const verTgt = await documentService.createDocumentVersion(docTgt.id, wsId, { storagePath: 'q/t.txt', fileSizeBytes: 100 });
+    await documentService.saveExtractedPages(verTgt.id, [
+      { pageNumber: 1, rawText: 'The vendor must maintain strict confidentiality for all client audit materials.' },
+    ], 'The vendor must maintain strict confidentiality for all client audit materials.');
+
+    const run = await comparisonService.createRun(wsId, {
+      mode: 'one_to_one',
+      sourceVersionIds: [verSrc.id],
+      targetVersionIds: [verTgt.id],
+    });
+
     const job = {
       id: 'job_test_compare_1',
+      workspaceId: wsId,
       jobType: 'similarity_compare',
       payload: {
-        targetDocVersionId: 'ver_target_1',
-        sourceDocVersionId: 'ver_source_1',
+        runId: run.id,
+        workspaceId: wsId,
       },
     };
 
     const result = await worker.handleSimilarityCompare(job);
     assert.equal(result.status, 'compared');
-    assert.equal(result.targetDocVersionId, 'ver_target_1');
-    assert.equal(result.sourceDocVersionId, 'ver_source_1');
-    assert.ok(result.similarityScore > 0);
+    assert.equal(result.runId, run.id);
+    assert.equal(result.exactMatchScore, 100);
+    assert.ok(result.matchedPassagesCount >= 1);
     assert.ok(result.completedAt);
   });
 

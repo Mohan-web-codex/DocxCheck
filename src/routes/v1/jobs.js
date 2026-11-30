@@ -5,6 +5,7 @@
 
 const express = require('express');
 const { jobQueue } = require('../../services/jobQueue');
+const { comparisonService } = require('../../services/comparisonService');
 
 function createJobsRouter(authMiddleware) {
   const router = express.Router();
@@ -122,6 +123,10 @@ function createJobsRouter(authMiddleware) {
             requestId: req.id,
           },
         });
+      }
+
+      if (outcome.job?.jobType === 'similarity_compare' && outcome.job?.payload?.runId) {
+        await comparisonService.markCancelled(outcome.job.payload.runId, callerWorkspaceId).catch(() => {});
       }
 
       res.json({

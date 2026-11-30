@@ -18,6 +18,7 @@ const DEFAULT_GUEST_POLICY = {
   dailySourceTraceLimit: 2,
   dailyAiSignalsLimit: 2,
   dailyComparisonLimit: 2,
+  maxDocsPerComparison: 2,
   dailyTranslationLimit: 1,
   maxPagesPerTranslation: 10,
   dailySummaryLimit: 2,
@@ -35,7 +36,8 @@ const DEFAULT_REGISTERED_POLICY = {
   dailyChatLimit: 100,
   dailySourceTraceLimit: 25,
   dailyAiSignalsLimit: 25,
-  dailyComparisonLimit: 20,
+  dailyComparisonLimit: parseInt(process.env.REGISTERED_DAILY_COMPARISON_LIMIT || '25', 10),
+  maxDocsPerComparison: parseInt(process.env.REGISTERED_MAX_DOCS_PER_COMPARISON || '100', 10),
   dailyTranslationLimit: 10,
   maxPagesPerTranslation: 50,
   dailySummaryLimit: 20,
@@ -71,6 +73,44 @@ class QuotaEngine {
       return DEFAULT_REGISTERED_POLICY;
     }
     return DEFAULT_GUEST_POLICY;
+  }
+
+  /**
+   * Validates comparison document-count and mode permissions per tier.
+   * Rejects guest multi-document modes (one_to_many / many_to_one / many_to_many or >2 docs)
+   * with HTTP 403 TIER_LIMIT_EXCEEDED and upgradePrompt: true.
+   */
+  enforceComparisonScope(tier = 'guest', { mode = 'one_to_one', docCount = 2 } = {}) {
+    const policy = this.getPolicyForTier(tier);
+    const isGuest = policy.tier === 'guest';
+    const maxDocs = policy.maxDocsPerComparison || (isGuest ? 2 : 100);
+    const multiDocModes = new Set(['one_to_many', 'many_to_one', 'many_to_many']);
+
+    if (isGuest && (multiDocModes.has(mode) || docCount > maxDocs)) {
+      const error = new Error(
+        `Guest tier supports up to ${maxDocs} documents (1:1 or version_diff comparisons). Sign in or link your email to run ${mode} comparisons across up to 100 documents.`
+      );
+      error.code = 'TIER_LIMIT_EXCEEDED';
+      error.statusCode = 403;
+      error.limit = maxDocs;
+      error.upgradeRequired = true;
+      error.upgradePrompt = true;
+      throw error;
+    }
+
+    if (docCount > maxDocs) {
+      const error = new Error(
+        `Comparison document count (${docCount}) exceeds maximum project comparison limit (${maxDocs}).`
+      );
+      error.code = 'TIER_LIMIT_EXCEEDED';
+      error.statusCode = 403;
+      error.limit = maxDocs;
+      error.upgradeRequired = false;
+      error.upgradePrompt = false;
+      throw error;
+    }
+
+    return { allowed: true, maxDocs };
   }
 
   /**

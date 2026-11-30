@@ -41,7 +41,7 @@ function createQuotaRouter(authMiddleware) {
             maxSourceTracesPerDay: policy.dailySourceTraceLimit,
             maxAiSignalScansPerDay: policy.dailyAiSignalsLimit,
             maxComparisonsPerDay: policy.dailyComparisonLimit,
-            maxDocsPerComparison: tier === 'guest' ? 2 : 100,
+            maxDocsPerComparison: policy.maxDocsPerComparison || (tier === 'guest' ? 2 : 100),
             retentionHours: policy.retentionHours,
           },
           usage: {
