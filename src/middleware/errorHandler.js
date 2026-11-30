@@ -73,12 +73,16 @@ function errorHandler(err, req, res, next) {
 
   const errorResponse = {
     code: errorCode,
+    resource: err.resource || undefined,
     message: safeMessage,
     details: err.details || undefined,
     requestId,
   };
   if (typeof err.upgradeRequired === 'boolean') {
     errorResponse.upgradeRequired = err.upgradeRequired;
+  }
+  if (typeof err.upgradePrompt === 'boolean') {
+    errorResponse.upgradePrompt = err.upgradePrompt;
   }
   if (err.current !== undefined) {
     errorResponse.current = err.current;

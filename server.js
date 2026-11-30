@@ -20,7 +20,7 @@ const { createAuthMiddleware } = require('./src/middleware/auth');
 const { generateSecureOtp, hashOtp, verifyOtpHash } = require('./src/utils/security');
 const { createV1Router } = require('./src/routes/v1');
 const { jobQueue } = require('./src/services/jobQueue');
-const { isLiveDbEnabled, getPool } = require('./src/db/pool');
+const { isLiveDbEnabled, getPool, closePool } = require('./src/db/pool');
 
 // ==========================================
 // 1. CONFIGURATION & STARTUP VALIDATION
@@ -388,13 +388,38 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 // ==========================================
-// 7. START SERVER (IF RUN DIRECTLY)
+// 7. START SERVER & OPTIONAL EMBEDDED WORKER
 // ==========================================
 if (require.main === module) {
   const PORT = config.port;
-  app.listen(PORT, () => {
+  const httpServer = app.listen(PORT, () => {
     console.log(`🚀 DocxCheck Backend running on port ${PORT} [env: ${config.env}]`);
   });
+
+  let embeddedWorker = null;
+  if (process.env.EMBEDDED_WORKER === 'true' && config.env !== 'test') {
+    const { BackgroundWorker } = require('./worker');
+    embeddedWorker = new BackgroundWorker(`embedded_${process.pid}`);
+    embeddedWorker.start().catch((err) => {
+      console.error('[EMBEDDED WORKER ERROR]', err.message);
+    });
+  }
+
+  const shutdown = async (signal) => {
+    console.log(`[SERVER] Received ${signal}. Closing server, worker, and DB pools...`);
+    if (embeddedWorker) {
+      await embeddedWorker.stop();
+    }
+    await new Promise((resolve) => httpServer.close(resolve));
+    await closePool();
+    if (mongoose.connection.readyState === 1) {
+      await mongoose.disconnect().catch(() => {});
+    }
+    process.exit(0);
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 module.exports = app;

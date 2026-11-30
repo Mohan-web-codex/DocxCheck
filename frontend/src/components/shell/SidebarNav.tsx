@@ -14,6 +14,7 @@ import {
   ChevronRight,
   ShieldCheck,
   Settings,
+  Sparkles,
 } from 'lucide-react';
 import { NavSection, ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -62,6 +63,13 @@ const NAV_ITEMS: NavItemConfig[] = [
     label: 'Translate',
     icon: Languages,
     description: 'Structure-preserving localized review',
+  },
+  {
+    id: 'summarize',
+    href: '/workspace/summarize',
+    label: 'Summarize',
+    icon: Sparkles,
+    description: 'Executive & multi-doc cited synthesis',
   },
   {
     id: 'exports',

@@ -6,8 +6,14 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled } = require('../db/pool');
+const { getPool, isLiveDbEnabled, batchInsert, clampLimit } = require('../db/pool');
 const { hashProjection } = require('./aiAdapter');
+
+const CHUNK_SELECT_COLS = `
+  id, workspace_id, document_id, version_id, document_version_id,
+  page_number, section_heading, chunk_index, chunk_ordinal,
+  content, raw_content, token_count, content_hash, embedding
+`;
 
 const TARGET_TOKEN_MIN = 300;
 const TARGET_TOKEN_MAX = 450;
@@ -329,6 +335,7 @@ class ChunkingService {
     const pool = getPool();
     if (!pool) return;
 
+    const rowsToInsert = [];
     for (let i = 0; i < chunks.length; i++) {
       const c = chunks[i];
       if (!UUID_RE.test(c.workspaceId) || !UUID_RE.test(c.documentId) || !UUID_RE.test(c.versionId)) {
@@ -337,36 +344,45 @@ class ChunkingService {
 
       const embedding = c.embedding || embeddings?.[i] || null;
       const embeddingStr = Array.isArray(embedding) ? `[${embedding.join(',')}]` : null;
+      rowsToInsert.push([
+        c.id,
+        c.workspaceId,
+        c.documentId,
+        c.versionId,
+        c.versionId,
+        c.pageNumber,
+        c.sectionHeading,
+        c.chunkIndex,
+        c.chunkIndex,
+        c.startCharOffset || 0,
+        c.endCharOffset || c.content.length,
+        c.content,
+        c.content,
+        c.content,
+        c.tokenCount,
+        c.contentHash,
+        embeddingStr,
+        embedding ? 'docxcheck-embed-v1' : null,
+      ]);
+    }
 
+    if (rowsToInsert.length > 0) {
       try {
-        await pool.query(
-          `INSERT INTO document_chunks (
-            id, workspace_id, document_id, version_id, document_version_id,
-            page_number, section_heading, chunk_index, chunk_ordinal,
-            start_char_offset, end_char_offset,
-            content, raw_content, normalized_content,
-            token_count, content_hash, embedding, model_version
-          ) VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $7, $8, $9, $10, $10, $10, $11, $12, $13, $14)
-          ON CONFLICT (id) DO NOTHING;`,
-          [
-            c.id,
-            c.workspaceId,
-            c.documentId,
-            c.versionId,
-            c.pageNumber,
-            c.sectionHeading,
-            c.chunkIndex,
-            c.startCharOffset || 0,
-            c.endCharOffset || c.content.length,
-            c.content,
-            c.tokenCount,
-            c.contentHash,
-            embeddingStr,
-            embedding ? 'docxcheck-embed-v1' : null,
-          ]
-        );
+        await batchInsert(pool, {
+          table: 'document_chunks',
+          columns: [
+            'id', 'workspace_id', 'document_id', 'version_id', 'document_version_id',
+            'page_number', 'section_heading', 'chunk_index', 'chunk_ordinal',
+            'start_char_offset', 'end_char_offset',
+            'content', 'raw_content', 'normalized_content',
+            'token_count', 'content_hash', 'embedding', 'model_version',
+          ],
+          rows: rowsToInsert,
+          batchSize: 50,
+          suffixSql: 'ON CONFLICT (id) DO NOTHING',
+        });
       } catch (dbErr) {
-        console.error('[ChunkingService] DB persistChunk error:', dbErr.message);
+        console.error('[ChunkingService] DB persistChunks batch error:', dbErr.message);
       }
     }
   }
@@ -418,16 +434,18 @@ class ChunkingService {
     };
   }
 
-  async getChunksForVersion(versionId, workspaceId) {
+  async getChunksForVersion(versionId, workspaceId, { limit = 500 } = {}) {
     if (isLiveDbEnabled() && UUID_RE.test(versionId) && UUID_RE.test(workspaceId)) {
       const pool = getPool();
       if (pool) {
         try {
+          const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 500, 1), 1000);
           const res = await pool.query(
-            `SELECT * FROM document_chunks
+            `SELECT ${CHUNK_SELECT_COLS} FROM document_chunks
              WHERE (version_id = $1 OR document_version_id = $1) AND workspace_id = $2
-             ORDER BY COALESCE(chunk_index, chunk_ordinal) ASC;`,
-            [versionId, workspaceId]
+             ORDER BY COALESCE(chunk_index, chunk_ordinal) ASC
+             LIMIT $3;`,
+            [versionId, workspaceId, safeLimit]
           );
           if (res.rows.length > 0) {
             return res.rows.map((r) => this._mapDbChunk(r));
@@ -442,18 +460,20 @@ class ChunkingService {
     return mem.filter((c) => c.workspaceId === workspaceId);
   }
 
-  async getChunksForDocuments(documentIds, workspaceId) {
+  async getChunksForDocuments(documentIds, workspaceId, { limit = 500 } = {}) {
     if (!documentIds || documentIds.length === 0) return [];
 
     if (isLiveDbEnabled() && UUID_RE.test(workspaceId) && documentIds.every((id) => UUID_RE.test(id))) {
       const pool = getPool();
       if (pool) {
         try {
+          const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 500, 1), 1000);
           const res = await pool.query(
-            `SELECT * FROM document_chunks
+            `SELECT ${CHUNK_SELECT_COLS} FROM document_chunks
              WHERE document_id = ANY($1) AND workspace_id = $2
-             ORDER BY document_id, COALESCE(chunk_index, chunk_ordinal) ASC;`,
-            [documentIds, workspaceId]
+             ORDER BY document_id, COALESCE(chunk_index, chunk_ordinal) ASC
+             LIMIT $3;`,
+            [documentIds, workspaceId, safeLimit]
           );
           if (res.rows.length > 0) {
             return res.rows.map((r) => this._mapDbChunk(r));
@@ -481,6 +501,7 @@ class ChunkingService {
    */
   async retrieveHybridChunks(documentIds, workspaceId, query, queryEmbedding = null, limit = 10) {
     if (!documentIds || documentIds.length === 0) return [];
+    const safeLimit = clampLimit(limit, 10, 50);
 
     if (
       isLiveDbEnabled() &&
@@ -493,7 +514,7 @@ class ChunkingService {
         try {
           const vecStr = `[${queryEmbedding.join(',')}]`;
           const res = await pool.query(
-            `SELECT *,
+            `SELECT ${CHUNK_SELECT_COLS},
                     ts_rank_cd(COALESCE(tsv_content, to_tsvector('english', COALESCE(content, ''))), plainto_tsquery('english', $3)) AS text_score,
                     CASE WHEN embedding IS NOT NULL THEN 1 - (embedding <=> $4::vector) ELSE 0 END AS vector_score
              FROM document_chunks
@@ -503,7 +524,7 @@ class ChunkingService {
                0.45 * ts_rank_cd(COALESCE(tsv_content, to_tsvector('english', COALESCE(content, ''))), plainto_tsquery('english', $3))
              ) DESC
              LIMIT $5;`,
-            [documentIds, workspaceId, query, vecStr, limit * 2]
+            [documentIds, workspaceId, query, vecStr, safeLimit * 2]
           );
           if (res.rows.length > 0) {
             return res.rows.map((r) => ({
@@ -533,6 +554,8 @@ class ChunkingService {
    * Checks whether any chunks exist for documentIds under a different workspace (tenant leak detection).
    */
   async hasChunksInOtherWorkspace(documentIds, callerWorkspaceId) {
+    if (!documentIds || documentIds.length === 0) return false;
+
     for (const chunks of this.memoryChunks.values()) {
       for (const c of chunks) {
         if (documentIds.includes(c.documentId) && c.workspaceId !== callerWorkspaceId) {
@@ -540,6 +563,22 @@ class ChunkingService {
         }
       }
     }
+
+    if (isLiveDbEnabled() && UUID_RE.test(callerWorkspaceId) && documentIds.every((id) => UUID_RE.test(id))) {
+      const pool = getPool();
+      if (pool) {
+        try {
+          const res = await pool.query(
+            'SELECT EXISTS(SELECT 1 FROM document_chunks WHERE document_id = ANY($1) AND workspace_id <> $2 LIMIT 1) AS found;',
+            [documentIds, callerWorkspaceId]
+          );
+          return Boolean(res.rows[0]?.found);
+        } catch (dbErr) {
+          console.error('[ChunkingService] DB hasChunksInOtherWorkspace error:', dbErr.message);
+        }
+      }
+    }
+
     return false;
   }
 }

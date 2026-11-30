@@ -22,6 +22,7 @@ const DEFAULT_GUEST_POLICY = {
   dailyTranslationLimit: 1,
   maxPagesPerTranslation: 10,
   dailySummaryLimit: 2,
+  maxDocsPerSummary: 2,
   dailyConversionLimit: 3,
   retentionHours: 24,
 };
@@ -38,9 +39,10 @@ const DEFAULT_REGISTERED_POLICY = {
   dailyAiSignalsLimit: 25,
   dailyComparisonLimit: parseInt(process.env.REGISTERED_DAILY_COMPARISON_LIMIT || '25', 10),
   maxDocsPerComparison: parseInt(process.env.REGISTERED_MAX_DOCS_PER_COMPARISON || '100', 10),
-  dailyTranslationLimit: 10,
+  dailyTranslationLimit: parseInt(process.env.REGISTERED_DAILY_TRANSLATION_LIMIT || '20', 10),
   maxPagesPerTranslation: 50,
-  dailySummaryLimit: 20,
+  dailySummaryLimit: parseInt(process.env.REGISTERED_DAILY_SUMMARY_LIMIT || '30', 10),
+  maxDocsPerSummary: parseInt(process.env.REGISTERED_MAX_DOCS_PER_SUMMARY || '100', 10),
   dailyConversionLimit: 20,
   retentionHours: 0, // indefinite
 };
@@ -107,6 +109,32 @@ class QuotaEngine {
       error.limit = maxDocs;
       error.upgradeRequired = false;
       error.upgradePrompt = false;
+      throw error;
+    }
+
+    return { allowed: true, maxDocs };
+  }
+
+  /**
+   * Validates document count allowed in multi-document summaries per tier.
+   * Rejects >2 docs for guest accounts with HTTP 403 TIER_LIMIT_EXCEEDED and upgradePrompt: true.
+   */
+  enforceSummaryScope(tier = 'guest', { docCount = 1 } = {}) {
+    const policy = this.getPolicyForTier(tier);
+    const isGuest = policy.tier === 'guest';
+    const maxDocs = policy.maxDocsPerSummary || (isGuest ? 2 : 100);
+
+    if (docCount > maxDocs) {
+      const error = new Error(
+        isGuest
+          ? `Guest tier supports up to ${maxDocs} documents per summary. Sign in or link your email to summarize up to 100 documents together.`
+          : `Selected documents (${docCount}) exceeds maximum summary scope (${maxDocs}).`
+      );
+      error.code = 'TIER_LIMIT_EXCEEDED';
+      error.statusCode = 403;
+      error.limit = maxDocs;
+      error.upgradeRequired = isGuest;
+      error.upgradePrompt = isGuest;
       throw error;
     }
 
@@ -256,6 +284,8 @@ class QuotaEngine {
       source_trace_runs: this.memoryCounters.get(`${userId}:source_trace_runs:${today}`) || 0,
       ai_signal_scans: this.memoryCounters.get(`${userId}:ai_signal_scans:${today}`) || 0,
       comparisons: this.memoryCounters.get(`${userId}:comparisons:${today}`) || 0,
+      translations: this.memoryCounters.get(`${userId}:translations:${today}`) || 0,
+      summaries: this.memoryCounters.get(`${userId}:summaries:${today}`) || 0,
     };
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);

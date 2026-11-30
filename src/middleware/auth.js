@@ -25,7 +25,7 @@ function createAuthMiddleware(jwtSecret) {
         ...decoded,
         id: decoded.sub || decoded._id || 'user_unknown',
         _id: decoded._id || decoded.sub,
-        workspaceId: decoded.workspace_id || (decoded.sub ? `ws_${decoded.sub}` : `ws_${decoded._id}`),
+        workspaceId: decoded.workspace_id || (decoded.sub ? `ws_${decoded.sub}` : (decoded._id ? `ws_${decoded._id}` : null)),
         isAnonymous: Boolean(decoded.is_anonymous),
         tier: decoded.is_anonymous ? 'guest' : (decoded.tier || 'registered_free'),
       };

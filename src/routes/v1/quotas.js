@@ -21,6 +21,8 @@ function createQuotaRouter(authMiddleware) {
       const sourceTracesUsed = counts.source_trace_runs || 0;
       const aiSignalsUsed = counts.ai_signal_scans || 0;
       const comparisonsUsed = counts.comparisons || 0;
+      const translationsUsed = counts.translations || 0;
+      const summariesUsed = counts.summaries || 0;
 
       const resetAt = new Date();
       resetAt.setUTCHours(24, 0, 0, 0);
@@ -42,6 +44,9 @@ function createQuotaRouter(authMiddleware) {
             maxAiSignalScansPerDay: policy.dailyAiSignalsLimit,
             maxComparisonsPerDay: policy.dailyComparisonLimit,
             maxDocsPerComparison: policy.maxDocsPerComparison || (tier === 'guest' ? 2 : 100),
+            maxTranslationsPerDay: policy.dailyTranslationLimit,
+            maxSummariesPerDay: policy.dailySummaryLimit,
+            maxDocsPerSummary: policy.maxDocsPerSummary || (tier === 'guest' ? 2 : 100),
             retentionHours: policy.retentionHours,
           },
           usage: {
@@ -52,6 +57,8 @@ function createQuotaRouter(authMiddleware) {
             sourceTracesToday: sourceTracesUsed,
             aiSignalsToday: aiSignalsUsed,
             comparisonsToday: comparisonsUsed,
+            translationsToday: translationsUsed,
+            summariesToday: summariesUsed,
             activeJobs: 0,
           },
           remaining: {
@@ -61,6 +68,8 @@ function createQuotaRouter(authMiddleware) {
             sourceTraces: Math.max(0, policy.dailySourceTraceLimit - sourceTracesUsed),
             aiSignals: Math.max(0, policy.dailyAiSignalsLimit - aiSignalsUsed),
             comparisons: Math.max(0, policy.dailyComparisonLimit - comparisonsUsed),
+            translations: Math.max(0, policy.dailyTranslationLimit - translationsUsed),
+            summaries: Math.max(0, policy.dailySummaryLimit - summariesUsed),
           },
           resetsAt: resetAt.toISOString(),
         },

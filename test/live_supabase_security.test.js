@@ -56,10 +56,13 @@ if (!isLiveTest) {
       supabase = getSupabase();
       assert.ok(supabase, 'Supabase client must be initialized with SUPABASE_URL and service key');
 
-      // Purge any orphaned jobs from earlier aborted runs
+      // Purge any orphaned jobs from earlier aborted runs (retry once on cold pool handshake)
       try {
         await pool.query('DELETE FROM processing_jobs;');
-      } catch {}
+      } catch (purgeErr) {
+        console.warn('[LIVE TEST SETUP] Retrying processing_jobs purge after error:', purgeErr.message);
+        await pool.query('DELETE FROM processing_jobs;');
+      }
 
       // Boot express server
       const app = require('../server');

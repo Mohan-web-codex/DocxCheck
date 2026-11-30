@@ -11,7 +11,7 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled } = require('../db/pool');
+const { getPool, isLiveDbEnabled, batchInsert, clampLimit } = require('../db/pool');
 const { documentService } = require('./documentService');
 const { chunkingService } = require('./chunkingService');
 const aiAdapter = require('./aiAdapter');
@@ -855,7 +855,13 @@ class ComparisonService {
       const pool = getPool();
       if (pool) {
         try {
-          const res = await pool.query('SELECT * FROM comparison_runs WHERE id = $1;', [runId]);
+          const res = await pool.query(
+            `SELECT id, workspace_id, job_id, mode, source_version_ids, target_version_ids,
+                    status, algorithm_version, embedding_model_version, settings,
+                    summary, structural_diff, contradictions, created_at, completed_at
+             FROM comparison_runs WHERE id = $1;`,
+            [runId]
+          );
           if (res.rows.length > 0) {
             run = this._normalizeDbRun(res.rows[0]);
             this.runs.set(runId, run);
@@ -879,16 +885,22 @@ class ComparisonService {
   }
 
   async listRuns(workspaceId, { limit = 20, offset = 0 } = {}) {
+    const safeLimit = clampLimit(limit, 20, 100);
+    const safeOffset = Math.max(parseInt(offset, 10) || 0, 0);
+
     if (isLiveDbEnabled() && UUID_RE.test(workspaceId)) {
       const pool = getPool();
       if (pool) {
         try {
           const res = await pool.query(
-            `SELECT * FROM comparison_runs
+            `SELECT id, workspace_id, job_id, mode, source_version_ids, target_version_ids,
+                    status, algorithm_version, embedding_model_version, settings,
+                    summary, structural_diff, contradictions, created_at, completed_at
+             FROM comparison_runs
              WHERE workspace_id = $1
              ORDER BY created_at DESC
              LIMIT $2 OFFSET $3;`,
-            [workspaceId, limit, offset]
+            [workspaceId, safeLimit, safeOffset]
           );
           const totalRes = await pool.query(
             'SELECT COUNT(*)::int AS total FROM comparison_runs WHERE workspace_id = $1;',
@@ -909,13 +921,15 @@ class ComparisonService {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return {
-      runs: all.slice(offset, offset + limit),
+      runs: all.slice(safeOffset, safeOffset + safeLimit),
       total: all.length,
     };
   }
 
   async getRunMatches(runId, workspaceId, { matchType, limit = 50, offset = 0 } = {}) {
     await this.getRun(runId, workspaceId);
+    const safeLimit = clampLimit(limit, 50, 100);
+    const safeOffset = Math.max(parseInt(offset, 10) || 0, 0);
 
     if (isLiveDbEnabled() && UUID_RE.test(runId) && UUID_RE.test(workspaceId)) {
       const pool = getPool();
@@ -929,10 +943,14 @@ class ComparisonService {
           }
           const countRes = await pool.query(`SELECT COUNT(*)::int AS total FROM comparison_matches ${where};`, params);
           const dataRes = await pool.query(
-            `SELECT * FROM comparison_matches ${where}
+            `SELECT id, run_id, workspace_id, source_document_id, source_version_id, source_page,
+                    source_section, source_excerpt, target_document_id, target_version_id,
+                    target_page, target_section, target_excerpt, match_type,
+                    exact_score, semantic_score, confidence, explanation, created_at
+             FROM comparison_matches ${where}
              ORDER BY confidence DESC, exact_score DESC NULLS LAST, created_at ASC
              LIMIT $${params.length + 1} OFFSET $${params.length + 2};`,
-            [...params, limit, offset]
+            [...params, safeLimit, safeOffset]
           );
           if (dataRes.rows.length > 0 || (this.matchesByRunId.get(runId)?.length || 0) === 0) {
             return {
@@ -951,7 +969,7 @@ class ComparisonService {
       list = list.filter((m) => m.matchType === matchType);
     }
     return {
-      matches: list.slice(offset, offset + limit),
+      matches: list.slice(safeOffset, safeOffset + safeLimit),
       total: list.length,
     };
   }
@@ -964,40 +982,45 @@ class ComparisonService {
       if (pool) {
         try {
           await pool.query('DELETE FROM comparison_matches WHERE run_id = $1 AND workspace_id = $2;', [runId, workspaceId]);
+          const rows = [];
           for (const m of matches) {
             if (!UUID_RE.test(m.sourceDocumentId) || !UUID_RE.test(m.sourceVersionId) ||
                 !UUID_RE.test(m.targetDocumentId) || !UUID_RE.test(m.targetVersionId)) {
               continue;
             }
-            await pool.query(
-              `INSERT INTO comparison_matches (
-                id, run_id, workspace_id,
-                source_document_id, source_version_id, source_page, source_section, source_excerpt,
-                target_document_id, target_version_id, target_page, target_section, target_excerpt,
-                match_type, exact_score, semantic_score, confidence, explanation
-              ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18);`,
-              [
-                m.id,
-                runId,
-                workspaceId,
-                m.sourceDocumentId,
-                m.sourceVersionId,
-                m.sourcePage,
-                m.sourceSection,
-                m.sourceExcerpt,
-                m.targetDocumentId,
-                m.targetVersionId,
-                m.targetPage,
-                m.targetSection,
-                m.targetExcerpt,
-                m.matchType,
-                m.exactScore,
-                m.semanticScore,
-                m.confidence,
-                m.explanation,
-              ]
-            );
+            rows.push([
+              m.id,
+              runId,
+              workspaceId,
+              m.sourceDocumentId,
+              m.sourceVersionId,
+              m.sourcePage,
+              m.sourceSection,
+              m.sourceExcerpt,
+              m.targetDocumentId,
+              m.targetVersionId,
+              m.targetPage,
+              m.targetSection,
+              m.targetExcerpt,
+              m.matchType,
+              m.exactScore,
+              m.semanticScore,
+              m.confidence,
+              m.explanation,
+            ]);
           }
+          await batchInsert(pool, {
+            table: 'comparison_matches',
+            columns: [
+              'id', 'run_id', 'workspace_id',
+              'source_document_id', 'source_version_id', 'source_page', 'source_section', 'source_excerpt',
+              'target_document_id', 'target_version_id', 'target_page', 'target_section', 'target_excerpt',
+              'match_type', 'exact_score', 'semantic_score', 'confidence', 'explanation',
+            ],
+            rows,
+            batchSize: 50,
+            suffixSql: 'ON CONFLICT (id) DO NOTHING',
+          });
         } catch (dbErr) {
           console.error('[ComparisonService] DB persistMatches error:', dbErr.message);
         }

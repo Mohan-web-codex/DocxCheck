@@ -3,6 +3,7 @@ export type NavSection =
   | 'library'
   | 'compare'
   | 'translate'
+  | 'summarize'
   | 'exports'
   | 'audit'
   | 'settings';

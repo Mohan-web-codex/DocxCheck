@@ -123,12 +123,12 @@ async function runMigration() {
     };
   }
 
-  // Live execution with PostgreSQL Pool
-  const { Pool } = require('pg');
-  const pool = new Pool({
-    connectionString: pgUrl,
-    ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
-  });
+  // Live execution using shared PostgreSQL Pool provider
+  const { getPool, closePool } = require('../src/db/pool');
+  const pool = getPool();
+  if (!pool) {
+    throw new Error('Shared PostgreSQL pool unavailable for migration.');
+  }
 
   const client = await pool.connect();
   try {
@@ -162,7 +162,7 @@ async function runMigration() {
     throw pgErr;
   } finally {
     client.release();
-    await pool.end();
+    await closePool();
     if (mongoConnected) await mongoose.disconnect();
   }
 

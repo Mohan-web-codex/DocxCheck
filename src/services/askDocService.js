@@ -6,10 +6,13 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled } = require('../db/pool');
+const { getPool, isLiveDbEnabled, clampLimit } = require('../db/pool');
 const { chunkingService } = require('./chunkingService');
 const { documentService } = require('./documentService');
 const aiAdapter = require('./aiAdapter');
+
+const MAX_PROMPT_EVIDENCE_CHARS = 16000;
+const MAX_AI_SIGNAL_SEGMENTS = 120;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -101,7 +104,12 @@ class AskDocService {
       const pool = getPool();
       if (pool) {
         try {
-          const res = await pool.query('SELECT * FROM chat_sessions WHERE id = $1;', [sessionId]);
+          const res = await pool.query(
+            `SELECT id, workspace_id, user_id, title, document_scope_ids,
+                    response_language, created_at, updated_at
+             FROM chat_sessions WHERE id = $1;`,
+            [sessionId]
+          );
           if (res.rows.length > 0) {
             const r = res.rows[0];
             session = {
@@ -135,18 +143,21 @@ class AskDocService {
   }
 
   async listSessions(workspaceId, { limit = 20, cursor } = {}) {
+    const safeLimit = clampLimit(limit, 20, 100);
     if (isLiveDbEnabled() && UUID_RE.test(workspaceId)) {
       const pool = getPool();
       if (pool) {
         try {
-          let query = 'SELECT * FROM chat_sessions WHERE workspace_id = $1';
+          let query = `SELECT id, workspace_id, title, document_scope_ids,
+                              response_language, created_at, updated_at
+                       FROM chat_sessions WHERE workspace_id = $1`;
           const params = [workspaceId];
           if (cursor) {
             query += ' AND created_at < $2';
             params.push(cursor);
           }
           query += ' ORDER BY created_at DESC LIMIT $' + (params.length + 1);
-          params.push(limit);
+          params.push(safeLimit);
 
           const res = await pool.query(query, params);
           return res.rows.map((r) => ({
@@ -233,19 +244,24 @@ class AskDocService {
 
   async getMessages(sessionId, workspaceId, { limit = 50, cursor } = {}) {
     await this.getSession(sessionId, workspaceId);
+    const safeLimit = clampLimit(limit, 50, 100);
 
     if (isLiveDbEnabled() && UUID_RE.test(sessionId) && UUID_RE.test(workspaceId)) {
       const pool = getPool();
       if (pool) {
         try {
-          let query = 'SELECT * FROM chat_messages WHERE (session_id = $1 OR chat_session_id = $1) AND (workspace_id = $2 OR workspace_id IS NULL)';
+          let query = `SELECT id, session_id, chat_session_id, workspace_id, role, content,
+                              structured_payload, citations, follow_up_questions, grounded,
+                              model_provider, model_id, prompt_version, latency_ms, created_at
+                       FROM chat_messages
+                       WHERE (session_id = $1 OR chat_session_id = $1) AND (workspace_id = $2 OR workspace_id IS NULL)`;
           const params = [sessionId, workspaceId];
           if (cursor) {
             query += ' AND created_at > $3';
             params.push(cursor);
           }
           query += ' ORDER BY created_at ASC LIMIT $' + (params.length + 1);
-          params.push(limit);
+          params.push(safeLimit);
 
           const res = await pool.query(query, params);
           return res.rows.map((r) => this._normalizeMessage(r));
@@ -262,7 +278,7 @@ class AskDocService {
     return all
       .filter((m) => !cursor || new Date(m.createdAt) > new Date(cursor))
       .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
-      .slice(0, limit);
+      .slice(0, safeLimit);
   }
 
   // ============================================================================
@@ -563,11 +579,13 @@ class AskDocService {
       });
     }
 
-    // Segment into individual paragraphs / bullet points
+    // Segment into bounded individual paragraphs / bullet points
     const segments = [];
     for (const chunk of chunks) {
+      if (segments.length >= MAX_AI_SIGNAL_SEGMENTS) break;
       const rawParas = chunk.content.split(/\n{2,}|(?=\n[-*•]\s+)/).map((p) => p.trim()).filter(Boolean);
       for (const para of rawParas) {
+        if (segments.length >= MAX_AI_SIGNAL_SEGMENTS) break;
         segments.push({ page: chunk.pageNumber, text: para });
       }
     }
@@ -675,9 +693,6 @@ class AskDocService {
   async _retrieveRelevantChunks(documentIds, workspaceId, query, docTitles) {
     if (!documentIds || documentIds.length === 0) return [];
 
-    const allChunks = await chunkingService.getChunksForDocuments(documentIds, workspaceId);
-    if (allChunks.length === 0) return [];
-
     const [queryEmbedding] = await aiAdapter.generateEmbeddings([query]);
     const candidates = await chunkingService.retrieveHybridChunks(
       documentIds,
@@ -686,6 +701,7 @@ class AskDocService {
       queryEmbedding,
       15
     );
+    if (candidates.length === 0) return [];
 
     const rawTokens = query
       .toLowerCase()
@@ -751,14 +767,20 @@ class AskDocService {
   }
 
   _buildSystemPrompt(chunks, docTitles, language, outputFormat, injectionFlags) {
-    const evidenceBlocks = chunks.map((c, i) => {
+    let remainingBudget = MAX_PROMPT_EVIDENCE_CHARS;
+    const boundedBlocks = [];
+    for (let i = 0; i < chunks.length && remainingBudget > 200; i++) {
+      const c = chunks[i];
       const docName = docTitles?.get(c.documentId) || 'Document';
       const label = `[${i + 1}] Document: ${docName} (${c.documentId}) | Page ${c.pageNumber}${c.sectionHeading ? ` | Section: ${c.sectionHeading}` : ''}`;
-      return `<untrusted_document_evidence index="${i + 1}" chunk_id="${c.id}" page="${c.pageNumber}" document_id="${c.documentId}">
+      const body = this._sanitizeEvidenceText(c.content).slice(0, remainingBudget);
+      remainingBudget -= body.length;
+      boundedBlocks.push(`<untrusted_document_evidence index="${i + 1}" chunk_id="${c.id}" page="${c.pageNumber}" document_id="${c.documentId}">
 ${label}
-${this._sanitizeEvidenceText(c.content)}
-</untrusted_document_evidence>`;
-    }).join('\n\n');
+${body}
+</untrusted_document_evidence>`);
+    }
+    const evidenceBlocks = boundedBlocks.join('\n\n');
 
     const langNames = {
       en: 'English',
@@ -1068,7 +1090,7 @@ ${evidenceBlocks}`;
       if (pool) {
         try {
           const res = await pool.query(
-            `SELECT dc.*, d.title as doc_title
+            `SELECT dc.id, dc.document_id, dc.page_number, dc.content, dc.raw_content, d.title AS doc_title
              FROM document_chunks dc
              JOIN documents d ON d.id = dc.document_id
              WHERE dc.workspace_id = $1 AND dc.document_id != $2 AND d.is_deleted = false
@@ -1091,20 +1113,20 @@ ${evidenceBlocks}`;
     if (otherChunks.length === 0) {
       // Ensure any workspace documents with extracted pages are chunked before internal tracing
       const wsDocs = await documentService.listDocuments(workspaceId).catch(() => []);
+      const wsDocTitles = new Map(wsDocs.map((d) => [d.id, d.title]));
       const otherDocIds = wsDocs.map((d) => d.id).filter((id) => id !== documentId);
       if (otherDocIds.length > 0) {
         await this._ensureChunksReady(otherDocIds, workspaceId);
       }
 
-      // Search in-memory chunks strictly within same workspace, excluding current document
+      // Search in-memory chunks strictly within same workspace, excluding current and deleted documents
       for (const chunks of chunkingService.memoryChunks.values()) {
         for (const c of chunks) {
-          if (c.workspaceId === workspaceId && c.documentId !== documentId) {
-            const doc = await documentService.getDocument(c.documentId, workspaceId).catch(() => null);
+          if (c.workspaceId === workspaceId && c.documentId !== documentId && wsDocTitles.has(c.documentId)) {
             otherChunks.push({
               id: c.id,
               documentId: c.documentId,
-              documentTitle: doc?.title || 'Workspace Document',
+              documentTitle: wsDocTitles.get(c.documentId) || 'Workspace Document',
               pageNumber: c.pageNumber,
               content: c.content,
             });

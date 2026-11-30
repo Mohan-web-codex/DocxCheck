@@ -266,8 +266,8 @@ class AuthService {
             await client.query(
               `UPDATE account_entitlements
                SET tier = 'registered_free', max_documents = 20, max_storage_bytes = 524288000,
-                   max_file_size_bytes = 52428800, max_pages_per_doc = 200, daily_ai_chat_limit = 50,
-                   daily_comparison_limit = 20, daily_translation_limit = 10, daily_summary_limit = 20,
+                   max_file_size_bytes = 52428800, max_pages_per_doc = 200, daily_ai_chat_limit = 100,
+                   daily_comparison_limit = 25, daily_translation_limit = 20, daily_summary_limit = 30,
                    daily_conversion_limit = 20, retention_hours = 0, updated_at = NOW()
                WHERE user_id = $1;`,
               [guestUserId]

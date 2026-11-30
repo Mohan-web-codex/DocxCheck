@@ -304,7 +304,15 @@ class JobQueue {
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(jobId);
     if (this.pool && isUuid) {
       try {
-        const res = await this.pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
+        const res = await this.pool.query(
+          `SELECT id, workspace_id, job_type, status, current_stage, idempotency_key,
+                  payload, attempt_count, max_attempts, total_units, completed_units,
+                  worker_id, leased_until, last_heartbeat_at, error_code, error_message,
+                  result_metadata, created_at, updated_at
+           FROM processing_jobs
+           WHERE id = $1;`,
+          [jobId]
+        );
         if (res && res.rows.length > 0) {
           return this._normalizeJob(res.rows[0]);
         }

@@ -6,7 +6,7 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled } = require('../db/pool');
+const { getPool, isLiveDbEnabled, clampLimit } = require('../db/pool');
 const { storageService } = require('./storageService');
 const { chunkingService } = require('./chunkingService');
 
@@ -151,7 +151,10 @@ class DocumentService {
       if (pool && isUuid && !doc) {
         try {
           const docRes = await pool.query(
-            'SELECT * FROM documents WHERE id = $1 AND is_deleted = false;',
+            `SELECT id, workspace_id, owner_user_id, title, file_type,
+                    current_version_number, is_deleted, created_at, updated_at
+             FROM documents
+             WHERE id = $1 AND is_deleted = false;`,
             [documentId]
           );
           if (docRes.rows.length > 0) {
@@ -193,8 +196,12 @@ class DocumentService {
       if (pool && !currentVersion) {
         try {
           const verRes = await pool.query(
-            'SELECT * FROM document_versions WHERE document_id = $1 ORDER BY version_number DESC LIMIT 1;',
-            [documentId]
+            `SELECT id, document_id, workspace_id, version_number, sha256, storage_path,
+                    file_size_bytes, page_count, detected_language, ocr_applied, created_at
+             FROM document_versions
+             WHERE document_id = $1 AND workspace_id = $2
+             ORDER BY version_number DESC LIMIT 1;`,
+            [documentId, workspaceId]
           );
           if (verRes.rows.length > 0) {
             const vRow = verRes.rows[0];
@@ -225,7 +232,11 @@ class DocumentService {
       if (currentVersion && pool && currentVersion.extractedPages.length === 0) {
         try {
           const pagesRes = await pool.query(
-            'SELECT * FROM document_pages WHERE document_version_id = $1 ORDER BY page_number ASC;',
+            `SELECT id, document_version_id, page_number, raw_text, has_handwriting, created_at
+             FROM document_pages
+             WHERE document_version_id = $1
+             ORDER BY page_number ASC
+             LIMIT 250;`,
             [currentVersion.id]
           );
           if (pagesRes.rows.length > 0) {
@@ -354,13 +365,17 @@ class DocumentService {
     // Clean up derived document chunks
     await chunkingService.deleteChunksForDocument(documentId);
 
-    // Clean up storage objects associated with versions
+    // Clean up storage objects and derived in-memory version/page records cleanly
     for (const [vId, ver] of this.versions.entries()) {
       if (ver.documentId === documentId) {
         if (ver.storagePath) {
           await storageService.deleteObject('documents-private', ver.storagePath);
           await storageService.deleteObject('quarantine-private', ver.storagePath);
         }
+        for (const [pId, pRec] of this.pages.entries()) {
+          if (pRec.documentVersionId === vId) this.pages.delete(pId);
+        }
+        this.versions.delete(vId);
       }
     }
 
@@ -368,23 +383,65 @@ class DocumentService {
   }
 
   /**
-   * Lists all non-deleted documents in a workspace.
+   * Lists non-deleted documents in a workspace in a single joined metadata query
+   * (eliminates 3N+1 queries and avoids loading full extracted page strings during list).
    */
-  async listDocuments(workspaceId) {
+  async listDocuments(workspaceId, { limit = 50, offset = 0 } = {}) {
+    const safeLimit = clampLimit(limit, 50, 100);
+    const safeOffset = Math.max(parseInt(offset, 10) || 0, 0);
+
     if (isLiveDbEnabled()) {
       const pool = getPool();
       if (pool) {
         try {
           const res = await pool.query(
-            'SELECT * FROM documents WHERE workspace_id = $1 AND is_deleted = false ORDER BY created_at DESC;',
-            [workspaceId]
+            `SELECT d.id, d.workspace_id, d.owner_user_id, d.title, d.file_type,
+                    d.current_version_number, d.is_deleted, d.created_at, d.updated_at,
+                    dv.id AS version_id, dv.version_number, dv.sha256, dv.storage_path,
+                    dv.file_size_bytes, dv.page_count, dv.detected_language, dv.ocr_applied,
+                    dv.created_at AS version_created_at
+             FROM documents d
+             LEFT JOIN LATERAL (
+               SELECT id, version_number, sha256, storage_path, file_size_bytes,
+                      page_count, detected_language, ocr_applied, created_at
+               FROM document_versions
+               WHERE document_id = d.id AND workspace_id = $1
+               ORDER BY version_number DESC
+               LIMIT 1
+             ) dv ON TRUE
+             WHERE d.workspace_id = $1 AND d.is_deleted = false
+             ORDER BY d.created_at DESC
+             LIMIT $2 OFFSET $3;`,
+            [workspaceId, safeLimit, safeOffset]
           );
-          const docs = [];
-          for (const row of res.rows) {
-            const doc = await this.getDocument(row.id, workspaceId);
-            if (doc) docs.push(doc);
-          }
-          return docs;
+          return res.rows.map((row) => ({
+            id: row.id,
+            workspaceId: row.workspace_id,
+            ownerUserId: row.owner_user_id,
+            title: row.title,
+            fileType: row.file_type,
+            currentVersionNumber: row.current_version_number,
+            currentVersionId: row.version_id || null,
+            isDeleted: row.is_deleted,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+            currentVersion: row.version_id
+              ? {
+                  id: row.version_id,
+                  documentId: row.id,
+                  workspaceId: row.workspace_id,
+                  versionNumber: row.version_number,
+                  sha256: row.sha256,
+                  storagePath: row.storage_path,
+                  fileSizeBytes: row.file_size_bytes,
+                  pageCount: row.page_count,
+                  detectedLanguage: row.detected_language,
+                  ocrApplied: row.ocr_applied,
+                  status: 'extracted',
+                  createdAt: row.version_created_at,
+                }
+              : null,
+          }));
         } catch (dbErr) {
           console.error('[DocumentService] DB listDocuments error:', dbErr.message);
         }
@@ -401,7 +458,9 @@ class DocumentService {
         });
       }
     }
-    return results;
+    return results
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(safeOffset, safeOffset + safeLimit);
   }
 }
 

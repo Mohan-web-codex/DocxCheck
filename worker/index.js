@@ -13,12 +13,15 @@ const { extractionService } = require('../src/services/extractionService');
 const { documentService } = require('../src/services/documentService');
 const { chunkingService } = require('../src/services/chunkingService');
 const { comparisonService } = require('../src/services/comparisonService');
+const { translationService } = require('../src/services/translationService');
+const { summarizationService } = require('../src/services/summarizationService');
 const aiAdapter = require('../src/services/aiAdapter');
 
 class BackgroundWorker {
   constructor(workerId = `worker_${process.pid}`) {
     this.workerId = workerId;
     this.isRunning = false;
+    this.maxConcurrentJobs = Math.max(1, parseInt(process.env.MAX_CONCURRENT_JOBS || '1', 10));
     this.pollIntervalMs = 1000;
     this.heartbeatIntervalMs = 15000; // renew lease every 15s during execution
     this.activeJob = null;
@@ -91,6 +94,12 @@ class BackgroundWorker {
         case 'similarity_compare':
           result = await this.handleSimilarityCompare(job);
           break;
+        case 'document_translate':
+          result = await this.handleDocumentTranslate(job);
+          break;
+        case 'document_summarize':
+          result = await this.handleDocumentSummarize(job);
+          break;
         case 'guest_retention_purge':
           result = await this.handleRetentionPurge(job);
           break;
@@ -149,6 +158,8 @@ class BackgroundWorker {
 
     // Perform real text extraction
     const extracted = await extractionService.extractText(buffer, magic.detectedFormat);
+    // Release raw uploaded binary buffer promptly for free-tier RAM hygiene
+    buffer = null;
 
     // Persist extracted pages in document version record if versionId exists
     if (versionId) {
@@ -214,6 +225,71 @@ class BackgroundWorker {
       matchedPassagesCount: summary.matchCounts?.total || 0,
       summary,
       completedAt: completedRun.completedAt || new Date().toISOString(),
+    };
+  }
+
+  async handleDocumentTranslate(job) {
+    const payload = job.payload || {};
+    const translationId = payload.translationId;
+    const workspaceId = job.workspaceId || payload.workspaceId;
+
+    if (!translationId || !workspaceId) {
+      throw new Error('Translation job missing required payload.translationId or workspaceId.');
+    }
+
+    const latestJob = await jobQueue.getJob(job.id);
+    if (latestJob && latestJob.status === 'cancelled') {
+      await translationService.markCancelled(translationId, workspaceId);
+      return { status: 'cancelled', translationId };
+    }
+
+    console.log(`[WORKER] Executing translation job=${translationId} in workspace=${workspaceId}`);
+    const completed = await translationService.executeTranslationJob(translationId, workspaceId);
+
+    if (completed.status === 'cancelled') {
+      return { status: 'cancelled', translationId };
+    }
+
+    return {
+      status: 'translated',
+      translationId: completed.id,
+      sourceLanguage: completed.sourceLanguage,
+      targetLanguage: completed.targetLanguage,
+      segmentsCount: completed.segments?.length || 0,
+      qualitySummary: completed.qualitySummary || {},
+      completedAt: completed.completedAt || new Date().toISOString(),
+    };
+  }
+
+  async handleDocumentSummarize(job) {
+    const payload = job.payload || {};
+    const summaryId = payload.summaryId;
+    const workspaceId = job.workspaceId || payload.workspaceId;
+
+    if (!summaryId || !workspaceId) {
+      throw new Error('Summarization job missing required payload.summaryId or workspaceId.');
+    }
+
+    const latestJob = await jobQueue.getJob(job.id);
+    if (latestJob && latestJob.status === 'cancelled') {
+      await summarizationService.markCancelled(summaryId, workspaceId);
+      return { status: 'cancelled', summaryId };
+    }
+
+    console.log(`[WORKER] Executing summary run=${summaryId} in workspace=${workspaceId}`);
+    const completed = await summarizationService.executeSummaryRun(summaryId, workspaceId);
+
+    if (completed.status === 'cancelled') {
+      return { status: 'cancelled', summaryId };
+    }
+
+    return {
+      status: 'summarized',
+      summaryId: completed.id,
+      style: completed.style,
+      outputLanguage: completed.outputLanguage,
+      citationsCount: completed.citations?.length || 0,
+      completedAt: completed.completedAt || new Date().toISOString(),
     };
   }
 

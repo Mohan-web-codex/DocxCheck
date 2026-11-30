@@ -43,6 +43,9 @@ export interface QuotaStatus {
     maxAiSignalScansPerDay?: number;
     maxComparisonsPerDay: number;
     maxDocsPerComparison: number;
+    maxTranslationsPerDay?: number;
+    maxSummariesPerDay?: number;
+    maxDocsPerSummary?: number;
     retentionHours: number;
   };
   usage: {
@@ -53,6 +56,8 @@ export interface QuotaStatus {
     sourceTracesToday?: number;
     aiSignalsToday?: number;
     comparisonsToday: number;
+    translationsToday?: number;
+    summariesToday?: number;
     activeJobs: number;
   };
   remaining: {
@@ -62,6 +67,8 @@ export interface QuotaStatus {
     sourceTraces?: number;
     aiSignals?: number;
     comparisons: number;
+    translations?: number;
+    summaries?: number;
   };
   resetsAt: string;
 }
@@ -254,6 +261,132 @@ export interface ComparisonResponse {
     mode: ComparisonMode;
     status: string;
   };
+  job: {
+    id: string;
+    jobType: string;
+    status: string;
+    stage?: string;
+    createdAt: string;
+  };
+}
+
+export interface LanguageOption {
+  code: string;
+  name: string;
+  nativeName: string;
+  group: 'indian' | 'global';
+}
+
+export interface TranslationSegment {
+  id: string;
+  translationJobId: string;
+  segmentIndex: number;
+  pageNumber: number | null;
+  sectionHeading: string | null;
+  segmentType: 'heading' | 'paragraph' | 'table_row' | 'list_item';
+  sourceText: string;
+  translatedText: string;
+  confidence: number;
+  flags: string[];
+  reviewed: boolean;
+  updatedAt: string;
+}
+
+export interface TranslationJob {
+  id: string;
+  workspaceId: string;
+  jobId: string | null;
+  documentId: string;
+  versionId: string;
+  documentTitle?: string | null;
+  sourceLanguage: string;
+  targetLanguage: string;
+  scope: 'full' | 'pages' | 'section';
+  scopeSpec: Record<string, unknown>;
+  glossary: Record<string, string>;
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  modelProvider?: string | null;
+  modelVersion?: string | null;
+  qualitySummary?: {
+    totalSegments: number;
+    headingsCount: number;
+    tableRowsCount: number;
+    listItemsCount: number;
+    paragraphsCount: number;
+    numericMismatchCount: number;
+    reviewedCount: number;
+    avgConfidence: number;
+    originalImmutable?: boolean;
+    disclaimer?: string;
+    error?: string;
+  } | null;
+  segments?: TranslationSegment[];
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface TranslationCreateResponse {
+  translationId: string;
+  jobId: string;
+  status: string;
+  translation: TranslationJob;
+  job: {
+    id: string;
+    jobType: string;
+    status: string;
+    stage?: string;
+    createdAt: string;
+  };
+}
+
+export type SummaryStyle = 'executive' | 'detailed' | 'action_items' | 'multi_doc_synthesis';
+export type SummaryLengthPreset = 'concise' | 'balanced' | 'comprehensive';
+
+export interface SummaryCitation {
+  index: number;
+  documentId: string;
+  versionId: string;
+  documentTitle: string;
+  chunkId: string;
+  page: number;
+  section?: string | null;
+  excerpt: string;
+}
+
+export interface SummaryRun {
+  id: string;
+  workspaceId: string;
+  jobId: string | null;
+  documentIds: string[];
+  versionIds: string[];
+  documentTitles?: Array<{ documentId: string; title: string }>;
+  style: SummaryStyle;
+  lengthPreset: SummaryLengthPreset;
+  outputLanguage: string;
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  modelProvider?: string | null;
+  modelVersion?: string | null;
+  summaryPayload?: {
+    style: SummaryStyle;
+    outputLanguage: string;
+    documentCount: number;
+    overview: string;
+    keyFindings: Array<{ point: string; citations: number[] }>;
+    keyMetricsAndDates: Array<{ label: string; value: string; citation?: number | null }>;
+    risksOrActions: Array<{ item: string; type: string; citation?: number | null }>;
+    limitations: string[];
+    error?: string;
+  } | null;
+  citations: SummaryCitation[];
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface SummaryCreateResponse {
+  summaryId: string;
+  jobId: string;
+  status: string;
+  summary: SummaryRun;
   job: {
     id: string;
     jobType: string;
@@ -995,6 +1128,114 @@ export const api = {
       });
       if (!res.ok) {
         throw new ApiError(`Failed to export comparison report (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      return res.text();
+    },
+  },
+
+  translations: {
+    getLanguages: async (): Promise<LanguageOption[]> => {
+      const res = await request<{ languages: LanguageOption[] }>('/api/v1/translations/languages', { method: 'GET' });
+      return res.languages || [];
+    },
+
+    create: async (params: {
+      documentId: string;
+      sourceLanguage?: string;
+      targetLanguage: string;
+      scope?: 'full' | 'pages' | 'section';
+      scopeSpec?: Record<string, unknown>;
+      glossary?: Record<string, string>;
+    }): Promise<TranslationCreateResponse> => {
+      return request<TranslationCreateResponse>('/api/v1/translations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    list: async (limit: number = 20, offset: number = 0): Promise<{ translations: TranslationJob[]; total: number }> => {
+      return request<{ translations: TranslationJob[]; total: number }>(
+        `/api/v1/translations?limit=${limit}&offset=${offset}`,
+        { method: 'GET' }
+      );
+    },
+
+    get: async (translationId: string): Promise<{ translation: TranslationJob; segments: TranslationSegment[]; job: JobStatusResponse | null }> => {
+      return request<{ translation: TranslationJob; segments: TranslationSegment[]; job: JobStatusResponse | null }>(
+        `/api/v1/translations/${translationId}`,
+        { method: 'GET' }
+      );
+    },
+
+    updateSegment: async (
+      translationId: string,
+      segmentId: string,
+      payload: { translatedText: string; reviewed?: boolean }
+    ): Promise<TranslationSegment> => {
+      const res = await request<{ segment: TranslationSegment }>(
+        `/api/v1/translations/${translationId}/segments/${segmentId}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
+      return res.segment;
+    },
+
+    exportReport: async (translationId: string, format: 'md' | 'json' | 'txt' | 'bilingual-html' = 'md'): Promise<string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/translations/${translationId}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export translation (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      return res.text();
+    },
+  },
+
+  summaries: {
+    create: async (params: {
+      documentIds: string[];
+      style?: SummaryStyle;
+      lengthPreset?: SummaryLengthPreset;
+      outputLanguage?: string;
+    }): Promise<SummaryCreateResponse> => {
+      return request<SummaryCreateResponse>('/api/v1/summaries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    list: async (limit: number = 20, offset: number = 0): Promise<{ summaries: SummaryRun[]; total: number }> => {
+      return request<{ summaries: SummaryRun[]; total: number }>(
+        `/api/v1/summaries?limit=${limit}&offset=${offset}`,
+        { method: 'GET' }
+      );
+    },
+
+    get: async (summaryId: string): Promise<{ summary: SummaryRun; job: JobStatusResponse | null }> => {
+      return request<{ summary: SummaryRun; job: JobStatusResponse | null }>(`/api/v1/summaries/${summaryId}`, {
+        method: 'GET',
+      });
+    },
+
+    exportReport: async (summaryId: string, format: 'md' | 'json' | 'txt' = 'md'): Promise<string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/summaries/${summaryId}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export summary (${res.status})`, res.status, 'EXPORT_FAILED');
       }
       return res.text();
     },

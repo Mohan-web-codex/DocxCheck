@@ -14,6 +14,7 @@ const migrationFiles = [
   '20261129000003_quota_and_queue_functions.sql',
   '20261129000004_ask_doc_full.sql',
   '20261130000005_comparison_engine.sql',
+  '20261130000006_translation_and_summaries.sql',
 ];
 
 async function executeMigration(filename) {

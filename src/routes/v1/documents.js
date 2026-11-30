@@ -374,11 +374,13 @@ function createDocumentsRouter(authMiddleware) {
    */
   router.get('/', authMiddleware, async (req, res, next) => {
     try {
-      const docs = await documentService.listDocuments(req.user.workspaceId);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+      const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+      const docs = await documentService.listDocuments(req.user.workspaceId, { limit, offset });
 
       res.json({
         success: true,
-        data: { documents: docs, count: docs.length },
+        data: { documents: docs, count: docs.length, limit, offset },
         meta: {
           requestId: req.id,
           timestamp: new Date().toISOString(),

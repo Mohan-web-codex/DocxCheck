@@ -6,6 +6,8 @@
 const express = require('express');
 const { jobQueue } = require('../../services/jobQueue');
 const { comparisonService } = require('../../services/comparisonService');
+const { translationService } = require('../../services/translationService');
+const { summarizationService } = require('../../services/summarizationService');
 
 function createJobsRouter(authMiddleware) {
   const router = express.Router();
@@ -127,6 +129,10 @@ function createJobsRouter(authMiddleware) {
 
       if (outcome.job?.jobType === 'similarity_compare' && outcome.job?.payload?.runId) {
         await comparisonService.markCancelled(outcome.job.payload.runId, callerWorkspaceId).catch(() => {});
+      } else if (outcome.job?.jobType === 'document_translate' && outcome.job?.payload?.translationId) {
+        await translationService.markCancelled(outcome.job.payload.translationId, callerWorkspaceId).catch(() => {});
+      } else if (outcome.job?.jobType === 'document_summarize' && outcome.job?.payload?.summaryId) {
+        await summarizationService.markCancelled(outcome.job.payload.summaryId, callerWorkspaceId).catch(() => {});
       }
 
       res.json({

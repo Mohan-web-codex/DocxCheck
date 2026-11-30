@@ -115,6 +115,44 @@ async function query(text, params = []) {
   return pool.query(text, params);
 }
 
+const MAX_PAGE_LIMIT = 100;
+
+function clampLimit(rawLimit, defaultLimit = 20, maxLimit = MAX_PAGE_LIMIT) {
+  const parsed = parseInt(rawLimit, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) return defaultLimit;
+  return Math.min(parsed, maxLimit);
+}
+
+/**
+ * Inserts rows in parameterized multi-row batches to avoid sequential N+1 round-trips
+ * while remaining safely below PostgreSQL's 65,535 bind parameter limit.
+ */
+async function batchInsert(pool, { table, columns, rows, batchSize = 50, suffixSql = '' }) {
+  if (!pool || !Array.isArray(rows) || rows.length === 0) return;
+  const colsCount = columns.length;
+  const colSql = columns.join(', ');
+
+  for (let start = 0; start < rows.length; start += batchSize) {
+    const chunk = rows.slice(start, start + batchSize);
+    const params = [];
+    const valueTuples = [];
+
+    for (let rIdx = 0; rIdx < chunk.length; rIdx++) {
+      const row = chunk[rIdx];
+      const base = rIdx * colsCount;
+      const placeholders = [];
+      for (let cIdx = 0; cIdx < colsCount; cIdx++) {
+        params.push(row[cIdx]);
+        placeholders.push(`$${base + cIdx + 1}`);
+      }
+      valueTuples.push(`(${placeholders.join(',')})`);
+    }
+
+    const sql = `INSERT INTO ${table} (${colSql}) VALUES ${valueTuples.join(', ')}${suffixSql ? ` ${suffixSql}` : ''};`;
+    await pool.query(sql, params);
+  }
+}
+
 async function closePool() {
   if (poolInstance) {
     try {
@@ -128,6 +166,9 @@ async function closePool() {
 }
 
 module.exports = {
+  MAX_PAGE_LIMIT,
+  clampLimit,
+  batchInsert,
   isLiveDbEnabled,
   getPool,
   query,
