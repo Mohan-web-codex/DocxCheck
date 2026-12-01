@@ -15,6 +15,11 @@ import {
   ShieldCheck,
   Settings,
   Sparkles,
+  Activity,
+  FileSpreadsheet,
+  RefreshCw,
+  FileBarChart,
+  Wrench,
 } from 'lucide-react';
 import { NavSection, ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -45,9 +50,16 @@ const NAV_ITEMS: NavItemConfig[] = [
   {
     id: 'library',
     href: '/workspace/library',
-    label: 'Library',
+    label: 'My Documents',
     icon: Files,
     description: 'Workspace document library & quarantine',
+  },
+  {
+    id: 'activity',
+    href: '/workspace/activity',
+    label: 'Recent Activity',
+    icon: Activity,
+    description: 'Live job execution & history',
   },
   {
     id: 'compare',
@@ -72,18 +84,33 @@ const NAV_ITEMS: NavItemConfig[] = [
     description: 'Executive & multi-doc cited synthesis',
   },
   {
-    id: 'exports',
-    href: '/workspace/exports',
-    label: 'Exports',
-    icon: FileDown,
-    description: 'Multi-layer PDF & audit summaries',
+    id: 'excel',
+    href: '/workspace/excel',
+    label: 'Excel Intelligence',
+    icon: FileSpreadsheet,
+    badge: 'Stats',
+    description: 'Deterministic statistics & anomaly detection',
   },
   {
-    id: 'audit',
-    href: '/workspace/audit',
-    label: 'Audit Log',
-    icon: ShieldAlert,
-    description: 'Cryptographic provenance trail',
+    id: 'converter',
+    href: '/workspace/converter',
+    label: 'File Converter',
+    icon: RefreshCw,
+    description: 'Deterministic multi-format converter',
+  },
+  {
+    id: 'reports',
+    href: '/workspace/reports',
+    label: 'Reports & Insights',
+    icon: FileBarChart,
+    description: 'Forensic evidence dossiers and exports',
+  },
+  {
+    id: 'tools',
+    href: '/workspace/tools',
+    label: 'All Tools',
+    icon: Wrench,
+    description: 'All document workspace utilities',
   },
   {
     id: 'settings',
@@ -167,20 +194,20 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <Link
               key={item.id}
               href={item.href}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors text-left relative group ${
+              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors text-left relative group ${
                 isActive
-                  ? 'bg-primary-soft text-primary font-semibold'
+                  ? 'bg-[#1B1B1B] text-white font-semibold shadow-xs'
                   : 'text-text-muted hover:text-text-main hover:bg-surface-subtle'
               }`}
               aria-current={isActive ? 'page' : undefined}
               title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
             >
               {isActive && (
-                <div className="absolute left-0 top-2 bottom-2 w-1 bg-primary rounded-r" />
+                <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-coral rounded-r" />
               )}
               <Icon
                 className={`w-4 h-4 shrink-0 transition-colors ${
-                  isActive ? 'text-primary' : 'text-text-muted group-hover:text-text-main'
+                  isActive ? 'text-white' : 'text-text-muted group-hover:text-text-main'
                 }`}
               />
 
@@ -191,7 +218,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                     <span
                       className={`text-[11px] px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-primary text-white'
+                          ? 'bg-white/20 text-white'
                           : 'bg-surface-subtle text-text-muted border border-border-subtle'
                       }`}
                     >

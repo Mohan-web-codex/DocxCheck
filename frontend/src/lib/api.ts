@@ -46,6 +46,9 @@ export interface QuotaStatus {
     maxTranslationsPerDay?: number;
     maxSummariesPerDay?: number;
     maxDocsPerSummary?: number;
+    dailyExcelLimit?: number;
+    dailyConversionLimit?: number;
+    dailyReportLimit?: number;
     retentionHours: number;
   };
   usage: {
@@ -58,6 +61,9 @@ export interface QuotaStatus {
     comparisonsToday: number;
     translationsToday?: number;
     summariesToday?: number;
+    excelAnalyses?: number;
+    conversions?: number;
+    reports?: number;
     activeJobs: number;
   };
   remaining: {
@@ -69,6 +75,9 @@ export interface QuotaStatus {
     comparisons: number;
     translations?: number;
     summaries?: number;
+    excelAnalyses?: number;
+    conversions?: number;
+    reports?: number;
   };
   resetsAt: string;
 }
@@ -399,15 +408,177 @@ export interface SummaryCreateResponse {
 export interface JobStatusResponse {
   id: string;
   jobType: string;
-  status: 'queued' | 'leased' | 'running' | 'succeeded' | 'completed' | 'failed' | 'cancelled';
+  status: 'queued' | 'leased' | 'running' | 'processing' | 'succeeded' | 'completed' | 'failed' | 'cancelled';
   progressPct?: number | null;
   stage?: string;
+  progress?: { stage?: string; percent?: number };
   result?: Record<string, unknown>;
   errorMessage?: string;
   errorCode?: string;
+  durationMs?: number | null;
+  targetResource?: { type: string; id: string; url: string; title?: string } | null;
   createdAt: string;
   updatedAt?: string;
   completedAt?: string;
+}
+
+export interface ChartSpec {
+  id: string;
+  type: 'line' | 'bar' | 'donut' | 'scatter' | 'histogram' | 'heatmap';
+  title: string;
+  xAxisLabel: string;
+  yAxisLabel: string;
+  units: string;
+  legend: string[];
+  dataSource: string;
+  sheetRange: string;
+  data: any[];
+}
+
+export interface SpreadsheetAnomaly {
+  sheet: string;
+  cell: string;
+  column: string;
+  row: number;
+  value: any;
+  type: string;
+  zScore: number;
+  expectedRange: string;
+  columnAverage?: number;
+  columnStdDev?: number;
+  severity: 'high' | 'medium' | 'low';
+}
+
+export interface SpreadsheetAnalysis {
+  id: string;
+  workspace_id?: string;
+  document_id?: string;
+  version_id?: string;
+  document_title?: string;
+  analysis_type?: string;
+  status: string;
+  sheet_names?: string[];
+  row_count?: number;
+  security_checks?: {
+    macrosDisabled?: boolean;
+    vbaDetected?: boolean;
+    vbaStripped?: boolean;
+    externalLinksDisabled?: boolean;
+    formulaExecutionDisabled?: boolean;
+    csvFormulaInjectionGuard?: boolean;
+  };
+  deterministic_stats?: {
+    totalSheets: number;
+    totalRowCount: number;
+    sheets: Array<{
+      sheetName: string;
+      rowCount: number;
+      columnCount: number;
+      headers: string[];
+      duplicateRowsCount: number;
+      formulaCellsCount: number;
+      columns: Array<{
+        columnIndex: number;
+        columnLetter: string;
+        headerName: string;
+        inferredType: string;
+        totalCount: number;
+        missingCount: number;
+        missingPct: number;
+        stats?: {
+          count: number;
+          sum: number;
+          average: number;
+          median: number;
+          min: number;
+          max: number;
+          variance: number;
+          stdDev: number;
+          growthRate?: number | null;
+          percentageChange?: number | null;
+        } | null;
+      }>;
+      correlationMatrix?: Array<{
+        columnA: string;
+        columnB: string;
+        pearsonR: number;
+        strength: string;
+      }>;
+      previewRows?: any[][];
+    }>;
+    crossSheetReconciliation?: {
+      sharedHeaders: string[];
+      sheetsCompared: any[];
+      note: string;
+    } | null;
+    totalAnomaliesCount: number;
+  };
+  anomalies?: SpreadsheetAnomaly[];
+  chart_specs?: ChartSpec[];
+  ai_explanation?: {
+    summaryText: string;
+    generatedAt: string;
+    groundedInVerifiedStats: boolean;
+  } | null;
+  created_at: string;
+  completed_at?: string | null;
+}
+
+export interface ConversionJob {
+  id: string;
+  workspace_id?: string;
+  job_id?: string | null;
+  source_document_id?: string;
+  source_version_id?: string;
+  source_document_title?: string;
+  source_format: string;
+  target_format: string;
+  options?: {
+    pageRange?: string;
+    preserveTables?: boolean;
+    preserveImages?: boolean;
+  };
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled';
+  output_storage_key?: string | null;
+  output_mime_type?: string | null;
+  output_size_bytes?: number | null;
+  warnings?: string[];
+  created_at: string;
+  completed_at?: string | null;
+}
+
+export interface EvidenceReport {
+  id: string;
+  workspace_id?: string;
+  job_id?: string | null;
+  title: string;
+  report_type: string;
+  source_document_ids?: string[];
+  source_run_ids?: string[];
+  status: string;
+  report_payload?: {
+    title: string;
+    reportType: string;
+    generatedAt: string;
+    documentsAnalyzed: Array<{ id: string; title: string; fileType: string; pageCount: number }>;
+    analysisScope: { documentCount: number; runCount: number };
+    methodology: string;
+    executiveSummary: string;
+    findings: Array<{
+      id: string;
+      category: string;
+      score: number;
+      page: number;
+      section: string;
+      supportingPassages: Array<{ label: string; text: string }>;
+      confidence?: number;
+    }>;
+    tablesAndCharts: any[];
+    limitations: string[];
+    reviewNotes: string;
+  };
+  created_at: string;
+  completed_at?: string | null;
 }
 
 export interface VerifiedCitation {
@@ -527,6 +698,9 @@ export interface AiSignalsResult {
 export class ApiError extends Error {
   statusCode?: number;
   errorCode?: string;
+  get code(): string | undefined {
+    return this.errorCode;
+  }
   details?: Record<string, unknown>;
   quotaInfo?: {
     resource?: string;
@@ -828,6 +1002,21 @@ export const api = {
   },
 
   jobs: {
+    list: async (
+      status: string = 'all',
+      limit: number = 20,
+      offset: number = 0
+    ): Promise<{ jobs: JobStatusResponse[]; total: number }> => {
+      const qs = new URLSearchParams();
+      if (status) qs.set('status', status);
+      qs.set('limit', String(limit));
+      qs.set('offset', String(offset));
+      const res = await request<{ jobs: JobStatusResponse[]; count: number }>(`/api/v1/jobs?${qs.toString()}`, {
+        method: 'GET',
+      });
+      return { jobs: res.jobs || [], total: res.count ?? (res.jobs?.length || 0) };
+    },
+
     get: async (jobId: string): Promise<JobStatusResponse> => {
       const res = await request<{ job: JobStatusResponse } | JobStatusResponse>(`/api/v1/jobs/${jobId}`, {
         method: 'GET',
@@ -1238,6 +1427,180 @@ export const api = {
         throw new ApiError(`Failed to export summary (${res.status})`, res.status, 'EXPORT_FAILED');
       }
       return res.text();
+    },
+  },
+
+  spreadsheets: {
+    analyze: async (params: {
+      documentId: string;
+      versionId?: string;
+      analysisType?: string;
+    }): Promise<{ analysis: SpreadsheetAnalysis; job: JobStatusResponse }> => {
+      return request<{ analysis: SpreadsheetAnalysis; job: JobStatusResponse }>(
+        '/api/v1/spreadsheet-analyses',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        }
+      );
+    },
+
+    create: async (params: {
+      documentId: string;
+      versionId?: string;
+      analysisType?: string;
+    }): Promise<{ analysis: SpreadsheetAnalysis; job: JobStatusResponse }> => {
+      return request<{ analysis: SpreadsheetAnalysis; job: JobStatusResponse }>(
+        '/api/v1/spreadsheet-analyses',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(params),
+        }
+      );
+    },
+
+    list: async (
+      limit: number = 20,
+      offset: number = 0
+    ): Promise<{ analyses: SpreadsheetAnalysis[]; total: number }> => {
+      return request<{ analyses: SpreadsheetAnalysis[]; total: number }>(
+        `/api/v1/spreadsheet-analyses?limit=${limit}&offset=${offset}`,
+        { method: 'GET' }
+      );
+    },
+
+    get: async (id: string): Promise<{ analysis: SpreadsheetAnalysis }> => {
+      return request<{ analysis: SpreadsheetAnalysis }>(`/api/v1/spreadsheet-analyses/${id}`, {
+        method: 'GET',
+      });
+    },
+
+    exportReport: async (id: string, format: 'json' | 'csv' | 'xlsx' = 'csv'): Promise<Blob | string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/spreadsheet-analyses/${id}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export spreadsheet analysis (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      if (format === 'json' || format === 'csv') {
+        return res.text();
+      }
+      return res.blob();
+    },
+  },
+
+  conversions: {
+    create: async (params: {
+      sourceDocumentId: string;
+      sourceVersionId?: string;
+      targetFormat: string;
+      options?: { pageRange?: string; preserveTables?: boolean; preserveImages?: boolean };
+    }): Promise<{ conversion: ConversionJob; job: JobStatusResponse }> => {
+      return request<{ conversion: ConversionJob; job: JobStatusResponse }>('/api/v1/conversions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    createBatch: async (
+      conversions: Array<{
+        sourceDocumentId: string;
+        sourceVersionId?: string;
+        targetFormat: string;
+        options?: { pageRange?: string; preserveTables?: boolean; preserveImages?: boolean };
+      }>
+    ): Promise<{ conversions: ConversionJob[]; jobs: JobStatusResponse[]; count: number }> => {
+      return request<{ conversions: ConversionJob[]; jobs: JobStatusResponse[]; count: number }>(
+        '/api/v1/conversions',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ conversions }),
+        }
+      );
+    },
+
+    list: async (
+      limit: number = 20,
+      offset: number = 0
+    ): Promise<{ conversions: ConversionJob[]; total: number }> => {
+      return request<{ conversions: ConversionJob[]; total: number }>(
+        `/api/v1/conversions?limit=${limit}&offset=${offset}`,
+        { method: 'GET' }
+      );
+    },
+
+    get: async (id: string): Promise<{ conversion: ConversionJob }> => {
+      return request<{ conversion: ConversionJob }>(`/api/v1/conversions/${id}`, {
+        method: 'GET',
+      });
+    },
+
+    getDownloadUrl: (id: string): string => {
+      return `${API_BASE_URL}/api/v1/conversions/${id}/download`;
+    },
+  },
+
+  reports: {
+    create: async (params: {
+      title?: string;
+      reportType?: string;
+      sourceDocumentIds?: string[];
+      sourceRunIds?: string[];
+      reviewNotes?: string;
+    }): Promise<{ report: EvidenceReport }> => {
+      return request<{ report: EvidenceReport }>('/api/v1/reports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    list: async (
+      reportType?: string,
+      limit: number = 20,
+      offset: number = 0
+    ): Promise<{ reports: EvidenceReport[]; total: number }> => {
+      const qs = new URLSearchParams();
+      if (reportType) qs.set('reportType', reportType);
+      qs.set('limit', String(limit));
+      qs.set('offset', String(offset));
+      return request<{ reports: EvidenceReport[]; total: number }>(`/api/v1/reports?${qs.toString()}`, {
+        method: 'GET',
+      });
+    },
+
+    get: async (id: string): Promise<{ report: EvidenceReport }> => {
+      return request<{ report: EvidenceReport }>(`/api/v1/reports/${id}`, {
+        method: 'GET',
+      });
+    },
+
+    exportReport: async (
+      id: string,
+      format: 'pdf' | 'docx' | 'xlsx' | 'csv' | 'txt' | 'json' | 'html' = 'pdf'
+    ): Promise<Blob | string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/reports/${id}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export evidence report (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      if (format === 'json' || format === 'csv' || format === 'txt' || format === 'html') {
+        return res.text();
+      }
+      return res.blob();
     },
   },
 };

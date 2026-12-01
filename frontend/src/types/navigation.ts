@@ -1,9 +1,14 @@
 export type NavSection =
   | 'workspace'
   | 'library'
+  | 'activity'
   | 'compare'
   | 'translate'
   | 'summarize'
+  | 'excel'
+  | 'converter'
+  | 'reports'
+  | 'tools'
   | 'exports'
   | 'audit'
   | 'settings';
