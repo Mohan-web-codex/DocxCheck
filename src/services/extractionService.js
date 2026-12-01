@@ -23,9 +23,15 @@ class ExtractionService {
       case 'docx':
         return this.extractFromDocx(buffer);
       case 'txt':
+      case 'csv':
+      case 'md':
         return this.extractFromTxt(buffer);
+      case 'html':
+        return this.extractFromHtml(buffer);
+      case 'xlsx':
+        return this.extractFromXlsx(buffer);
       default:
-        throw new Error(`Unsupported format for text extraction: ${format}. Supported: pdf, docx, txt.`);
+        throw new Error(`Unsupported format for text extraction: ${format}. Supported: pdf, docx, txt, csv, md, html, xlsx.`);
     }
   }
 
@@ -164,6 +170,74 @@ class ExtractionService {
       pages,
       totalChars: text.length,
     };
+  }
+
+  /**
+   * Extracts text from HTML by stripping markup and structuring into paragraphs.
+   */
+  async extractFromHtml(buffer) {
+    const html = buffer.toString('utf-8');
+    const cleaned = html
+      .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+      .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<\/p>|<\/div>|<br\s*\/?>|<\/tr>|<\/h[1-6]>/gi, '\n\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .trim();
+
+    return this.extractFromTxt(Buffer.from(cleaned, 'utf-8'));
+  }
+
+  /**
+   * Extracts text and page representation from XLSX workbook sheets.
+   */
+  async extractFromXlsx(buffer) {
+    try {
+      const ExcelJS = require('exceljs');
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(buffer);
+
+      const pages = [];
+      const sheetTexts = [];
+
+      workbook.eachSheet((worksheet, sheetId) => {
+        const rows = [];
+        worksheet.eachRow((row) => {
+          const cells = [];
+          row.eachCell((cell) => {
+            const val = cell.text ?? (cell.value !== null && cell.value !== undefined ? String(cell.value) : '');
+            cells.push(val.trim());
+          });
+          if (cells.some((c) => c.length > 0)) {
+            rows.push(cells.join('\t'));
+          }
+        });
+
+        const sheetContent = `[Sheet: ${worksheet.name}]\n` + rows.join('\n');
+        sheetTexts.push(sheetContent);
+        pages.push({
+          pageNumber: pages.length + 1,
+          rawText: sheetContent,
+          charCount: sheetContent.length,
+        });
+      });
+
+      const fullText = sheetTexts.join('\n\n');
+      return {
+        format: 'xlsx',
+        pageCount: Math.max(1, pages.length),
+        fullText,
+        pages: pages.length > 0 ? pages : [{ pageNumber: 1, rawText: fullText, charCount: fullText.length }],
+        totalChars: fullText.length,
+      };
+    } catch (err) {
+      throw new Error(`XLSX extraction failed: ${err.message}`);
+    }
   }
 }
 

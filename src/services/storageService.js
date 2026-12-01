@@ -199,6 +199,7 @@ class StorageService {
       const item = await this.getObject(this.quarantineBucket, quarantinePath);
       if (item) {
         await this.putObject(this.documentsBucket, permanentPath, item.buffer, item.metadata);
+        await this.putObject(this.documentsBucket, quarantinePath, item.buffer, item.metadata);
         await this.deleteObject(this.quarantineBucket, quarantinePath);
       }
     } catch {

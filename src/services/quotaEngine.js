@@ -24,6 +24,8 @@ const DEFAULT_GUEST_POLICY = {
   dailySummaryLimit: 2,
   maxDocsPerSummary: 2,
   dailyConversionLimit: 3,
+  dailyExcelLimit: 2,
+  dailyReportLimit: 3,
   retentionHours: 24,
 };
 
@@ -43,7 +45,9 @@ const DEFAULT_REGISTERED_POLICY = {
   maxPagesPerTranslation: 50,
   dailySummaryLimit: parseInt(process.env.REGISTERED_DAILY_SUMMARY_LIMIT || '30', 10),
   maxDocsPerSummary: parseInt(process.env.REGISTERED_MAX_DOCS_PER_SUMMARY || '100', 10),
-  dailyConversionLimit: 20,
+  dailyConversionLimit: 50,
+  dailyExcelLimit: 30,
+  dailyReportLimit: 50,
   retentionHours: 0, // indefinite
 };
 
@@ -59,6 +63,16 @@ function normalizeMetric(metricName) {
     case 'ai_signals':
     case 'ai_signal_scans':
       return 'ai_signal_scans';
+    case 'conversions':
+    case 'conversion_jobs':
+      return 'conversions';
+    case 'excel':
+    case 'excel_analyses':
+    case 'spreadsheet_analyses':
+      return 'excel_analyses';
+    case 'reports':
+    case 'evidence_reports':
+      return 'evidence_reports';
     default:
       return metricName;
   }
@@ -286,6 +300,9 @@ class QuotaEngine {
       comparisons: this.memoryCounters.get(`${userId}:comparisons:${today}`) || 0,
       translations: this.memoryCounters.get(`${userId}:translations:${today}`) || 0,
       summaries: this.memoryCounters.get(`${userId}:summaries:${today}`) || 0,
+      conversions: this.memoryCounters.get(`${userId}:conversions:${today}`) || 0,
+      excel_analyses: this.memoryCounters.get(`${userId}:excel_analyses:${today}`) || 0,
+      evidence_reports: this.memoryCounters.get(`${userId}:evidence_reports:${today}`) || 0,
     };
 
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
@@ -322,6 +339,8 @@ class QuotaEngine {
       case 'translations': return policy.dailyTranslationLimit;
       case 'summaries': return policy.dailySummaryLimit;
       case 'conversions': return policy.dailyConversionLimit;
+      case 'excel_analyses': return policy.dailyExcelLimit || 2;
+      case 'evidence_reports': return policy.dailyReportLimit || 3;
       default: return 100;
     }
   }

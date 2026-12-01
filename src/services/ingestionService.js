@@ -40,13 +40,27 @@ class IngestionService {
 
     // Plain text check: Valid UTF-8 without non-printable control characters
     if (this.isPrintableUtf8Text(buffer)) {
+      const lowerMime = (declaredMimeType || '').toLowerCase();
+      if (lowerMime.includes('csv')) {
+        return { isValid: true, detectedFormat: 'csv', mimeType: 'text/csv' };
+      }
+      if (lowerMime.includes('markdown') || lowerMime.includes('md')) {
+        return { isValid: true, detectedFormat: 'md', mimeType: 'text/markdown' };
+      }
+      if (lowerMime.includes('html')) {
+        return { isValid: true, detectedFormat: 'html', mimeType: 'text/html' };
+      }
+      const sample = buffer.subarray(0, Math.min(200, buffer.length)).toString('utf8').trim();
+      if (sample.startsWith('<!DOCTYPE html') || sample.startsWith('<html') || sample.includes('<body')) {
+        return { isValid: true, detectedFormat: 'html', mimeType: 'text/html' };
+      }
       return { isValid: true, detectedFormat: 'txt', mimeType: 'text/plain' };
     }
 
     return {
       isValid: false,
       detectedFormat: 'unsupported',
-      error: 'File signature mismatch or unsupported media type. Allowed formats: PDF, DOCX, XLSX, TXT.',
+      error: 'File signature mismatch or unsupported media type. Allowed formats: PDF, DOCX, XLSX, CSV, MD, HTML, TXT.',
     };
   }
 

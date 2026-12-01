@@ -6,7 +6,7 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled } = require('../db/pool');
+const { getPool, isLiveDbEnabled, clampLimit } = require('../db/pool');
 
 class JobQueue {
   constructor(options = {}) {
@@ -321,6 +321,65 @@ class JobQueue {
       }
     }
     return this._normalizeJob(this.jobs.get(jobId));
+  }
+
+  /**
+   * Lists jobs for a workspace with status filtering and pagination.
+   */
+  async listJobs(workspaceId, { status = 'all', limit = 20, offset = 0 } = {}) {
+    const safeLimit = clampLimit(limit, 20, 100);
+    const safeOffset = Math.max(0, parseInt(offset, 10) || 0);
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspaceId);
+    if (this.pool && isUuid) {
+      try {
+        let query = `
+          SELECT id, workspace_id, job_type, status, current_stage, idempotency_key,
+                 payload, attempt_count, max_attempts, total_units, completed_units,
+                 worker_id, leased_until, last_heartbeat_at, error_code, error_message,
+                 result_metadata, created_at, updated_at
+          FROM processing_jobs
+          WHERE workspace_id = $1
+        `;
+        const params = [workspaceId];
+
+        if (status === 'running') {
+          query += ` AND status IN ('leased', 'processing')`;
+        } else if (status === 'completed') {
+          query += ` AND status IN ('succeeded', 'completed')`;
+        } else if (status === 'failed') {
+          query += ` AND status IN ('failed', 'cancelled')`;
+        } else if (status && status !== 'all') {
+          query += ` AND status = $2`;
+          params.push(status);
+        }
+
+        query += ` ORDER BY created_at DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2};`;
+        params.push(safeLimit, safeOffset);
+
+        const res = await this.pool.query(query, params);
+        return res.rows.map((row) => this._normalizeJob(row));
+      } catch (dbErr) {
+        console.error('[JobQueue] DB listJobs error:', dbErr.message);
+      }
+    }
+
+    // In-memory fallback
+    const all = Array.from(this.jobs.values())
+      .filter((j) => (j.workspaceId === workspaceId || j.workspace_id === workspaceId));
+
+    const filtered = all.filter((j) => {
+      if (!status || status === 'all') return true;
+      if (status === 'running') return j.status === 'leased' || j.status === 'processing';
+      if (status === 'completed') return j.status === 'succeeded' || j.status === 'completed';
+      if (status === 'failed') return j.status === 'failed' || j.status === 'cancelled';
+      return j.status === status;
+    });
+
+    return filtered
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .slice(safeOffset, safeOffset + safeLimit)
+      .map((j) => this._normalizeJob(j));
   }
 
   /**

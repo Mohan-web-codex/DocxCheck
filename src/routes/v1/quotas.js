@@ -23,6 +23,9 @@ function createQuotaRouter(authMiddleware) {
       const comparisonsUsed = counts.comparisons || 0;
       const translationsUsed = counts.translations || 0;
       const summariesUsed = counts.summaries || 0;
+      const conversionsUsed = counts.conversions || 0;
+      const excelUsed = counts.excel_analyses || 0;
+      const reportsUsed = counts.evidence_reports || 0;
 
       const resetAt = new Date();
       resetAt.setUTCHours(24, 0, 0, 0);
@@ -47,6 +50,12 @@ function createQuotaRouter(authMiddleware) {
             maxTranslationsPerDay: policy.dailyTranslationLimit,
             maxSummariesPerDay: policy.dailySummaryLimit,
             maxDocsPerSummary: policy.maxDocsPerSummary || (tier === 'guest' ? 2 : 100),
+            maxConversionsPerDay: policy.dailyConversionLimit,
+            dailyConversionLimit: policy.dailyConversionLimit,
+            maxExcelAnalysesPerDay: policy.dailyExcelLimit || 2,
+            dailyExcelLimit: policy.dailyExcelLimit || 2,
+            maxReportsPerDay: policy.dailyReportLimit || 3,
+            dailyReportLimit: policy.dailyReportLimit || 3,
             retentionHours: policy.retentionHours,
           },
           usage: {
@@ -59,6 +68,12 @@ function createQuotaRouter(authMiddleware) {
             comparisonsToday: comparisonsUsed,
             translationsToday: translationsUsed,
             summariesToday: summariesUsed,
+            conversionsToday: conversionsUsed,
+            conversions: conversionsUsed,
+            excelAnalysesToday: excelUsed,
+            excelAnalyses: excelUsed,
+            reportsToday: reportsUsed,
+            reports: reportsUsed,
             activeJobs: 0,
           },
           remaining: {
@@ -68,8 +83,11 @@ function createQuotaRouter(authMiddleware) {
             sourceTraces: Math.max(0, policy.dailySourceTraceLimit - sourceTracesUsed),
             aiSignals: Math.max(0, policy.dailyAiSignalsLimit - aiSignalsUsed),
             comparisons: Math.max(0, policy.dailyComparisonLimit - comparisonsUsed),
-            translations: Math.max(0, policy.dailyTranslationLimit - translationsUsed),
-            summaries: Math.max(0, policy.dailySummaryLimit - summariesUsed),
+            translations: Math.max(0, (policy.dailyTranslationLimit || 0) - translationsUsed),
+            summaries: Math.max(0, (policy.dailySummaryLimit || 0) - summariesUsed),
+            conversions: Math.max(0, (policy.dailyConversionLimit || 0) - conversionsUsed),
+            excelAnalyses: Math.max(0, (policy.dailyExcelLimit || 2) - excelUsed),
+            reports: Math.max(0, (policy.dailyReportLimit || 3) - reportsUsed),
           },
           resetsAt: resetAt.toISOString(),
         },
