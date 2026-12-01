@@ -33,14 +33,9 @@ function validateEnv(env = process.env) {
     errors.push('JWT_SECRET must be at least 32 characters long and cannot use well-known fallback strings.');
   }
 
-  // MongoDB URI validation
-  if (!config.mongodbUri) {
-    if (isProduction) {
-      errors.push('MONGODB_URI is required in production.');
-    } else if (!isTest) {
-      // In dev, default to local if not provided
-      config.mongodbUri = 'mongodb://localhost:27017/docxcheck';
-    }
+  // Database URL check in production (PostgreSQL / Supabase is system of record)
+  if (isProduction && !env.DATABASE_URL) {
+    console.warn('[CONFIG WARNING] DATABASE_URL is not set in production; using in-memory fallback.');
   }
 
   if (errors.length > 0 && !isTest) {

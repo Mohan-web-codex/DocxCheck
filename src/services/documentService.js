@@ -232,7 +232,8 @@ class DocumentService {
       if (currentVersion && pool && currentVersion.extractedPages.length === 0) {
         try {
           const pagesRes = await pool.query(
-            `SELECT id, document_version_id, page_number, raw_text, has_handwriting, created_at
+            `SELECT id, document_version_id, page_number, raw_text, has_handwriting,
+                    ocr_applied, ocr_confidence, ocr_low_confidence_spans, created_at
              FROM document_pages
              WHERE document_version_id = $1
              ORDER BY page_number ASC
@@ -247,6 +248,9 @@ class DocumentService {
               rawText: p.raw_text,
               charCount: (p.raw_text || '').length,
               hasHandwriting: p.has_handwriting,
+              ocrApplied: Boolean(p.ocr_applied),
+              ocrConfidence: p.ocr_confidence !== null && p.ocr_confidence !== undefined ? Number(p.ocr_confidence) : null,
+              ocrLowConfidenceSpans: Array.isArray(p.ocr_low_confidence_spans) ? p.ocr_low_confidence_spans : [],
               createdAt: p.created_at,
             }));
             currentVersion.fullText = currentVersion.extractedPages.map((p) => p.rawText).join('\n');
@@ -266,14 +270,20 @@ class DocumentService {
   /**
    * Stores extracted pages and assembled full text for a document version.
    */
-  async saveExtractedPages(versionId, pages = [], fullText = '') {
+  async saveExtractedPages(versionId, pages = [], fullText = '', ocrMeta = {}) {
     const version = this.versions.get(versionId);
 
     const savedPages = [];
     const pool = isLiveDbEnabled() ? getPool() : null;
+    const anyPageOcr = Boolean(ocrMeta.ocrApplied) || pages.some((p) => Boolean(p.ocrApplied));
 
     for (const p of pages) {
       const pageId = crypto.randomUUID();
+      const pageOcrApplied = Boolean(p.ocrApplied);
+      const pageOcrConfidence =
+        p.ocrConfidence !== undefined && p.ocrConfidence !== null ? Number(p.ocrConfidence) : null;
+      const pageLowConfSpans = Array.isArray(p.ocrLowConfidenceSpans) ? p.ocrLowConfidenceSpans : [];
+
       const pageRecord = {
         id: pageId,
         documentVersionId: versionId,
@@ -281,6 +291,9 @@ class DocumentService {
         rawText: p.rawText || '',
         charCount: p.charCount || (p.rawText ? p.rawText.length : 0),
         hasHandwriting: Boolean(p.hasHandwriting),
+        ocrApplied: pageOcrApplied,
+        ocrConfidence: pageOcrConfidence,
+        ocrLowConfidenceSpans: pageLowConfSpans,
         createdAt: new Date().toISOString(),
       };
       this.pages.set(pageId, pageRecord);
@@ -289,11 +302,30 @@ class DocumentService {
       if (pool) {
         try {
           await pool.query(
-            `INSERT INTO document_pages (id, document_version_id, page_number, raw_text, normalized_text, has_handwriting)
-             VALUES ($1, $2, $3, $4, $5, $6)
+            `INSERT INTO document_pages (
+               id, document_version_id, page_number, raw_text, normalized_text,
+               has_handwriting, ocr_applied, ocr_confidence, ocr_low_confidence_spans
+             )
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
              ON CONFLICT (document_version_id, page_number)
-             DO UPDATE SET raw_text = $4, normalized_text = $5, has_handwriting = $6;`,
-            [pageId, versionId, pageRecord.pageNumber, pageRecord.rawText, pageRecord.rawText, pageRecord.hasHandwriting]
+             DO UPDATE SET
+               raw_text = $4,
+               normalized_text = $5,
+               has_handwriting = $6,
+               ocr_applied = $7,
+               ocr_confidence = $8,
+               ocr_low_confidence_spans = $9::jsonb;`,
+            [
+              pageId,
+              versionId,
+              pageRecord.pageNumber,
+              pageRecord.rawText,
+              pageRecord.rawText,
+              pageRecord.hasHandwriting,
+              pageRecord.ocrApplied,
+              pageRecord.ocrConfidence,
+              JSON.stringify(pageRecord.ocrLowConfidenceSpans),
+            ]
           );
         } catch (dbErr) {
           console.error('[DocumentService] DB insert page error:', dbErr.message);
@@ -301,10 +333,17 @@ class DocumentService {
       }
     }
 
+    const versionOcrConf =
+      ocrMeta.ocrConfidence !== undefined && ocrMeta.ocrConfidence !== null
+        ? Number(ocrMeta.ocrConfidence)
+        : null;
+
     if (version) {
       version.extractedPages = savedPages;
       version.fullText = fullText;
       version.pageCount = pages.length > 0 ? pages.length : 1;
+      version.ocrApplied = anyPageOcr;
+      version.ocrConfidence = versionOcrConf;
       version.status = 'extracted';
     }
 
@@ -312,16 +351,25 @@ class DocumentService {
       try {
         await pool.query(
           `UPDATE document_versions
-           SET page_count = $1
-           WHERE id = $2;`,
-          [pages.length > 0 ? pages.length : 1, versionId]
+           SET page_count = $1,
+               ocr_applied = $2,
+               ocr_confidence = COALESCE($3, ocr_confidence)
+           WHERE id = $4;`,
+          [pages.length > 0 ? pages.length : 1, anyPageOcr, versionOcrConf, versionId]
         );
       } catch (dbErr) {
         console.error('[DocumentService] DB update version pageCount error:', dbErr.message);
       }
     }
 
-    return version || { id: versionId, extractedPages: savedPages, fullText, status: 'extracted' };
+    return version || {
+      id: versionId,
+      extractedPages: savedPages,
+      fullText,
+      ocrApplied: anyPageOcr,
+      ocrConfidence: versionOcrConf,
+      status: 'extracted',
+    };
   }
 
   /**

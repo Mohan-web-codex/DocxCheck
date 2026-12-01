@@ -5,7 +5,7 @@
  */
 
 const express = require('express');
-const mongoose = require('mongoose');
+const { isLiveDbEnabled } = require('../../db/pool');
 const { jobQueue } = require('../../services/jobQueue');
 const { storageService } = require('../../services/storageService');
 
@@ -31,8 +31,7 @@ function createDevRouter() {
    * Deep diagnostics for Backend Lab Panel A
    */
   router.get('/system-health', async (req, res) => {
-    const isMongoConnected = mongoose.connection.readyState === 1;
-    const isPgConnected = Boolean(jobQueue.pool);
+    const isPgConnected = isLiveDbEnabled();
 
     const queuedJobs = Array.from(jobQueue.jobs.values()).filter((j) => j.status === 'queued').length;
     const leasedJobs = Array.from(jobQueue.jobs.values()).filter((j) => j.status === 'leased').length;
@@ -48,7 +47,6 @@ function createDevRouter() {
           nodeVersion: process.version,
         },
         database: {
-          mongodb: isMongoConnected ? 'connected' : 'disconnected',
           postgresql: isPgConnected ? 'connected' : 'in-memory-fallback',
         },
         storage: {

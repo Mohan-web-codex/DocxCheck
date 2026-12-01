@@ -18,6 +18,8 @@ const { summarizationService } = require('../src/services/summarizationService')
 const { excelService } = require('../src/services/excelService');
 const { converterService } = require('../src/services/converterService');
 const { reportService } = require('../src/services/reportService');
+const { ocrService } = require('../src/services/ocrService');
+const { settingsService } = require('../src/services/settingsService');
 const aiAdapter = require('../src/services/aiAdapter');
 
 class BackgroundWorker {
@@ -169,13 +171,28 @@ class BackgroundWorker {
     );
 
     // Perform real text extraction
-    const extracted = await extractionService.extractText(buffer, magic.detectedFormat);
+    let extracted = await extractionService.extractText(buffer, magic.detectedFormat);
+
+    // Default Backend Auto-OCR for images or scanned/low-text PDF pages
+    const wsSettings = workspaceId
+      ? await settingsService.getSettings(workspaceId).catch(() => ({ auto_ocr_enabled: true }))
+      : { auto_ocr_enabled: true };
+    extracted = await ocrService.processExtractedPages(
+      buffer,
+      magic.detectedFormat,
+      extracted,
+      wsSettings
+    );
+
     // Release raw uploaded binary buffer promptly for free-tier RAM hygiene
     buffer = null;
 
     // Persist extracted pages in document version record if versionId exists
     if (versionId) {
-      await documentService.saveExtractedPages(versionId, extracted.pages, extracted.fullText);
+      await documentService.saveExtractedPages(versionId, extracted.pages, extracted.fullText, {
+        ocrApplied: extracted.ocrApplied,
+        ocrConfidence: extracted.ocrConfidence,
+      });
     }
 
     // Generate structure-aware chunks & 384-dim embeddings automatically
@@ -197,6 +214,8 @@ class BackgroundWorker {
       pageCount: extracted.pageCount,
       totalChars: extracted.totalChars,
       extractedPagesCount: extracted.pages.length,
+      ocrApplied: Boolean(extracted.ocrApplied),
+      ocrConfidence: extracted.ocrConfidence ?? null,
       chunksCount: chunks.length,
       snippet: extracted.fullText.slice(0, 300),
       promotedStoragePath: promoted.permanentPath,

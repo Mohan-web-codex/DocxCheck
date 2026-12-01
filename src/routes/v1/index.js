@@ -17,6 +17,8 @@ const { createSummariesRouter } = require('./summaries');
 const { createSpreadsheetsRouter } = require('./spreadsheets');
 const { createConversionsRouter } = require('./conversions');
 const { createReportsRouter } = require('./reports');
+const { createEditorRouter } = require('./editor');
+const { createSettingsRouter } = require('./settings');
 
 function createV1Router(authMiddleware, jwtSecret) {
   const router = express.Router();
@@ -34,6 +36,8 @@ function createV1Router(authMiddleware, jwtSecret) {
   router.use('/conversions', createConversionsRouter(authMiddleware));
   router.use('/reports', createReportsRouter(authMiddleware));
   router.use('/exports', createReportsRouter(authMiddleware));
+  router.use('/editor', createEditorRouter(authMiddleware));
+  router.use('/settings', createSettingsRouter(authMiddleware));
   router.use('/dev', createDevRouter());
 
   // V1 Fallback 404 handler

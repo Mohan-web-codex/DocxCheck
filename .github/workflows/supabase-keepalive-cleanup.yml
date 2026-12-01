@@ -1,0 +1,53 @@
+name: Supabase Keepalive & Guest Retention Cleanup
+
+on:
+  schedule:
+    # Run every 3 days at 04:00 UTC to keep Supabase free tier active and purge 24h expired guest data
+    - cron: '0 4 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive-and-cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install minimal PostgreSQL client
+        run: npm install --no-save pg dotenv
+
+      - name: Execute keepalive query & purge expired 24h guest workspaces
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          node -e "
+            const { Pool } = require('pg');
+            (async () => {
+              if (!process.env.DATABASE_URL) {
+                console.error('DATABASE_URL secret is not configured.');
+                process.exit(1);
+              }
+              const connUrl = process.env.DATABASE_URL.replace(/sslmode=require/i, 'sslmode=require&uselibpqcompat=true');
+              const pool = new Pool({
+                connectionString: connUrl,
+                ssl: { rejectUnauthorized: false },
+                connectionTimeoutMillis: 15000,
+              });
+              try {
+                await pool.query('SELECT NOW() AS keepalive_time;');
+                console.log('✓ Supabase keepalive heartbeat succeeded.');
+                const res = await pool.query('SELECT * FROM purge_expired_guest_workspaces();');
+                console.log('✓ Guest retention cleanup completed:', JSON.stringify(res.rows));
+              } finally {
+                await pool.end();
+              }
+            })().catch((err) => {
+              console.error('Keepalive/cleanup failed:', err);
+              process.exit(1);
+            });
+          "

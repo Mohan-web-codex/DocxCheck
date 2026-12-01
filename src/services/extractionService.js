@@ -30,8 +30,20 @@ class ExtractionService {
         return this.extractFromHtml(buffer);
       case 'xlsx':
         return this.extractFromXlsx(buffer);
+      case 'png':
+      case 'jpg':
+      case 'jpeg':
+      case 'webp':
+        return {
+          format: normalizedFormat,
+          pageCount: 1,
+          fullText: '',
+          pages: [{ pageNumber: 1, rawText: '', charCount: 0, needsOcr: true }],
+          totalChars: 0,
+          needsOcr: true,
+        };
       default:
-        throw new Error(`Unsupported format for text extraction: ${format}. Supported: pdf, docx, txt, csv, md, html, xlsx.`);
+        throw new Error(`Unsupported format for text extraction: ${format}. Supported: pdf, docx, txt, csv, md, html, xlsx, png, jpg, webp.`);
     }
   }
 

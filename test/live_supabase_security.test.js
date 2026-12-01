@@ -115,10 +115,6 @@ if (!isLiveTest) {
         await new Promise((resolve) => server.close(resolve));
       }
       try {
-        const mongoose = require('mongoose');
-        await mongoose.disconnect();
-      } catch {}
-      try {
         const { closePool } = require('../src/db/pool');
         await closePool();
       } catch {}

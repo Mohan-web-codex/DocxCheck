@@ -10,6 +10,8 @@ const crypto = require('crypto');
 const MAGIC_SIGNATURES = {
   PDF: Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2D]), // %PDF-
   ZIP_DOCX_XLSX: Buffer.from([0x50, 0x4B, 0x03, 0x04]), // PK\x03\x04
+  PNG: Buffer.from([0x89, 0x50, 0x4E, 0x47]), // \x89PNG
+  JPEG: Buffer.from([0xFF, 0xD8, 0xFF]), // JPEG SOI
 };
 
 class IngestionService {
@@ -19,6 +21,25 @@ class IngestionService {
   verifyMagicBytes(buffer, declaredMimeType = '') {
     if (!buffer || buffer.length < 5) {
       return { isValid: false, detectedFormat: 'unknown', error: 'File is zero-byte or corrupted.' };
+    }
+
+    // PNG Check: \x89PNG
+    if (buffer.subarray(0, 4).equals(MAGIC_SIGNATURES.PNG)) {
+      return { isValid: true, detectedFormat: 'png', mimeType: 'image/png' };
+    }
+
+    // JPEG Check: FF D8 FF
+    if (buffer.subarray(0, 3).equals(MAGIC_SIGNATURES.JPEG)) {
+      return { isValid: true, detectedFormat: 'jpg', mimeType: 'image/jpeg' };
+    }
+
+    // WEBP Check: RIFF....WEBP
+    if (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+    ) {
+      return { isValid: true, detectedFormat: 'webp', mimeType: 'image/webp' };
     }
 
     // PDF Check: Starts with %PDF-
@@ -60,7 +81,7 @@ class IngestionService {
     return {
       isValid: false,
       detectedFormat: 'unsupported',
-      error: 'File signature mismatch or unsupported media type. Allowed formats: PDF, DOCX, XLSX, CSV, MD, HTML, TXT.',
+      error: 'File signature mismatch or unsupported media type. Allowed formats: PDF, DOCX, XLSX, CSV, MD, HTML, TXT, PNG, JPG, WEBP.',
     };
   }
 
