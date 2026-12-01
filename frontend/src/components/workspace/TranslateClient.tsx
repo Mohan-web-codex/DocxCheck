@@ -49,7 +49,15 @@ const DEFAULT_LANGUAGES: LanguageOption[] = [
 
 type ViewMode = 'side_by_side' | 'translated_only' | 'bilingual_preview';
 
-export const TranslateClient: React.FC = () => {
+export interface TranslateClientProps {
+  initialDocId?: string;
+  initialTargetLang?: string;
+}
+
+export const TranslateClient: React.FC<TranslateClientProps> = ({
+  initialDocId,
+  initialTargetLang,
+}) => {
   const {
     authStatus,
     user,
@@ -62,9 +70,9 @@ export const TranslateClient: React.FC = () => {
   } = useWorkspace();
 
   const [languages, setLanguages] = useState<LanguageOption[]>(DEFAULT_LANGUAGES);
-  const [selectedDocId, setSelectedDocId] = useState<string>('');
+  const [selectedDocId, setSelectedDocId] = useState<string>(initialDocId || '');
   const [sourceLang, setSourceLang] = useState<string>('auto');
-  const [targetLang, setTargetLang] = useState<string>('ta');
+  const [targetLang, setTargetLang] = useState<string>(initialTargetLang || 'ta');
   const [scope, setScope] = useState<'full' | 'pages' | 'section'>('full');
   const [pagesInput, setPagesInput] = useState<string>('1');
   const [sectionInput, setSectionInput] = useState<string>('');

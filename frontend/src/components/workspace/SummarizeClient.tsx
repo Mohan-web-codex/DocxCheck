@@ -55,7 +55,11 @@ const DEFAULT_OUTPUT_LANGUAGES: LanguageOption[] = [
   { code: 'zh', name: 'Chinese', nativeName: '中文', group: 'global' },
 ];
 
-export const SummarizeClient: React.FC = () => {
+export interface SummarizeClientProps {
+  onTranslateHandoff?: (summary: SummaryRun, sourceDocIds: string[]) => void;
+}
+
+export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHandoff }) => {
   const {
     authStatus,
     user,
@@ -560,6 +564,15 @@ export const SummarizeClient: React.FC = () => {
                           <span>{fmt.toUpperCase()}</span>
                         </button>
                       ))}
+                      {onTranslateHandoff && activeSummary && (
+                        <button
+                          type="button"
+                          onClick={() => onTranslateHandoff(activeSummary, selectedDocIds)}
+                          className="px-3 py-1.5 rounded-xl bg-[#1B1B1B] text-white font-semibold hover:bg-black flex items-center gap-1.5 shadow-2xs"
+                        >
+                          <span>Translate This Summary →</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 

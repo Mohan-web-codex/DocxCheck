@@ -8,18 +8,13 @@ import {
   Files,
   GitCompareArrows,
   Languages,
-  FileDown,
-  ShieldAlert,
   ChevronLeft,
   ChevronRight,
   ShieldCheck,
   Settings,
-  Sparkles,
   Activity,
-  FileSpreadsheet,
-  RefreshCw,
   FileBarChart,
-  Wrench,
+  PenTool,
 } from 'lucide-react';
 import { NavSection, ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -37,87 +32,89 @@ interface NavItemConfig {
   icon: React.ComponentType<{ className?: string }>;
   badge?: string;
   description: string;
+  matchPrefixes?: string[];
 }
 
-const NAV_ITEMS: NavItemConfig[] = [
+interface NavGroupConfig {
+  title: string;
+  items: NavItemConfig[];
+}
+
+const NAV_GROUPS: NavGroupConfig[] = [
   {
-    id: 'workspace',
-    href: '/workspace',
-    label: 'Ask Doc',
-    icon: LayoutGrid,
-    description: 'Grounded Q&A, AI signals, and source trace',
+    title: 'Workspace',
+    items: [
+      {
+        id: 'workspace',
+        href: '/workspace',
+        label: 'Ask Doc',
+        icon: LayoutGrid,
+        description: 'Grounded Q&A, AI signals, and source trace',
+      },
+      {
+        id: 'library',
+        href: '/workspace/library',
+        label: 'My Documents',
+        icon: Files,
+        description: 'Workspace document library & quarantine',
+      },
+      {
+        id: 'activity',
+        href: '/workspace/activity',
+        label: 'Recent Activity',
+        icon: Activity,
+        description: 'Live job execution & history',
+      },
+    ],
   },
   {
-    id: 'library',
-    href: '/workspace/library',
-    label: 'My Documents',
-    icon: Files,
-    description: 'Workspace document library & quarantine',
+    title: 'Document Tools',
+    items: [
+      {
+        id: 'compare',
+        href: '/workspace/compare',
+        label: 'Compare',
+        icon: GitCompareArrows,
+        badge: 'M:N',
+        description: 'Multi-document forensic alignment & web origin search',
+      },
+      {
+        id: 'summarize-translate',
+        href: '/workspace/summarize-translate',
+        label: 'Summarize & Translate',
+        icon: Languages,
+        description: 'Cited synthesis, translation & one-click handoff',
+        matchPrefixes: ['/workspace/summarize-translate', '/workspace/summarize', '/workspace/translate'],
+      },
+      {
+        id: 'studio',
+        href: '/workspace/studio',
+        label: 'Document Studio',
+        icon: PenTool,
+        badge: '3-in-1',
+        description: 'Online Editor, File Converter & Excel Intelligence',
+        matchPrefixes: ['/workspace/studio', '/workspace/converter', '/workspace/excel', '/workspace/tools'],
+      },
+      {
+        id: 'reports',
+        href: '/workspace/reports',
+        label: 'Reports',
+        icon: FileBarChart,
+        description: 'Forensic evidence dossiers & 7-format exports',
+      },
+    ],
   },
   {
-    id: 'activity',
-    href: '/workspace/activity',
-    label: 'Recent Activity',
-    icon: Activity,
-    description: 'Live job execution & history',
-  },
-  {
-    id: 'compare',
-    href: '/workspace/compare',
-    label: 'Compare',
-    icon: GitCompareArrows,
-    badge: 'M:N',
-    description: 'Multi-document forensic alignment',
-  },
-  {
-    id: 'translate',
-    href: '/workspace/translate',
-    label: 'Translate',
-    icon: Languages,
-    description: 'Structure-preserving localized review',
-  },
-  {
-    id: 'summarize',
-    href: '/workspace/summarize',
-    label: 'Summarize',
-    icon: Sparkles,
-    description: 'Executive & multi-doc cited synthesis',
-  },
-  {
-    id: 'excel',
-    href: '/workspace/excel',
-    label: 'Excel Intelligence',
-    icon: FileSpreadsheet,
-    badge: 'Stats',
-    description: 'Deterministic statistics & anomaly detection',
-  },
-  {
-    id: 'converter',
-    href: '/workspace/converter',
-    label: 'File Converter',
-    icon: RefreshCw,
-    description: 'Deterministic multi-format converter',
-  },
-  {
-    id: 'reports',
-    href: '/workspace/reports',
-    label: 'Reports & Insights',
-    icon: FileBarChart,
-    description: 'Forensic evidence dossiers and exports',
-  },
-  {
-    id: 'tools',
-    href: '/workspace/tools',
-    label: 'All Tools',
-    icon: Wrench,
-    description: 'All document workspace utilities',
-  },
-  {
-    id: 'settings',
-    href: '/workspace/settings',
-    label: 'Settings',
-    icon: Settings,
-    description: 'Tenancy policies and account upgrade',
+    title: 'More',
+    items: [
+      {
+        id: 'settings',
+        href: '/workspace/settings',
+        label: 'Settings',
+        icon: Settings,
+        description: 'Language, Auto-OCR, privacy & account upgrade',
+      },
+    ],
   },
 ];
 
@@ -174,62 +171,68 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       </div>
 
       {/* Navigation Links */}
-      <nav className="flex-1 p-2 space-y-1 overflow-y-auto" aria-label="Main Navigation">
-        {!isCollapsed && (
-          <div className="px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-            Workspace Modules
-          </div>
-        )}
+      <nav className="flex-1 p-2 space-y-3 overflow-y-auto" aria-label="Main Navigation">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="space-y-1">
+            {!isCollapsed && (
+              <div className="px-2 pt-1.5 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-text-muted/80">
+                {group.title}
+              </div>
+            )}
 
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive =
-            item.href === '/workspace'
-              ? pathname === '/workspace'
-              : pathname.startsWith(item.href);
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              const isActive =
+                item.href === '/workspace'
+                  ? pathname === '/workspace'
+                  : item.matchPrefixes
+                  ? item.matchPrefixes.some((p) => pathname.startsWith(p))
+                  : pathname.startsWith(item.href);
 
-          const liveBadge = item.id === 'library' ? String(documents.length) : item.badge;
+              const liveBadge = item.id === 'library' ? String(documents.length) : item.badge;
 
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors text-left relative group ${
-                isActive
-                  ? 'bg-[#1B1B1B] text-white font-semibold shadow-xs'
-                  : 'text-text-muted hover:text-text-main hover:bg-surface-subtle'
-              }`}
-              aria-current={isActive ? 'page' : undefined}
-              title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
-            >
-              {isActive && (
-                <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-coral rounded-r" />
-              )}
-              <Icon
-                className={`w-4 h-4 shrink-0 transition-colors ${
-                  isActive ? 'text-white' : 'text-text-muted group-hover:text-text-main'
-                }`}
-              />
-
-              {!isCollapsed && (
-                <div className="flex items-center justify-between flex-1 min-w-0">
-                  <span className="truncate">{item.label}</span>
-                  {liveBadge && (
-                    <span
-                      className={`text-[11px] px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums ${
-                        isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-surface-subtle text-text-muted border border-border-subtle'
-                      }`}
-                    >
-                      {liveBadge}
-                    </span>
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors text-left relative group ${
+                    isActive
+                      ? 'bg-[#1B1B1B] text-white font-semibold shadow-xs'
+                      : 'text-text-muted hover:text-text-main hover:bg-surface-subtle'
+                  }`}
+                  aria-current={isActive ? 'page' : undefined}
+                  title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
+                >
+                  {isActive && (
+                    <div className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-coral rounded-r" />
                   )}
-                </div>
-              )}
-            </Link>
-          );
-        })}
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? 'text-white' : 'text-text-muted group-hover:text-text-main'
+                    }`}
+                  />
+
+                  {!isCollapsed && (
+                    <div className="flex items-center justify-between flex-1 min-w-0">
+                      <span className="truncate">{item.label}</span>
+                      {liveBadge && (
+                        <span
+                          className={`text-[11px] px-1.5 py-0.5 rounded font-mono font-semibold tabular-nums ${
+                            isActive
+                              ? 'bg-white/20 text-white'
+                              : 'bg-surface-subtle text-text-muted border border-border-subtle'
+                          }`}
+                        >
+                          {liveBadge}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Isolated Tenancy Notice */}

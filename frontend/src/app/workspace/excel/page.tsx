@@ -1,8 +1,7 @@
-import React from 'react';
-import { ExcelClient } from '@/components/workspace/ExcelClient';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default function ExcelPage() {
-  return <ExcelClient />;
+export default function ExcelRedirectPage() {
+  redirect('/workspace/studio?tab=excel');
 }

@@ -7,8 +7,10 @@ import {
   ArrowLeftRight,
   CheckCircle2,
   Download,
+  ExternalLink,
   FileText,
   GitCompareArrows,
+  Globe,
   Loader2,
   Play,
   RefreshCw,
@@ -19,6 +21,19 @@ import {
   XCircle,
 } from 'lucide-react';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   api,
   ApiError,
   ComparisonMatch,
@@ -26,6 +41,7 @@ import {
   ComparisonMode,
   ComparisonRun,
   DocumentRecord,
+  SourceTraceResult,
 } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -103,6 +119,15 @@ export const CompareClient: React.FC = () => {
   const [upgradeEmail, setUpgradeEmail] = useState<string>('');
   const [upgradeLoading, setUpgradeLoading] = useState<boolean>(false);
   const [exportingFormat, setExportingFormat] = useState<'md' | 'json' | null>(null);
+  const [includeWebOriginSearch, setIncludeWebOriginSearch] = useState<boolean>(false);
+  const [webOriginTrace, setWebOriginTrace] = useState<SourceTraceResult | null>(null);
+  const [uploadingSide, setUploadingSide] = useState<'source' | 'target' | null>(null);
+  const [dragOverSide, setDragOverSide] = useState<'source' | 'target' | null>(null);
+  const [isMounted, setIsMounted] = useState<boolean>(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const pollAbortRef = useRef<boolean>(false);
   const sourceHighlightRef = useRef<HTMLDivElement | null>(null);
@@ -244,6 +269,47 @@ export const CompareClient: React.FC = () => {
     setTargetDocIds(sourceDocIds);
   };
 
+  const handleSideDropUpload = async (side: 'source' | 'target', fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setErrorBanner(null);
+    setUploadingSide(side);
+    try {
+      const files = Array.from(fileList);
+      const addedDocIds: string[] = [];
+      for (const file of files) {
+        const res = await api.documents.uploadFile(file);
+        if (res.job?.id) {
+          await api.jobs.pollUntilComplete(res.job.id, 700, 40).catch(() => {});
+        }
+        if (res.document?.id) {
+          addedDocIds.push(res.document.id);
+        }
+      }
+      await Promise.all([refreshDocuments(), refreshQuotas()]);
+      if (addedDocIds.length > 0) {
+        if (side === 'source') {
+          setSourceDocIds((prev) =>
+            mode === 'many_to_many' ? Array.from(new Set([...prev, ...addedDocIds])) : [addedDocIds[0]]
+          );
+        } else {
+          setTargetDocIds((prev) =>
+            mode === 'one_to_many' || mode === 'many_to_many'
+              ? Array.from(new Set([...prev, ...addedDocIds]))
+              : [addedDocIds[0]]
+          );
+        }
+      }
+    } catch (err: any) {
+      setErrorBanner({
+        message: err instanceof Error ? err.message : 'Upload failed during drag-and-drop.',
+        upgradePrompt: err instanceof ApiError && Boolean(err.quotaInfo?.upgradePrompt),
+      });
+    } finally {
+      setUploadingSide(null);
+      setDragOverSide(null);
+    }
+  };
+
   const pollComparisonJob = async (runId: string, jobId: string) => {
     pollAbortRef.current = false;
     setIsPolling(true);
@@ -258,6 +324,16 @@ export const CompareClient: React.FC = () => {
 
         if (job.status === 'succeeded' || job.status === 'completed') {
           await loadCompletedRunDetails(runId);
+          if (includeWebOriginSearch && sourceDocIds[0]) {
+            try {
+              const trace = await api.askDoc.runSourceTrace(sourceDocIds[0], true);
+              setWebOriginTrace(trace);
+            } catch {
+              // Non-fatal if source trace limit reached or offline
+            }
+          } else {
+            setWebOriginTrace(null);
+          }
           await Promise.all([loadRecentRuns(), refreshQuotas()]);
           return;
         }
@@ -621,88 +697,182 @@ export const CompareClient: React.FC = () => {
               </div>
             )}
 
-            {/* Document Picker & Run Controls */}
+            {/* Equal Source & Destination Document Cards with Drag-and-Drop + Swap + Web Origin Search */}
             <div className="bg-surface border border-border-default rounded-[22px] p-5 space-y-4">
-              <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-start">
-                {/* Source Picker */}
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-text-main">
-                    <span>Source Document{mode === 'many_to_many' ? '(s)' : ''}</span>
-                    <span className="text-[11px] font-normal text-text-muted tabular-nums">
-                      {sourceDocIds.length} selected
-                    </span>
-                  </div>
-                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                    {documents.map((doc) => {
-                      const active = sourceDocIds.includes(doc.id);
-                      return (
-                        <button
-                          key={`src_${doc.id}`}
-                          type="button"
-                          onClick={() => toggleSourceDoc(doc.id)}
-                          className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
-                            active
-                              ? 'bg-primary-soft border-primary text-text-main font-semibold'
-                              : 'bg-canvas border-border-subtle text-text-muted hover:text-text-main'
-                          }`}
-                        >
-                          <span className="truncate flex items-center gap-2">
-                            <FileText className="w-3.5 h-3.5 shrink-0 text-primary" />
-                            <span className="truncate">{doc.title}</span>
-                          </span>
-                          <span className="text-[10px] font-mono shrink-0">
-                            v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
-                          </span>
-                        </button>
-                      );
-                    })}
+              <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+                {/* Source Documents Card */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverSide('source');
+                  }}
+                  onDragLeave={() => setDragOverSide(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleSideDropUpload('source', e.dataTransfer.files);
+                  }}
+                  className={`lg:col-span-5 p-4 rounded-2xl border transition-colors flex flex-col justify-between space-y-3 ${
+                    dragOverSide === 'source'
+                      ? 'bg-[#FF5A45]/10 border-[#FF5A45]'
+                      : 'bg-[#FAF9F5] border-border-subtle'
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-text-main">
+                      <span>Source Documents</span>
+                      <span className="text-[11px] font-mono text-text-muted tabular-nums">
+                        {sourceDocIds.length} selected
+                      </span>
+                    </div>
+
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-black/15 bg-white hover:border-[#FF5A45] cursor-pointer text-[11px] text-text-muted transition-colors">
+                      {uploadingSide === 'source' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5A45]" />
+                      ) : (
+                        <UploadCloud className="w-3.5 h-3.5 text-[#FF5A45]" />
+                      )}
+                      <span>
+                        {uploadingSide === 'source' ? 'Uploading & Indexing...' : 'Drop source files here or click to upload'}
+                      </span>
+                      <input
+                        type="file"
+                        multiple={mode === 'many_to_many'}
+                        className="hidden"
+                        onChange={(e) => handleSideDropUpload('source', e.target.files)}
+                      />
+                    </label>
+
+                    <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                      {documents.map((doc) => {
+                        const active = sourceDocIds.includes(doc.id);
+                        return (
+                          <button
+                            key={`src_${doc.id}`}
+                            type="button"
+                            onClick={() => toggleSourceDoc(doc.id)}
+                            className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
+                              active
+                                ? 'bg-primary-soft border-primary text-text-main font-semibold'
+                                : 'bg-white border-border-subtle text-text-muted hover:text-text-main'
+                            }`}
+                          >
+                            <span className="truncate flex items-center gap-2">
+                              <FileText className="w-3.5 h-3.5 shrink-0 text-primary" />
+                              <span className="truncate">{doc.title}</span>
+                            </span>
+                            <span className="text-[10px] font-mono shrink-0">
+                              v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
 
-                {/* Swap Action */}
-                <div className="lg:col-span-1 flex lg:flex-col items-center justify-center pt-5">
+                {/* Centered Swap Button */}
+                <div className="lg:col-span-1 flex lg:flex-col items-center justify-center">
                   <button
                     type="button"
                     onClick={handleSwapSides}
-                    title="Swap source and target"
-                    className="p-2 rounded-xl bg-surface-subtle border border-border-default text-text-main hover:border-primary transition-colors"
+                    title="Swap Source and Destination documents"
+                    aria-label="Swap Source and Destination documents"
+                    className="w-10 h-10 rounded-full bg-[#1B1B1B] hover:bg-black text-white flex items-center justify-center shadow-sm transition-transform active:scale-95"
                   >
                     <ArrowLeftRight className="w-4 h-4" />
                   </button>
                 </div>
 
-                {/* Target Picker */}
-                <div className="lg:col-span-5 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-semibold text-text-main">
-                    <span>Target Document{mode === 'one_to_many' || mode === 'many_to_many' ? '(s)' : ''}</span>
-                    <span className="text-[11px] font-normal text-text-muted tabular-nums">
-                      {targetDocIds.length} selected
-                    </span>
+                {/* Destination Documents Card */}
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragOverSide('target');
+                  }}
+                  onDragLeave={() => setDragOverSide(null)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleSideDropUpload('target', e.dataTransfer.files);
+                  }}
+                  className={`lg:col-span-5 p-4 rounded-2xl border transition-colors flex flex-col justify-between space-y-3 ${
+                    dragOverSide === 'target'
+                      ? 'bg-[#9D92F4]/15 border-[#9D92F4]'
+                      : 'bg-[#FAF9F5] border-border-subtle'
+                  }`}
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between text-xs font-semibold text-text-main">
+                      <span>Destination Documents</span>
+                      <span className="text-[11px] font-mono text-text-muted tabular-nums">
+                        {targetDocIds.length} selected
+                      </span>
+                    </div>
+
+                    <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-black/15 bg-white hover:border-[#9D92F4] cursor-pointer text-[11px] text-text-muted transition-colors">
+                      {uploadingSide === 'target' ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9D92F4]" />
+                      ) : (
+                        <UploadCloud className="w-3.5 h-3.5 text-[#9D92F4]" />
+                      )}
+                      <span>
+                        {uploadingSide === 'target' ? 'Uploading & Indexing...' : 'Drop destination files here or click to upload'}
+                      </span>
+                      <input
+                        type="file"
+                        multiple={mode === 'one_to_many' || mode === 'many_to_many'}
+                        className="hidden"
+                        onChange={(e) => handleSideDropUpload('target', e.target.files)}
+                      />
+                    </label>
+
+                    <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                      {documents.map((doc) => {
+                        const active = targetDocIds.includes(doc.id);
+                        return (
+                          <button
+                            key={`tgt_${doc.id}`}
+                            type="button"
+                            onClick={() => toggleTargetDoc(doc.id)}
+                            className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
+                              active
+                                ? 'bg-[#F5F3FF] border-violet text-text-main font-semibold'
+                                : 'bg-white border-border-subtle text-text-muted hover:text-text-main'
+                            }`}
+                          >
+                            <span className="truncate flex items-center gap-2">
+                              <FileText className="w-3.5 h-3.5 shrink-0 text-[#7C3AED]" />
+                              <span className="truncate">{doc.title}</span>
+                            </span>
+                            <span className="text-[10px] font-mono shrink-0">
+                              v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                    {documents.map((doc) => {
-                      const active = targetDocIds.includes(doc.id);
-                      return (
-                        <button
-                          key={`tgt_${doc.id}`}
-                          type="button"
-                          onClick={() => toggleTargetDoc(doc.id)}
-                          className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
-                            active
-                              ? 'bg-[#F5F3FF] border-violet text-text-main font-semibold'
-                              : 'bg-canvas border-border-subtle text-text-muted hover:text-text-main'
-                          }`}
-                        >
-                          <span className="truncate flex items-center gap-2">
-                            <FileText className="w-3.5 h-3.5 shrink-0 text-[#7C3AED]" />
-                            <span className="truncate">{doc.title}</span>
-                          </span>
-                          <span className="text-[10px] font-mono shrink-0">
-                            v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
-                          </span>
-                        </button>
-                      );
-                    })}
+
+                  {/* Web & Academic Origin Search Switch (OpenAlex/Crossref/Wikipedia) */}
+                  <div className="pt-2 border-t border-black/5 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-[11px] text-text-main">
+                      <Globe className="w-3.5 h-3.5 text-[#85CDAE]" />
+                      <span className="font-semibold">Web &amp; Academic Origin Search</span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={includeWebOriginSearch}
+                      onClick={() => setIncludeWebOriginSearch((prev) => !prev)}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                        includeWebOriginSearch ? 'bg-[#1B1B1B]' : 'bg-black/15'
+                      }`}
+                    >
+                      <span
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                          includeWebOriginSearch ? 'translate-x-4' : 'translate-x-0'
+                        }`}
+                      />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -851,6 +1021,155 @@ export const CompareClient: React.FC = () => {
                   </div>
                   <div className="text-xs text-text-muted">Diverging dates / obligations</div>
                 </div>
+              </div>
+            )}
+
+            {/* Recharts Similarity Visualizations (Donut + Section Bar + Source Match Bars) */}
+            {summary && activeRun?.status === 'completed' && isMounted && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                {/* Donut Composition */}
+                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-2">
+                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
+                    Similarity Composition
+                  </div>
+                  <div className="h-52 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Tooltip />
+                        <Legend wrapperStyle={{ fontSize: '11px' }} />
+                        <Pie
+                          data={[
+                            { name: 'Exact', value: Math.max(0.1, summary.exactOverlapPct) },
+                            { name: 'Near-Exact', value: Math.max(0.1, summary.nearExactPct) },
+                            { name: 'Semantic', value: Math.max(0.1, summary.semanticSimilarityPct) },
+                            {
+                              name: 'Distinct',
+                              value: Math.max(
+                                1,
+                                100 - Math.min(100, summary.exactOverlapPct + summary.nearExactPct + summary.semanticSimilarityPct)
+                              ),
+                            },
+                          ]}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={42}
+                          outerRadius={70}
+                          paddingAngle={3}
+                        >
+                          <Cell fill="#FF5A45" />
+                          <Cell fill="#9D92F4" />
+                          <Cell fill="#85CDAE" />
+                          <Cell fill="#E5E4DE" />
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                {/* Section-by-Section Bar Chart */}
+                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-2">
+                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
+                    Section-by-Section Match Density
+                  </div>
+                  <div className="h-52 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={(() => {
+                          const byPage = new Map<number, { page: string; matches: number; avgConf: number }>();
+                          for (const m of matches) {
+                            const cur = byPage.get(m.sourcePage) || { page: `Pg ${m.sourcePage}`, matches: 0, avgConf: 0 };
+                            cur.matches += 1;
+                            cur.avgConf += Math.round(m.confidence * 100);
+                            byPage.set(m.sourcePage, cur);
+                          }
+                          const rows = Array.from(byPage.values()).map((r) => ({
+                            page: r.page,
+                            matches: r.matches,
+                            confidence: Math.round(r.avgConf / r.matches),
+                          }));
+                          return rows.length > 0 ? rows : [{ page: 'Pg 1', matches: 0, confidence: 0 }];
+                        })()}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
+                        <XAxis dataKey="page" fontSize={11} stroke="#1B1B1B" />
+                        <YAxis fontSize={11} stroke="#1B1B1B" />
+                        <Tooltip />
+                        <Bar dataKey="matches" name="Passages" fill="#9D92F4" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                {/* Source Match Bars */}
+                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-3">
+                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
+                    Source Match Breakdown
+                  </div>
+                  <div className="space-y-3 pt-1">
+                    {[
+                      { label: 'Verbatim / Exact', pct: summary.exactOverlapPct, color: 'bg-[#FF5A45]' },
+                      { label: 'Near-Exact / Paraphrase', pct: summary.nearExactPct, color: 'bg-[#9D92F4]' },
+                      { label: 'Cross-Concept Semantic', pct: summary.semanticSimilarityPct, color: 'bg-[#85CDAE]' },
+                    ].map((row) => (
+                      <div key={row.label} className="space-y-1 text-xs">
+                        <div className="flex items-center justify-between font-medium">
+                          <span className="text-text-main">{row.label}</span>
+                          <span className="font-mono text-text-muted">{row.pct}%</span>
+                        </div>
+                        <div className="h-2 rounded-full bg-[#F0EFEB] overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${row.color}`}
+                            style={{ width: `${Math.min(100, Math.max(2, row.pct))}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Web & Academic Origin Provenance Card (OpenAlex / Crossref / Wikipedia) */}
+            {webOriginTrace?.result && activeRun?.status === 'completed' && (
+              <div className="bg-surface border border-[#85CDAE]/50 rounded-[22px] p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Globe className="w-4 h-4 text-[#85CDAE]" />
+                    <h2 className="text-sm font-heading font-bold text-text-main">
+                      Web &amp; Academic Origin Search Results ({webOriginTrace.result.externalMatches?.length || 0})
+                    </h2>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#85CDAE]/20 text-[#1B1B1B]">
+                    OpenAlex · Crossref · Wikipedia
+                  </span>
+                </div>
+
+                {(webOriginTrace.result.externalMatches || []).length === 0 ? (
+                  <p className="text-xs text-text-muted">
+                    No matching public academic works or encyclopedic articles were flagged for this document.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {webOriginTrace.result.externalMatches.map((ext, i) => (
+                      <a
+                        key={i}
+                        href={ext.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-3 rounded-xl bg-[#FAF9F5] border border-black/5 hover:border-[#1B1B1B] transition-colors flex items-start justify-between gap-2 text-xs"
+                      >
+                        <div className="space-y-0.5 min-w-0">
+                          <div className="font-semibold text-text-main truncate">{ext.title}</div>
+                          <div className="text-[11px] text-text-muted font-mono">
+                            {ext.source} · Relevance {(ext.relevanceScore * 100).toFixed(0)}%
+                            {ext.doi ? ` · DOI ${ext.doi}` : ''}
+                          </div>
+                        </div>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+                      </a>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 

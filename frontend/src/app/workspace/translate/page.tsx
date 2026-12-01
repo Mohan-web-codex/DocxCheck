@@ -1,8 +1,7 @@
-import React from 'react';
-import { TranslateClient } from '@/components/workspace/TranslateClient';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default function TranslatePage() {
-  return <TranslateClient />;
+export default function TranslateRedirectPage() {
+  redirect('/workspace/summarize-translate?mode=translate');
 }

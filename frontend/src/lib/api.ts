@@ -111,6 +111,74 @@ export interface ExtractedPage {
   pageNumber: number;
   rawText: string;
   charCount: number;
+  ocrApplied?: boolean;
+  ocrConfidence?: number | null;
+  ocrLowConfidenceSpans?: Array<{ word: string; confidence: number }>;
+}
+
+export interface EditorRevision {
+  id: string;
+  workspaceId: string;
+  documentId: string;
+  baseVersionId: string;
+  revisionNumber: number;
+  versionLabel: string;
+  title: string;
+  contentHtml: string;
+  contentText: string;
+  aiChangeSummary?: string | null;
+  createdAt: string;
+}
+
+export interface EditorStateResponse {
+  document: {
+    id: string;
+    workspaceId: string;
+    title: string;
+    fileType: string;
+    createdAt: string;
+  };
+  immutableBaseVersion: {
+    id: string;
+    versionNumber: number;
+    versionLabel: string;
+    locked: boolean;
+    contentText: string;
+    contentHtml: string;
+    createdAt: string;
+  };
+  latestRevision: EditorRevision | null;
+  revisions: EditorRevision[];
+  currentVersionNumber: number;
+  currentVersionLabel: string;
+  currentTitle: string;
+  currentHtml: string;
+  currentText: string;
+}
+
+export interface ProposeEditResponse {
+  documentId: string;
+  action: string;
+  originalText: string;
+  proposedText: string;
+  diffSummary: string;
+  aiProvider: string;
+  fallbackUsed: boolean;
+  mutatedDocument: boolean;
+}
+
+export interface WorkspaceSettings {
+  workspace_id: string;
+  workspaceId: string;
+  ui_language: string;
+  default_ai_language: string;
+  default_translation_language: string;
+  auto_ocr_enabled: boolean;
+  ocr_languages: string[];
+  flag_low_confidence_ocr: boolean;
+  ai_privacy_mode: 'cloud_failover' | 'local_only';
+  reduced_motion: boolean;
+  updated_at: string;
 }
 
 export interface DocumentRecord {
@@ -1601,6 +1669,125 @@ export const api = {
         return res.text();
       }
       return res.blob();
+    },
+  },
+
+  editor: {
+    getState: async (documentId: string): Promise<EditorStateResponse> => {
+      return request<EditorStateResponse>(`/api/v1/editor/${documentId}`, {
+        method: 'GET',
+      });
+    },
+
+    proposeEdit: async (
+      documentId: string,
+      params: {
+        selectedText: string;
+        instruction?: string;
+        action?: 'rewrite' | 'shorten' | 'expand' | 'grammar' | 'clarity' | 'tone' | 'translate' | 'explain';
+      }
+    ): Promise<ProposeEditResponse> => {
+      return request<ProposeEditResponse>(`/api/v1/editor/${documentId}/propose-edit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    saveRevision: async (
+      documentId: string,
+      params: {
+        title?: string;
+        contentHtml: string;
+        contentText: string;
+        aiChangeSummary?: string | null;
+        baseVersionId?: string;
+      }
+    ): Promise<{ revision: EditorRevision }> => {
+      return request<{ revision: EditorRevision }>(`/api/v1/editor/${documentId}/revisions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params),
+      });
+    },
+
+    restoreRevision: async (
+      documentId: string,
+      revisionId: string
+    ): Promise<{ revision: EditorRevision }> => {
+      return request<{ revision: EditorRevision }>(
+        `/api/v1/editor/${documentId}/restore/${revisionId}`,
+        { method: 'POST' }
+      );
+    },
+
+    exportRevision: async (
+      documentId: string,
+      format: 'docx' | 'pdf' | 'html' | 'md' = 'docx'
+    ): Promise<Blob | string> => {
+      const token = getAuthToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE_URL}/api/v1/editor/${documentId}/export?format=${format}`, {
+        method: 'GET',
+        headers,
+      });
+      if (!res.ok) {
+        throw new ApiError(`Failed to export editor revision (${res.status})`, res.status, 'EXPORT_FAILED');
+      }
+      if (format === 'html' || format === 'md') {
+        return res.text();
+      }
+      return res.blob();
+    },
+  },
+
+  settings: {
+    get: async (): Promise<{ settings: WorkspaceSettings; quota: QuotaStatus }> => {
+      return request<{ settings: WorkspaceSettings; quota: QuotaStatus }>('/api/v1/settings', {
+        method: 'GET',
+      });
+    },
+
+    update: async (
+      patch: Partial<{
+        ui_language: string;
+        default_ai_language: string;
+        default_translation_language: string;
+        auto_ocr_enabled: boolean;
+        ocr_languages: string[];
+        flag_low_confidence_ocr: boolean;
+        ai_privacy_mode: 'cloud_failover' | 'local_only';
+        reduced_motion: boolean;
+      }>
+    ): Promise<{ settings: WorkspaceSettings }> => {
+      return request<{ settings: WorkspaceSettings }>('/api/v1/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+    },
+
+    exportData: async (): Promise<Record<string, unknown>> => {
+      return request<Record<string, unknown>>('/api/v1/settings/export-data', {
+        method: 'POST',
+      });
+    },
+
+    deleteGuestData: async (): Promise<{
+      workspaceId: string;
+      deletedDocuments: number;
+      deletedStorageObjects: number;
+      purgedAt: string;
+    }> => {
+      return request<{
+        workspaceId: string;
+        deletedDocuments: number;
+        deletedStorageObjects: number;
+        purgedAt: string;
+      }>('/api/v1/settings/guest-data', {
+        method: 'DELETE',
+      });
     },
   },
 };

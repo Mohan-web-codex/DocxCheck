@@ -43,7 +43,7 @@ function formatBytes(bytes: number): string {
 
 /**
  * Strict client-side validation logic using pdf-lib.
- * Enforces a strict 5-page upload limit before any file is transmitted to Firebase Storage.
+ * Enforces a strict 5-page upload limit before any file is transmitted to private storage.
  */
 export async function validatePdfPages(file: File): Promise<PdfValidationResult> {
   // 1. File Type & Extension Check

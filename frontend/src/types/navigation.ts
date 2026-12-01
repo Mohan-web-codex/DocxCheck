@@ -3,6 +3,8 @@ export type NavSection =
   | 'library'
   | 'activity'
   | 'compare'
+  | 'summarize-translate'
+  | 'studio'
   | 'translate'
   | 'summarize'
   | 'excel'

@@ -1,8 +1,7 @@
-import React from 'react';
-import { ToolsClient } from '@/components/workspace/ToolsClient';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default function ToolsPage() {
-  return <ToolsClient />;
+export default function ToolsRedirectPage() {
+  redirect('/workspace/studio?tab=editor');
 }

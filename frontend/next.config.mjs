@@ -17,26 +17,9 @@ const nextConfig = {
         source: '/healthz',
         destination: `${BACKEND_URL}/healthz`,
       },
-      // Legacy API rewrites to authoritative Express backend (preserved for backward compatibility)
       {
-        source: '/api/auth/:path*',
-        destination: `${BACKEND_URL}/api/auth/:path*`,
-      },
-      {
-        source: '/api/analyze',
-        destination: `${BACKEND_URL}/api/analyze`,
-      },
-      {
-        source: '/api/webscan',
-        destination: `${BACKEND_URL}/api/webscan`,
-      },
-      {
-        source: '/api/summarize',
-        destination: `${BACKEND_URL}/api/summarize`,
-      },
-      {
-        source: '/api/history',
-        destination: `${BACKEND_URL}/api/history`,
+        source: '/readyz',
+        destination: `${BACKEND_URL}/readyz`,
       },
     ];
   },

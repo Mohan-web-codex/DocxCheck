@@ -20,7 +20,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onToggleInspector,
 }) => {
   const pathname = usePathname();
-  const { workspace, user, authStatus, documents } = useWorkspace();
+  const { workspace, user, authStatus, documents, workspaceSettings } = useWorkspace();
+  const autoOcrEnabled = workspaceSettings?.auto_ocr_enabled ?? true;
 
   const segments = pathname.split('/').filter(Boolean);
   const activeSubSection =
@@ -61,7 +62,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
       </div>
 
       {/* Right: Session Status & User Badge */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
+        <Link
+          href="/workspace/settings"
+          title="Configure Default Auto-OCR settings"
+          className={`hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors ${
+            autoOcrEnabled
+              ? 'bg-[#85CDAE]/20 border-[#85CDAE]/50 text-[#1B1B1B]'
+              : 'bg-surface-subtle border-border-subtle text-text-muted'
+          }`}
+        >
+          <span
+            className={`inline-block w-1.5 h-1.5 rounded-full ${
+              autoOcrEnabled ? 'bg-[#85CDAE]' : 'bg-text-muted/40'
+            }`}
+          />
+          <span>{autoOcrEnabled ? 'Auto-OCR Active' : 'Auto-OCR Off'}</span>
+        </Link>
+
         <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 bg-surface-subtle border border-border-subtle rounded-lg text-xs">
           <span
             className={`inline-block w-2 h-2 rounded-full ${

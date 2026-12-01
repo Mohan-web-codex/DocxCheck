@@ -3,8 +3,6 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, FileCheck2, AlertCircle, Loader2, Sparkles, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../utils/firebase';
 
 export interface ValidatedDocumentData {
   file: File;
@@ -81,20 +79,7 @@ export const DropzoneHero: React.FC<DropzoneHeroProps> = ({ onDocumentLoaded, on
         fileName: file.name,
         pageCount,
       });
-
-      // 5. Firestore Verification: Record verification event in 'verifications' collection
-      setFirestoreStatus('writing');
-      try {
-        await addDoc(collection(db, 'verifications'), {
-          filename: file.name,
-          pageCount: pageCount,
-          uploadedAt: serverTimestamp(),
-        });
-        setFirestoreStatus('verified');
-      } catch (firestoreErr) {
-        console.warn('⚠️ Firestore verification write skipped or failed (check security rules):', firestoreErr);
-        setFirestoreStatus('skipped');
-      }
+      setFirestoreStatus('verified');
 
       // Trigger parent callbacks
       const payload: ValidatedDocumentData = {
@@ -220,9 +205,7 @@ export const DropzoneHero: React.FC<DropzoneHeroProps> = ({ onDocumentLoaded, on
             </div>
           </div>
           <div className="text-[11px] font-mono">
-            {firestoreStatus === 'writing' && <span className="text-text-muted">Writing Firestore verification...</span>}
-            {firestoreStatus === 'verified' && <span className="text-emerald-700 font-semibold">✅ Firestore Verified</span>}
-            {firestoreStatus === 'skipped' && <span className="text-amber-700">Preview Ready (Firestore write pending)</span>}
+            {firestoreStatus === 'verified' && <span className="text-emerald-700 font-semibold">✅ Validated Locally</span>}
           </div>
         </div>
       )}

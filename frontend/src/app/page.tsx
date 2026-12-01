@@ -117,19 +117,19 @@ export default function LandingPage() {
 
           <div className="p-4 bg-surface border border-border-default rounded-lg">
             <div className="flex items-center gap-2 text-xs font-semibold text-text-main mb-1">
-              <Database className="w-4 h-4 text-emerald-500" /> MongoDB Atlas M0
+              <Database className="w-4 h-4 text-emerald-500" /> Supabase PostgreSQL + pgvector
             </div>
             <p className="text-[11px] text-text-muted">
-              Non-pausing free cluster powering semantic vector search across document chunks.
+              Row-level isolated workspace tenancy and semantic vector search across document chunks.
             </p>
           </div>
 
           <div className="p-4 bg-surface border border-border-default rounded-lg">
             <div className="flex items-center gap-2 text-xs font-semibold text-text-main mb-1">
-              <ShieldCheck className="w-4 h-4 text-indigo-500" /> pdf-lib Client Gate
+              <ShieldCheck className="w-4 h-4 text-indigo-500" /> Private Quarantine Storage
             </div>
             <p className="text-[11px] text-text-muted">
-              Strict 5-page ceiling validated in-memory before any bytes hit Firebase Storage.
+              Magic-byte signature verification, Auto-OCR indexing, and immutable v1 versioned artifacts.
             </p>
           </div>
         </div>

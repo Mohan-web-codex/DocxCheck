@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api, ApiError, DocumentRecord, QuotaStatus, getAuthToken, clearAuthToken } from '@/lib/api';
+import { api, ApiError, DocumentRecord, QuotaStatus, WorkspaceSettings, getAuthToken, clearAuthToken } from '@/lib/api';
 
 export type AuthStatus = 'loading' | 'ready' | 'unauthorized' | 'expired' | 'error';
 
@@ -26,10 +26,12 @@ interface WorkspaceContextType {
   user: WorkspaceUser | null;
   workspace: WorkspaceInfo | null;
   quotas: QuotaStatus | null;
+  workspaceSettings: WorkspaceSettings | null;
   documents: DocumentRecord[];
   documentsLoading: boolean;
   initOrRefreshSession: (forceNewGuest?: boolean) => Promise<void>;
   refreshQuotas: () => Promise<void>;
+  refreshSettings: () => Promise<void>;
   refreshDocuments: () => Promise<DocumentRecord[]>;
   linkAccount: (email: string) => Promise<boolean>;
   // Backward-compatible compare state
@@ -60,6 +62,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<WorkspaceUser | null>(null);
   const [workspace, setWorkspace] = useState<WorkspaceInfo | null>(null);
   const [quotas, setQuotas] = useState<QuotaStatus | null>(null);
+  const [workspaceSettings, setWorkspaceSettings] = useState<WorkspaceSettings | null>(null);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState<boolean>(false);
 
@@ -79,6 +82,17 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       if (err instanceof ApiError && err.statusCode === 401) {
         setAuthStatus(err.errorCode === 'TOKEN_EXPIRED' ? 'expired' : 'unauthorized');
       }
+    }
+  }, []);
+
+  const refreshSettings = useCallback(async () => {
+    try {
+      const res = await api.settings.get();
+      if (res?.settings) {
+        setWorkspaceSettings(res.settings);
+      }
+    } catch {
+      // Non-fatal during bootstrap
     }
   }, []);
 
@@ -131,7 +145,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           setQuotas(q);
           setUser((prev) => (prev ? { ...prev, tier: q.tier, isAnonymous: q.isAnonymous } : prev));
           setAuthStatus('ready');
-          await refreshDocuments();
+          await Promise.all([refreshDocuments(), refreshSettings()]);
           return;
         } catch (err) {
           if (!(err instanceof ApiError) || err.statusCode !== 401) {
@@ -152,7 +166,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setWorkspace(session.workspace);
       setAuthStatus('ready');
 
-      await Promise.all([refreshQuotas(), refreshDocuments()]);
+      await Promise.all([refreshQuotas(), refreshDocuments(), refreshSettings()]);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.statusCode === 401) {
@@ -198,10 +212,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         user,
         workspace,
         quotas,
+        workspaceSettings,
         documents,
         documentsLoading,
         initOrRefreshSession,
         refreshQuotas,
+        refreshSettings,
         refreshDocuments,
         linkAccount,
         sourceFiles,

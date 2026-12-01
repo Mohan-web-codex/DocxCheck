@@ -1,8 +1,7 @@
-import React from 'react';
-import { SummarizeClient } from '@/components/workspace/SummarizeClient';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
-export default function SummarizePage() {
-  return <SummarizeClient />;
+export default function SummarizeRedirectPage() {
+  redirect('/workspace/summarize-translate?mode=summarize');
 }
