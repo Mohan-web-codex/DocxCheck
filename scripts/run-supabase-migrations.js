@@ -15,6 +15,8 @@ const migrationFiles = [
   '20261129000004_ask_doc_full.sql',
   '20261130000005_comparison_engine.sql',
   '20261130000006_translation_and_summaries.sql',
+  '20261130000007_excel_converter_reports.sql',
+  '20261201000008_editor_ocr_and_settings.sql',
 ];
 
 async function executeMigration(filename) {
