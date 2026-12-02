@@ -18,6 +18,7 @@ function createConversionsRouter(authMiddleware) {
    * Submits a single or batch conversion request.
    */
   router.post('/', authMiddleware, async (req, res, next) => {
+    let quotaReserved = 0;
     try {
       const workspaceId = req.user.workspaceId;
       const tier = req.user.tier || (req.user.isAnonymous ? 'guest' : 'registered_free');
@@ -27,26 +28,21 @@ function createConversionsRouter(authMiddleware) {
         ? req.body.conversions
         : [req.body];
 
-      if (items.length === 0 || !items[0]?.sourceDocumentId || !items[0]?.targetFormat) {
+      if (items.length === 0 || items.some((it) => !it?.sourceDocumentId || !it?.targetFormat)) {
         return res.status(400).json({
           error: {
             code: 'VALIDATION_ERROR',
-            message: 'sourceDocumentId and targetFormat are required.',
+            message: 'sourceDocumentId and targetFormat are required for every item.',
             requestId: req.id,
           },
         });
       }
 
-      // 1. Enforce atomic daily conversions quota for the requested batch size
-      await quotaEngine.enforceQuota(req.user.id, tier, 'conversions', items.length);
-
-      const createdConversions = [];
-      const queuedJobs = [];
-
+      // 1. Validate document ownership AND format pair compatibility BEFORE quota reservation
+      const validatedItems = [];
       for (const item of items) {
         const { sourceDocumentId, sourceVersionId, targetFormat, options = {} } = item;
 
-        // Verify document ownership
         const doc = await documentService.getDocument(sourceDocumentId, workspaceId);
         if (!doc) {
           return res.status(404).json({
@@ -63,7 +59,6 @@ function createConversionsRouter(authMiddleware) {
         const sourceFormat = (doc.fileType || 'txt').toLowerCase().replace('.', '');
         const targetFmt = (targetFormat || '').toLowerCase().replace('.', '');
 
-        // Validate format pair
         if (!converterService.isSupportedPair(sourceFormat, targetFmt)) {
           return res.status(400).json({
             error: {
@@ -74,13 +69,24 @@ function createConversionsRouter(authMiddleware) {
           });
         }
 
+        validatedItems.push({ doc, activeVersion, versionId, sourceFormat, targetFmt, options });
+      }
+
+      // 2. Enforce atomic daily conversions quota ONLY after validation succeeds
+      await quotaEngine.enforceQuota(req.user.id, tier, 'conversions', validatedItems.length);
+      quotaReserved = validatedItems.length;
+
+      const createdConversions = [];
+      const queuedJobs = [];
+
+      for (const v of validatedItems) {
         // Create conversion job record
         const convJob = await converterService.createConversionJob(workspaceId, {
-          sourceDocumentId: doc.id,
-          sourceVersionId: versionId,
-          sourceFormat,
-          targetFormat: targetFmt,
-          options,
+          sourceDocumentId: v.doc.id,
+          sourceVersionId: v.versionId,
+          sourceFormat: v.sourceFormat,
+          targetFormat: v.targetFmt,
+          options: v.options,
         });
 
         // Enqueue background worker job
@@ -90,11 +96,11 @@ function createConversionsRouter(authMiddleware) {
           {
             conversionJobId: convJob.id,
             workspaceId,
-            storagePath: activeVersion.storagePath,
-            filename: doc.title,
-            sourceFormat,
-            targetFormat: targetFmt,
-            options,
+            storagePath: v.activeVersion.storagePath,
+            filename: v.doc.title,
+            sourceFormat: v.sourceFormat,
+            targetFormat: v.targetFmt,
+            options: v.options,
           },
           {
             idempotencyKey: `convert_${convJob.id}`,
@@ -125,6 +131,9 @@ function createConversionsRouter(authMiddleware) {
         },
       });
     } catch (err) {
+      if (quotaReserved > 0) {
+        await quotaEngine.releaseQuota(req.user.id, 'conversions', quotaReserved).catch(() => {});
+      }
       next(err);
     }
   });
@@ -195,9 +204,11 @@ function createConversionsRouter(authMiddleware) {
     try {
       const fileData = await converterService.getDownloadStreamOrBuffer(req.params.id, req.user.workspaceId);
 
+      const buf = Buffer.isBuffer(fileData.buffer) ? fileData.buffer : Buffer.from(String(fileData.buffer || ''), 'utf8');
       res.setHeader('Content-Type', fileData.mimeType);
       res.setHeader('Content-Disposition', `attachment; filename="${fileData.filename}"`);
-      res.send(fileData.buffer);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       next(err);
     }

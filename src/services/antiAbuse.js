@@ -26,6 +26,11 @@ class AntiAbuseService {
     if (vercelIp && typeof vercelIp === 'string') return vercelIp.trim();
     if (cfIp && typeof cfIp === 'string') return cfIp.trim();
 
+    // Express trust-proxy computed client IP
+    if (req.ip && typeof req.ip === 'string') {
+      return req.ip.trim();
+    }
+
     // Node.js direct socket connection
     if (req.socket && req.socket.remoteAddress) {
       return req.socket.remoteAddress;

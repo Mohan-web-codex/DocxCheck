@@ -693,7 +693,7 @@ ${JSON.stringify({
       ]);
 
       return {
-        summaryText: res.text || 'Deterministic analysis generated successfully.',
+        summaryText: res.content || res.text || 'Deterministic analysis generated successfully.',
         generatedAt: new Date().toISOString(),
         groundedInVerifiedStats: true,
       };
@@ -710,7 +710,8 @@ ${JSON.stringify({
    * Creates a spreadsheet analysis record in PostgreSQL or memory.
    */
   async createSpreadsheetAnalysis(workspaceId, { documentId, versionId, analysisType = 'full_workbook' }) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(documentId);
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isUuid = uuidRe.test(workspaceId) && uuidRe.test(documentId) && uuidRe.test(versionId);
     if (isLiveDbEnabled() && isUuid) {
       const pool = getPool();
       if (pool) {
@@ -826,7 +827,8 @@ ${JSON.stringify({
       if (pool) {
         const query = `
           SELECT sa.id, sa.workspace_id, sa.job_id, sa.document_id, sa.version_id, sa.status,
-                 sa.sheet_names, sa.row_count, sa.created_at, sa.completed_at,
+                 sa.sheet_names, sa.row_count, sa.deterministic_stats, sa.anomalies,
+                 sa.chart_specs, sa.ai_explanation, sa.created_at, sa.completed_at,
                  d.title as document_title
           FROM spreadsheet_analyses sa
           LEFT JOIN documents d ON d.id = sa.document_id

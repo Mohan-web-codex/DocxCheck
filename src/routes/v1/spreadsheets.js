@@ -18,6 +18,7 @@ function createSpreadsheetsRouter(authMiddleware) {
    * Enqueues a deterministic spreadsheet analysis job.
    */
   router.post('/', authMiddleware, async (req, res, next) => {
+    let quotaReserved = false;
     try {
       const { documentId, versionId, analysisType = 'full_workbook' } = req.body || {};
 
@@ -52,6 +53,7 @@ function createSpreadsheetsRouter(authMiddleware) {
 
       // 2. Enforce atomic daily quota
       await quotaEngine.enforceQuota(req.user.id, tier, 'excel_analyses', 1);
+      quotaReserved = true;
 
       // 3. Create analysis entity
       const analysis = await excelService.createSpreadsheetAnalysis(workspaceId, {
@@ -100,6 +102,9 @@ function createSpreadsheetsRouter(authMiddleware) {
         },
       });
     } catch (err) {
+      if (quotaReserved) {
+        await quotaEngine.releaseQuota(req.user.id, 'excel_analyses', 1).catch(() => {});
+      }
       next(err);
     }
   });
@@ -171,9 +176,11 @@ function createSpreadsheetsRouter(authMiddleware) {
       const format = req.query.format || 'json';
       const exported = await excelService.exportAnalysis(req.params.id, req.user.workspaceId, format);
 
+      const buf = Buffer.isBuffer(exported.data) ? exported.data : Buffer.from(String(exported.data || ''), 'utf8');
       res.setHeader('Content-Type', exported.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
-      res.send(exported.data);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       next(err);
     }

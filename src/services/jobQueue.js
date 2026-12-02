@@ -6,21 +6,23 @@
  */
 
 const crypto = require('crypto');
-const { getPool, isLiveDbEnabled, clampLimit } = require('../db/pool');
+const { getPool, closePool, isLiveDbEnabled, clampLimit } = require('../db/pool');
 
 class JobQueue {
   constructor(options = {}) {
     this.defaultLeaseSeconds = options.defaultLeaseSeconds || 60;
     this.maxAttempts = options.maxAttempts || 3;
+    this.inMemoryOnly = Boolean(options.inMemoryOnly);
     this.jobs = new Map(); // in-memory fallback: jobId -> jobRecord
-    this.pool = null;
+  }
 
-    if (!options.inMemoryOnly && isLiveDbEnabled()) {
-      try {
-        this.pool = getPool();
-      } catch (err) {
-        console.warn('[JobQueue] PostgreSQL pool initialization skipped, using in-memory queue:', err.message);
-      }
+  get pool() {
+    if (this.inMemoryOnly || !isLiveDbEnabled()) return null;
+    try {
+      return getPool();
+    } catch (err) {
+      console.warn('[JobQueue] PostgreSQL pool lookup failed, using in-memory queue:', err.message);
+      return null;
     }
   }
 
@@ -449,10 +451,7 @@ class JobQueue {
    * Graceful cleanup of PostgreSQL connection pool.
    */
   async close() {
-    if (this.pool) {
-      await this.pool.end();
-      this.pool = null;
-    }
+    await closePool();
   }
 }
 

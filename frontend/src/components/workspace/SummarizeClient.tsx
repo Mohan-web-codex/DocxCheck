@@ -8,14 +8,17 @@ import {
   Copy,
   Download,
   FileText,
+  Languages,
   Loader2,
-  MessageSquare,
+  Paperclip,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   Square,
   UploadCloud,
+  X,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   api,
@@ -83,6 +86,9 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
   const [isStarting, setIsStarting] = useState<boolean>(false);
   const [isPolling, setIsPolling] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [showDocPicker, setShowDocPicker] = useState<boolean>(false);
+  const [canvasTab, setCanvasTab] = useState<'structured' | 'citations' | 'risks'>('structured');
 
   const [errorBanner, setErrorBanner] = useState<{
     message: string;
@@ -289,408 +295,562 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
     );
   }
 
+  const handleDirectUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    setErrorBanner(null);
+    try {
+      const addedIds: string[] = [];
+      for (const file of Array.from(files)) {
+        const res = await api.documents.uploadFile(file);
+        if (res.job?.id) {
+          await api.jobs.pollUntilComplete(res.job.id, 700, 40).catch(() => {});
+        }
+        if (res.document?.id) addedIds.push(res.document.id);
+      }
+      await Promise.all([refreshDocuments(), refreshQuotas()]);
+      if (addedIds.length > 0) {
+        setSelectedDocIds((prev) => Array.from(new Set([...prev, ...addedIds])));
+      }
+    } catch (err) {
+      setErrorBanner({
+        message: err instanceof Error ? err.message : 'Upload failed.',
+        upgradePrompt: err instanceof ApiError && Boolean(err.quotaInfo?.upgradePrompt),
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
-    <div className="flex-1 flex flex-col bg-canvas">
-      {/* Header */}
-      <div className="bg-surface border-b border-border-default px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Sparkles className="w-5 h-5 text-primary" />
-            <h1 className="text-lg font-heading font-bold text-text-main tracking-tight">
-              Multi-Document Summarization &amp; Synthesis
-            </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface-subtle text-text-main font-medium border border-border-default tabular-nums">
-              {isGuest
-                ? `Guest: max ${maxDocsAllowed} docs/summary • ${quotas?.remaining?.summaries ?? 2}/${quotas?.policy?.maxSummariesPerDay ?? 2} runs left`
-                : `Registered: up to ${maxDocsAllowed} docs • ${quotas?.remaining?.summaries ?? 30}/${quotas?.policy?.maxSummariesPerDay ?? 30} runs left`}
-            </span>
-          </div>
-          <p className="text-xs text-text-muted mt-0.5">
-            Generate executive briefs, detailed breakdowns, action-item audits, or multilingual synthesis backed by verified citations.
-          </p>
-        </div>
-
-        <Link
-          href="/workspace"
-          className="px-3.5 py-2 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main hover:border-primary flex items-center gap-1.5 self-start lg:self-auto"
-        >
-          <MessageSquare className="w-3.5 h-3.5 text-primary" />
-          <span>Continue in Ask Doc</span>
-        </Link>
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 p-6 space-y-6 max-w-7xl w-full mx-auto">
-        {documents.length === 0 ? (
-          <div className="bg-surface border border-border-default rounded-[22px] p-10 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto">
-              <UploadCloud className="w-6 h-6" />
-            </div>
-            <div className="space-y-1 max-w-md mx-auto">
-              <h2 className="text-base font-heading font-bold text-text-main">Upload documents to summarize</h2>
-              <p className="text-xs text-text-muted">
-                Upload PDF, DOCX, TXT, or CSV documents in your Library to generate cited multi-document briefs.
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-3">
-              <Link
-                href="/workspace/library"
-                className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover"
-              >
-                Go to Document Library
-              </Link>
-              <button
-                type="button"
-                onClick={() => refreshDocuments()}
-                className="px-3.5 py-2 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Refresh
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {(guestBlockedSelection || errorBanner) && (
-              <div className="bg-surface border border-primary/40 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-start gap-2.5 text-xs">
-                  <ShieldAlert className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <div className="font-semibold text-text-main">
-                      {errorBanner?.message ||
-                        `Guest sessions allow up to ${maxDocsAllowed} documents per summary (${selectedDocIds.length} selected).`}
-                    </div>
-                    {(guestBlockedSelection || errorBanner?.upgradePrompt) && (
-                      <div className="text-text-muted">
-                        Link your email to synthesize up to 100 documents together and get 30 daily summaries.
-                      </div>
-                    )}
-                  </div>
+    <div className="flex-1 flex flex-col bg-[#FAF9F5]">
+      <div className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
+        {(guestBlockedSelection || errorBanner) && (
+          <div className="bg-white border border-[#FF5A45]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-start gap-2.5 text-xs">
+              <ShieldAlert className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-semibold text-[#1B1B1B]">
+                  {errorBanner?.message ||
+                    `Guest sessions allow up to ${maxDocsAllowed} documents per summary (${selectedDocIds.length} selected).`}
                 </div>
-                {(guestBlockedSelection || errorBanner?.upgradePrompt) && isGuest && (
-                  <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
-                    <input
-                      type="email"
-                      required
-                      value={upgradeEmail}
-                      onChange={(e) => setUpgradeEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className="px-3 py-1.5 text-xs rounded-lg border border-border-default bg-canvas text-text-main w-48"
-                    />
-                    <button
-                      type="submit"
-                      disabled={upgradeLoading}
-                      className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold"
-                    >
-                      {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
-                    </button>
-                  </form>
+                {(guestBlockedSelection || errorBanner?.upgradePrompt) && (
+                  <div className="text-[#5C5B56]">
+                    Link your email to synthesize up to 100 documents together and unlock 30 daily summaries.
+                  </div>
                 )}
               </div>
+            </div>
+            {(guestBlockedSelection || errorBanner?.upgradePrompt) && isGuest && (
+              <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
+                <input
+                  type="email"
+                  required
+                  value={upgradeEmail}
+                  onChange={(e) => setUpgradeEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="px-3 py-1.5 text-xs rounded-xl border border-[#E6E4DF] bg-[#FAF9F5] text-[#1B1B1B] w-44 sm:w-48"
+                />
+                <button
+                  type="submit"
+                  disabled={upgradeLoading}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white text-xs font-semibold"
+                >
+                  {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
+                </button>
+              </form>
             )}
+          </div>
+        )}
 
-            {/* Controls Card */}
-            <div className="bg-surface border border-border-default rounded-[22px] p-5 space-y-5">
-              {/* Multi-Doc Checkbox Picker */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-text-main">
-                  <span>Select Documents ({selectedDocIds.length} selected)</span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDocIds(documents.slice(0, isGuest ? 2 : documents.length).map((d) => d.id))}
-                    className="text-[11px] text-primary hover:underline font-medium"
-                  >
-                    Select {isGuest ? 'up to 2' : 'all'}
-                  </button>
+        {/* Two-Column Editorial Split matching Html -> Body-4.png */}
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 items-start">
+          {/* LEFT RAIL: Document Intake + 2x2 Summary Mode + Output Length + Indian-First Language + Coral CTA */}
+          <aside className="rounded-[24px] bg-white border border-[#E6E4DF] p-5 space-y-5 shadow-2xs">
+            {/* 1. Document Intake */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-xs font-heading font-bold text-[#1B1B1B]">
+                  <Paperclip className="w-3.5 h-3.5 text-[#5C5B56]" />
+                  <span>Document Intake</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto pr-1">
-                  {documents.map((doc) => {
-                    const checked = selectedDocIds.includes(doc.id);
-                    return (
-                      <label
-                        key={doc.id}
-                        className={`px-3 py-2 rounded-xl border text-xs flex items-center gap-2.5 cursor-pointer transition-colors ${
-                          checked
-                            ? 'bg-primary-soft border-primary text-text-main font-semibold'
-                            : 'bg-canvas border-border-subtle text-text-muted hover:text-text-main'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleDocSelection(doc.id)}
-                          className="rounded text-primary"
-                        />
-                        <FileText className="w-3.5 h-3.5 text-primary shrink-0" />
-                        <span className="truncate flex-1">{doc.title}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                <span className="text-[11px] font-mono text-[#7A7870] tabular-nums">
+                  {selectedDocIds.length}/{maxDocsAllowed} max
+                </span>
               </div>
 
-              {/* Style Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                {STYLE_OPTIONS.map((opt) => (
+              <label className="block rounded-2xl border border-dashed border-[#D6D3CB] bg-[#FAF9F5]/80 hover:border-[#FF5A45] p-4 text-center cursor-pointer transition-colors">
+                <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto mb-1" />
+                <div className="text-xs font-semibold text-[#1B1B1B]">
+                  {uploading ? 'Uploading & indexing...' : 'Drop PDF, DOCX or browse'}
+                </div>
+                <div className="text-[11px] text-[#7A7870] mt-0.5">Max 10MB Guest &middot; OCR enabled</div>
+                <input
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => handleDirectUpload(e.target.files)}
+                />
+              </label>
+
+              {/* Selected document chips */}
+              <div className="space-y-1.5 max-h-32 overflow-y-auto">
+                {selectedDocIds.map((id) => {
+                  const doc = documents.find((d) => d.id === id);
+                  if (!doc) return null;
+                  return (
+                    <div
+                      key={doc.id}
+                      className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+                          <FileText className="w-3 h-3" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#1B1B1B] truncate max-w-[180px]">{doc.title}</div>
+                          <div className="text-[10px] text-[#7A7870] font-mono">
+                            {doc.currentVersion?.pageCount || 1} pages
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleDocSelection(doc.id)}
+                        aria-label={`Remove ${doc.title}`}
+                        className="p-1 text-[#7A7870] hover:text-[#C63623]"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowDocPicker((prev) => !prev)}
+                className="w-full py-2 px-3 rounded-xl bg-[#FAF9F5] hover:bg-[#F0EFEB] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <span>{showDocPicker ? 'Hide Document Library' : 'Select from My Documents'}</span>
+              </button>
+
+              {showDocPicker && (
+                <div className="p-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] max-h-36 overflow-y-auto space-y-1">
+                  {documents.length === 0 ? (
+                    <div className="text-[11px] text-[#7A7870] text-center py-2">No uploaded files yet.</div>
+                  ) : (
+                    documents.map((doc) => {
+                      const checked = selectedDocIds.includes(doc.id);
+                      return (
+                        <button
+                          key={doc.id}
+                          type="button"
+                          onClick={() => toggleDocSelection(doc.id)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 ${
+                            checked ? 'bg-[#1B1B1B] text-white font-semibold' : 'hover:bg-white text-[#1B1B1B]'
+                          }`}
+                        >
+                          <span className="truncate">{doc.title}</span>
+                          <span className="text-[10px] font-mono shrink-0">{doc.currentVersion?.pageCount || 1}p</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* 2. Summary Mode 2x2 Grid matching Html -> Body-4.png */}
+            <div className="space-y-2 pt-2 border-t border-[#ECEAE2]">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-heading font-bold text-[#1B1B1B]">Summary Mode</span>
+                <span className="text-[11px] text-[#7A7870]">4 Styles</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {STYLE_OPTIONS.map((opt) => {
+                  const active = style === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setStyle(opt.id)}
+                      title={opt.desc}
+                      className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all flex items-center justify-between gap-1 ${
+                        active
+                          ? 'bg-[#1B1B1B] text-white border-[#1B1B1B] shadow-2xs'
+                          : 'bg-[#FAF9F5] border-[#E6E4DF] text-[#1B1B1B] hover:border-[#1B1B1B]/40'
+                      }`}
+                    >
+                      <span className="truncate">{opt.title}</span>
+                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 3. Output Length */}
+            <div className="space-y-2">
+              <div className="text-xs font-heading font-bold text-[#1B1B1B]">Output Length</div>
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#F0EFEB] border border-[#E6E4DF]">
+                {LENGTH_OPTIONS.map((len) => (
                   <button
-                    key={opt.id}
+                    key={len.id}
                     type="button"
-                    onClick={() => setStyle(opt.id)}
-                    className={`p-3 rounded-xl border text-left transition-colors space-y-1 ${
-                      style === opt.id
-                        ? 'bg-ink text-ivory border-ink'
-                        : 'bg-canvas border-border-default text-text-main hover:border-primary'
+                    onClick={() => setLengthPreset(len.id)}
+                    className={`py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                      lengthPreset === len.id
+                        ? 'bg-white text-[#1B1B1B] shadow-2xs'
+                        : 'text-[#5C5B56] hover:text-[#1B1B1B]'
                     }`}
                   >
-                    <div className="text-xs font-heading font-bold">{opt.title}</div>
-                    <div className={`text-[11px] ${style === opt.id ? 'text-ivory/80' : 'text-text-muted'}`}>
-                      {opt.desc}
-                    </div>
+                    {len.label === 'Comprehensive' ? 'Deep' : len.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 4. Target Language (Indian Languages Quick-Select First) */}
+            <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-heading font-bold text-[#1B1B1B]">
+                  <Languages className="w-3.5 h-3.5 text-[#5C5B56]" />
+                  <span>Target Language</span>
+                </span>
+                <span className="text-[10px] font-mono text-[#7A7870]">{outputLanguage.toUpperCase()}</span>
+              </div>
+
+              <select
+                aria-label="Summary output language"
+                value={outputLanguage}
+                onChange={(e) => setOutputLanguage(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#E6E4DF] bg-white text-xs font-semibold text-[#1B1B1B]"
+              >
+                {DEFAULT_OUTPUT_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code}>
+                    {l.name} ({l.nativeName})
+                  </option>
+                ))}
+              </select>
+
+              <div>
+                <div className="text-[10px] font-medium text-[#7A7870] mb-1.5">Quick Select:</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {DEFAULT_OUTPUT_LANGUAGES.slice(0, 6).map((l) => (
+                    <button
+                      key={l.code}
+                      type="button"
+                      onClick={() => setOutputLanguage(l.code)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
+                        outputLanguage === l.code
+                          ? 'bg-[#1B1B1B] text-white'
+                          : 'bg-white border border-[#E6E4DF] text-[#5C5B56] hover:text-[#1B1B1B]'
+                      }`}
+                    >
+                      {l.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Coral Primary CTA + Recent Runs */}
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={handleGenerateSummary}
+                disabled={isStarting || isPolling || selectedDocIds.length === 0}
+                className="w-full py-3 px-4 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] disabled:opacity-50 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors"
+              >
+                {isStarting || isPolling ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Zap className="w-4 h-4 fill-current" />
+                )}
+                <span>{isPolling ? `Synthesizing (${jobStage || 'processing'})...` : 'Generate Summary'}</span>
+              </button>
+
+              {isPolling && activeJobId && (
+                <button
+                  type="button"
+                  onClick={handleCancelJob}
+                  className="w-full py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#C63623] flex items-center justify-center gap-1.5"
+                >
+                  <Square className="w-3 h-3" />
+                  <span>Cancel Running Job</span>
+                </button>
+              )}
+
+              {recentSummaries.length > 0 && (
+                <select
+                  aria-label="Recent summary runs"
+                  value={activeSummary?.id || ''}
+                  onChange={(e) => e.target.value && loadSummaryDetails(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs text-[#1B1B1B]"
+                >
+                  <option value="">Load previous run ({recentSummaries.length})</option>
+                  {recentSummaries.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.style} &middot; {s.outputLanguage.toUpperCase()} &middot; {s.status}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </aside>
+
+          {/* RIGHT EDITORIAL PAPER OUTPUT CANVAS matching Html -> Body-4.png */}
+          <section className="rounded-[24px] bg-white border border-[#E6E4DF] p-5 sm:p-8 shadow-2xs min-w-0 space-y-6">
+            {/* Paper Top Toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#ECEAE2]">
+              <div className="inline-flex items-center gap-1 bg-[#F0EFEB] p-1 rounded-xl border border-[#E6E4DF] max-w-full overflow-x-auto">
+                {[
+                  { id: 'structured' as const, label: 'Structured Summary' },
+                  { id: 'citations' as const, label: 'Verified Citations' },
+                  { id: 'risks' as const, label: 'Risks & Actions' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCanvasTab(tab.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                      canvasTab === tab.id ? 'bg-white text-[#1B1B1B] shadow-2xs' : 'text-[#5C5B56] hover:text-[#1B1B1B]'
+                    }`}
+                  >
+                    {tab.label}
                   </button>
                 ))}
               </div>
 
-              {/* Length Toggle, Language & Run Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-border-subtle text-xs">
-                <div className="flex flex-wrap items-center gap-4">
-                  <div className="flex items-center gap-1 bg-surface-subtle p-1 rounded-xl border border-border-subtle">
-                    {LENGTH_OPTIONS.map((len) => (
-                      <button
-                        key={len.id}
-                        type="button"
-                        onClick={() => setLengthPreset(len.id)}
-                        className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
-                          lengthPreset === len.id ? 'bg-surface text-text-main shadow-xs' : 'text-text-muted'
-                        }`}
-                      >
-                        {len.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-text-main">Output Language:</span>
-                    <select
-                      aria-label="Summary output language"
-                      value={outputLanguage}
-                      onChange={(e) => setOutputLanguage(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-border-default bg-canvas text-text-main"
-                    >
-                      {DEFAULT_OUTPUT_LANGUAGES.map((l) => (
-                        <option key={l.code} value={l.code}>
-                          {l.name} ({l.nativeName})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {onTranslateHandoff && activeSummary?.status === 'completed' && (
                   <button
                     type="button"
-                    onClick={handleGenerateSummary}
-                    disabled={isStarting || isPolling || selectedDocIds.length === 0}
-                    className="px-4 py-2 rounded-xl bg-primary text-white font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-2"
+                    onClick={() => onTranslateHandoff(activeSummary, selectedDocIds)}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#F3F2FE] hover:bg-[#E7E4FC] border border-[#DDD6FE] text-[#6355D8] text-xs font-semibold transition-colors"
                   >
-                    {isStarting || isPolling ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isPolling ? `Summarizing (${jobStage || 'processing'})` : 'Generate Summary'}</span>
+                    Translate This Summary &rarr;
                   </button>
+                )}
 
-                  {isPolling && activeJobId && (
+                {activeSummary?.status === 'completed' && (
+                  <>
                     <button
                       type="button"
-                      onClick={handleCancelJob}
-                      className="px-3 py-2 rounded-xl bg-surface-subtle border border-border-default font-semibold text-danger flex items-center gap-1.5"
+                      onClick={handleCopySummary}
+                      className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] inline-flex items-center gap-1"
                     >
-                      <Square className="w-3 h-3" />
-                      Cancel
+                      {copied ? <Check className="w-3.5 h-3.5 text-[#1F7A54]" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copied ? 'Copied' : 'Copy'}</span>
                     </button>
-                  )}
-
-                  {recentSummaries.length > 0 && (
-                    <select
-                      aria-label="Recent summary runs"
-                      value={activeSummary?.id || ''}
-                      onChange={(e) => e.target.value && loadSummaryDetails(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl bg-canvas border border-border-default text-text-main"
-                    >
-                      <option value="">Recent ({recentSummaries.length})</option>
-                      {recentSummaries.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.style} • {s.outputLanguage} • {s.status}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </div>
+                    {(['md', 'txt', 'json'] as const).map((fmt) => (
+                      <button
+                        key={fmt}
+                        type="button"
+                        onClick={() => handleExport(fmt)}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] hover:border-[#1B1B1B] text-xs font-semibold text-[#1B1B1B] inline-flex items-center gap-1"
+                      >
+                        <Download className="w-3 h-3" />
+                        <span>{fmt.toUpperCase()}</span>
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
             </div>
 
-            {/* Completed Summary Output Canvas */}
-            {payload && activeSummary?.status === 'completed' && (
-              <div className="space-y-4">
-                <div className="bg-surface border border-border-default rounded-[22px] p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-3">
-                    <div>
-                      <h2 className="text-base font-heading font-bold text-text-main capitalize">
-                        {activeSummary.style.replace(/_/g, ' ')} Summary ({activeSummary.outputLanguage.toUpperCase()})
-                      </h2>
-                      <div className="text-xs text-text-muted">
-                        Synthesized across {payload.documentCount} workspace document(s) • {activeSummary.citations.length} verified citations
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <button
-                        type="button"
-                        onClick={handleCopySummary}
-                        className="px-3 py-1.5 rounded-xl bg-surface-subtle border border-border-default font-semibold text-text-main flex items-center gap-1.5"
-                      >
-                        {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copied ? 'Copied' : 'Copy'}</span>
-                      </button>
-                      {(['md', 'json', 'txt'] as const).map((fmt) => (
-                        <button
-                          key={fmt}
-                          type="button"
-                          onClick={() => handleExport(fmt)}
-                          className="px-2.5 py-1.5 rounded-xl bg-surface-subtle border border-border-default font-semibold text-text-main hover:border-primary flex items-center gap-1"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>{fmt.toUpperCase()}</span>
-                        </button>
-                      ))}
-                      {onTranslateHandoff && activeSummary && (
-                        <button
-                          type="button"
-                          onClick={() => onTranslateHandoff(activeSummary, selectedDocIds)}
-                          className="px-3 py-1.5 rounded-xl bg-[#1B1B1B] text-white font-semibold hover:bg-black flex items-center gap-1.5 shadow-2xs"
-                        >
-                          <span>Translate This Summary →</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Overview */}
-                  <div className="text-sm leading-relaxed text-text-main">{payload.overview}</div>
-
-                  {/* Key Findings */}
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-text-muted">
-                      Key Findings
-                    </h3>
-                    <div className="space-y-2">
-                      {(payload.keyFindings || []).map((f, idx) => (
-                        <div key={idx} className="p-3 rounded-xl bg-canvas border border-border-subtle text-xs space-y-1.5">
-                          <div className="text-text-main leading-relaxed">{f.point}</div>
-                          {f.citations?.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {f.citations.map((cIdx) => {
-                                const cit = citationMap.get(cIdx);
-                                return (
-                                  <span
-                                    key={cIdx}
-                                    className="px-2 py-0.5 rounded-full bg-primary-soft text-primary font-mono text-[10px]"
-                                  >
-                                    [{cIdx}] {cit ? `${cit.documentTitle} p.${cit.page}` : ''}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Key Metrics & Dates */}
-                  {(payload.keyMetricsAndDates || []).length > 0 && (
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-text-muted">
-                        Key Metrics &amp; Dates
-                      </h3>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-xs border-collapse">
-                          <thead>
-                            <tr className="bg-surface-subtle text-left">
-                              <th className="p-2 border border-border-default">Label</th>
-                              <th className="p-2 border border-border-default">Value</th>
-                              <th className="p-2 border border-border-default">Citation</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {payload.keyMetricsAndDates.map((m, i) => (
-                              <tr key={i}>
-                                <td className="p-2 border border-border-default font-medium">{m.label}</td>
-                                <td className="p-2 border border-border-default font-mono">{m.value}</td>
-                                <td className="p-2 border border-border-default font-mono">
-                                  {m.citation ? `[${m.citation}]` : '-'}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Risks or Actions */}
-                  {(payload.risksOrActions || []).length > 0 && (
-                    <div className="space-y-2">
-                      <h3 className="text-xs font-heading font-bold uppercase tracking-wider text-text-muted">
-                        Risks &amp; Action Items
-                      </h3>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {payload.risksOrActions.map((r, i) => (
-                          <div key={i} className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1">
-                            <span className="text-[10px] font-mono font-bold uppercase text-[#D97706]">
-                              {r.type}
-                            </span>
-                            <div className="text-text-main">{r.item}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Limitations Box */}
-                  {(payload.limitations || []).length > 0 && (
-                    <div className="p-3.5 rounded-xl bg-surface-subtle border border-border-default text-xs text-text-muted flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <div className="font-semibold text-text-main">Scope &amp; Limitations</div>
-                        {payload.limitations.map((l, i) => (
-                          <div key={i}>• {l}</div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {activeSummary?.status === 'failed' && !isPolling && (
-              <div className="bg-surface border border-danger/40 rounded-[22px] p-4 flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2 text-danger">
+            {activeSummary?.status === 'failed' && !isPolling ? (
+              <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/35 flex items-center justify-between text-xs text-[#C63623]">
+                <div className="flex items-center gap-2">
                   <XCircle className="w-4 h-4 shrink-0" />
                   <span>{activeSummary.summaryPayload?.error || 'Summarization job failed.'}</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleGenerateSummary}
-                  className="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold"
+                  className="px-3 py-1.5 rounded-xl bg-[#FF5A45] text-white font-semibold"
                 >
                   Retry
                 </button>
               </div>
+            ) : payload && activeSummary?.status === 'completed' ? (
+              <div className="space-y-6">
+                {/* Metadata Strip */}
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-[#5C5B56]">
+                  <span>{payload.documentCount} document(s) synthesized</span>
+                  <span>&middot;</span>
+                  <span>{activeSummary.citations.length} verified citations</span>
+                  <span>&middot;</span>
+                  <span>Target: {activeSummary.outputLanguage.toUpperCase()}</span>
+                </div>
+
+                {/* Editorial Paper Headline */}
+                <h2 className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-[#1B1B1B] capitalize">
+                  {activeSummary.style.replace(/_/g, ' ')} Synthesis
+                </h2>
+
+                {canvasTab === 'structured' && (
+                  <>
+                    {/* 1. Executive Overview */}
+                    <div className="space-y-2.5">
+                      <h3 className="text-sm font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                        <span className="w-1.5 h-4 rounded-full bg-[#FF5A45]" />
+                        <span>1. Executive Overview</span>
+                      </h3>
+                      <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-sm leading-relaxed text-[#1B1B1B]">
+                        {payload.overview}
+                      </div>
+                    </div>
+
+                    {/* 2. Core Key Findings */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                          <span className="w-1.5 h-4 rounded-full bg-[#1B1B1B]" />
+                          <span>2. Core Key Findings</span>
+                        </h3>
+                        <span className="text-[11px] text-[#7A7870]">Verified page provenance</span>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {(payload.keyFindings || []).map((f, idx) => (
+                          <div
+                            key={idx}
+                            className="p-4 rounded-2xl bg-white border border-[#E6E4DF] flex items-start gap-3.5 text-xs"
+                          >
+                            <span className="w-6 h-6 rounded-full bg-[#F0EFEB] text-[#5C5B56] font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">
+                              {idx + 1}
+                            </span>
+                            <div className="space-y-2 flex-1">
+                              <div className="text-[13px] text-[#1B1B1B] leading-relaxed">{f.point}</div>
+                              {f.citations?.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {f.citations.map((cIdx) => {
+                                    const cit = citationMap.get(cIdx);
+                                    return (
+                                      <span
+                                        key={cIdx}
+                                        className="px-2 py-0.5 rounded-md bg-[#F6F5F0] border border-[#E6E4DF] text-[#1B1B1B] font-mono text-[10px]"
+                                      >
+                                        p. {cit?.page ?? cIdx} &#8599; {cit?.documentTitle ? `(${cit.documentTitle})` : ''}
+                                      </span>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 3. Extracted Benchmarks / Metrics */}
+                    {(payload.keyMetricsAndDates || []).length > 0 && (
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                          <span className="w-1.5 h-4 rounded-full bg-[#D97706]" />
+                          <span>3. Extracted Metrics &amp; Dates</span>
+                        </h3>
+                        <div className="overflow-x-auto rounded-2xl border border-[#E6E4DF]">
+                          <table className="w-full text-xs border-collapse min-w-[480px]">
+                            <thead>
+                              <tr className="bg-[#FAF9F5] border-b border-[#E6E4DF] text-left text-[11px] uppercase tracking-wider text-[#5C5B56]">
+                                <th className="py-2.5 px-4 font-semibold">Metric Dimension</th>
+                                <th className="py-2.5 px-4 font-semibold">Measured Value</th>
+                                <th className="py-2.5 px-4 font-semibold">Citation</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#ECEAE2]">
+                              {payload.keyMetricsAndDates.map((m, i) => (
+                                <tr key={i} className="hover:bg-[#FAF9F5]/60">
+                                  <td className="py-2.5 px-4 font-semibold text-[#1B1B1B]">{m.label}</td>
+                                  <td className="py-2.5 px-4 font-mono text-[#C63623] font-semibold">{m.value}</td>
+                                  <td className="py-2.5 px-4 font-mono text-[#5C5B56]">
+                                    {m.citation ? `[${m.citation}]` : '-'}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {canvasTab === 'citations' && (
+                  <div className="space-y-2.5">
+                    {activeSummary.citations.map((cit) => (
+                      <div key={cit.index} className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs space-y-1">
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="font-bold text-[#C63623]">[{cit.index}] {cit.documentTitle}</span>
+                          <span className="text-[#5C5B56]">Page {cit.page}</span>
+                        </div>
+                        <p className="text-[#1B1B1B] leading-relaxed">{cit.excerpt}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {canvasTab === 'risks' && (
+                  <div className="space-y-3">
+                    {(payload.risksOrActions || []).length === 0 ? (
+                      <div className="p-6 text-center text-xs text-[#7A7870]">
+                        No specific risk flags or action items detected for this run.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {payload.risksOrActions.map((r, i) => (
+                          <div key={i} className="p-3.5 rounded-2xl bg-[#FFF7ED] border border-[#FDBA74]/50 text-xs space-y-1">
+                            <span className="text-[10px] font-mono font-bold uppercase text-[#D97706]">
+                              {r.type}
+                            </span>
+                            <div className="text-[#1B1B1B] leading-relaxed">{r.item}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {(payload.limitations || []).length > 0 && (
+                      <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs text-[#5C5B56] flex items-start gap-2">
+                        <AlertCircle className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <div className="font-semibold text-[#1B1B1B]">Scope &amp; Limitations</div>
+                          {payload.limitations.map((l, i) => (
+                            <div key={i}>&bull; {l}</div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="py-16 text-center space-y-3 max-w-md mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-heading font-bold text-[#1B1B1B]">
+                  Configure intake &amp; synthesis mode
+                </h3>
+                <p className="text-xs text-[#5C5B56] leading-relaxed">
+                  Select or drop one or more documents on the left rail, pick a summary style and target language, and generate a citation-grounded executive synthesis here.
+                </p>
+                {documents.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => refreshDocuments()}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B]"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Refresh Workspace Files</span>
+                  </button>
+                )}
+              </div>
             )}
-          </>
-        )}
+          </section>
+        </div>
       </div>
     </div>
   );

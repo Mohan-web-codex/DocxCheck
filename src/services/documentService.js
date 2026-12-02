@@ -283,6 +283,8 @@ class DocumentService {
       const pageOcrConfidence =
         p.ocrConfidence !== undefined && p.ocrConfidence !== null ? Number(p.ocrConfidence) : null;
       const pageLowConfSpans = Array.isArray(p.ocrLowConfidenceSpans) ? p.ocrLowConfidenceSpans : [];
+      const needsOcrReview = Boolean(p.needsOcrReview);
+      const ocrWarning = p.ocrWarning ? String(p.ocrWarning) : null;
 
       const pageRecord = {
         id: pageId,
@@ -294,6 +296,8 @@ class DocumentService {
         ocrApplied: pageOcrApplied,
         ocrConfidence: pageOcrConfidence,
         ocrLowConfidenceSpans: pageLowConfSpans,
+        needsOcrReview,
+        ocrWarning,
         createdAt: new Date().toISOString(),
       };
       this.pages.set(pageId, pageRecord);
@@ -304,9 +308,10 @@ class DocumentService {
           await pool.query(
             `INSERT INTO document_pages (
                id, document_version_id, page_number, raw_text, normalized_text,
-               has_handwriting, ocr_applied, ocr_confidence, ocr_low_confidence_spans
+               has_handwriting, ocr_applied, ocr_confidence, ocr_low_confidence_spans,
+               needs_ocr_review, ocr_warning
              )
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11)
              ON CONFLICT (document_version_id, page_number)
              DO UPDATE SET
                raw_text = $4,
@@ -314,7 +319,9 @@ class DocumentService {
                has_handwriting = $6,
                ocr_applied = $7,
                ocr_confidence = $8,
-               ocr_low_confidence_spans = $9::jsonb;`,
+               ocr_low_confidence_spans = $9::jsonb,
+               needs_ocr_review = $10,
+               ocr_warning = $11;`,
             [
               pageId,
               versionId,
@@ -325,6 +332,8 @@ class DocumentService {
               pageRecord.ocrApplied,
               pageRecord.ocrConfidence,
               JSON.stringify(pageRecord.ocrLowConfidenceSpans),
+              pageRecord.needsOcrReview,
+              pageRecord.ocrWarning,
             ]
           );
         } catch (dbErr) {
@@ -400,10 +409,28 @@ class DocumentService {
       const pool = getPool();
       if (pool) {
         try {
-          await pool.query(
-            `UPDATE documents SET is_deleted = true, updated_at = NOW() WHERE id = $1 AND workspace_id = $2;`,
+          const verRows = await pool.query(
+            `SELECT version_number, sha256, storage_path FROM document_versions WHERE document_id = $1 AND workspace_id = $2;`,
             [documentId, workspaceId]
           );
+          const storageDeletes = [];
+          for (const vr of verRows.rows) {
+            if (vr.storage_path) {
+              storageDeletes.push(storageService.deleteObject('documents-private', vr.storage_path).catch(() => {}));
+              storageDeletes.push(storageService.deleteObject('quarantine-private', vr.storage_path).catch(() => {}));
+            }
+            if (vr.version_number && vr.sha256) {
+              const permPath = `documents/${workspaceId}/${documentId}/v${vr.version_number}/${vr.sha256}.bin`;
+              storageDeletes.push(storageService.deleteObject('documents-private', permPath).catch(() => {}));
+            }
+          }
+          await Promise.allSettled([
+            ...storageDeletes,
+            pool.query(
+              `UPDATE documents SET is_deleted = true, updated_at = NOW() WHERE id = $1 AND workspace_id = $2;`,
+              [documentId, workspaceId]
+            ),
+          ]);
         } catch (dbErr) {
           console.error('[DocumentService] DB deleteDocument error:', dbErr.message);
         }
@@ -419,6 +446,10 @@ class DocumentService {
         if (ver.storagePath) {
           await storageService.deleteObject('documents-private', ver.storagePath);
           await storageService.deleteObject('quarantine-private', ver.storagePath);
+        }
+        if (ver.versionNumber && ver.sha256) {
+          const permPath = `documents/${workspaceId}/${documentId}/v${ver.versionNumber}/${ver.sha256}.bin`;
+          await storageService.deleteObject('documents-private', permPath);
         }
         for (const [pId, pRec] of this.pages.entries()) {
           if (pRec.documentVersionId === vId) this.pages.delete(pId);

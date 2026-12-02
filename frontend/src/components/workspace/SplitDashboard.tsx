@@ -33,6 +33,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
   const { documents, quotas, authStatus, refreshDocuments, refreshQuotas } = useWorkspace();
 
   const [viewMode, setViewMode] = useState<'hero' | 'split'>(initialDocId ? 'split' : 'hero');
+  const [mobilePane, setMobilePane] = useState<'chat' | 'document'>('chat');
   const [activeDocumentId, setActiveDocumentId] = useState<string | null>(initialDocId);
   const [highlightedPrompt, setHighlightedPrompt] = useState<string>('');
   const [heroPrompt, setHeroPrompt] = useState<string>('');
@@ -121,6 +122,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
     setTargetPage(citation.page);
     setHighlightedCitation(citation);
     setViewMode('split');
+    setMobilePane('document');
   };
 
   const handleHeroSubmit = (e?: React.FormEvent) => {
@@ -307,7 +309,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
 
           {/* Explore with Ask Doc — 3 Feature Cards matching Html -> Body.png */}
           <div className="space-y-4 pt-2">
-            <h2 className="text-lg font-heading font-bold text-[#1B1B1B]">
+            <h2 className="text-[18px] font-heading font-bold text-[#1B1B1B] tracking-tight">
               Explore with Ask Doc
             </h2>
 
@@ -315,36 +317,40 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 1: Compare */}
               <Link
                 href="/workspace/compare"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
               >
-                <div className="space-y-4">
+                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#FFE5DB]/55" />
+                <div className="relative space-y-4">
                   <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]/15 text-[#FF5A45] flex items-center justify-center shrink-0">
                       <GitCompareArrows className="w-4 h-4" />
                     </span>
-                    <span className="text-sm font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
                       Compare Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2.5">
-                    <div className="text-[11px] font-medium text-[#5C5B56]">Side-by-side matrix</div>
+                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2.5">
+                    <div className="text-[11px] font-medium text-[#5C5B56] flex items-center gap-1.5">
+                      <span className="font-mono text-[#7A7870]">⇄</span>
+                      <span>v3 vs v4 Draft</span>
+                    </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="p-2 rounded-lg bg-white border border-[#ECEAE2] space-y-1.5">
+                      <div className="p-2 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
                         <div className="h-1.5 w-3/4 rounded bg-[#E6E4DF]" />
                         <div className="h-2 w-full rounded bg-[#FF5A45]/25" />
                         <div className="h-1.5 w-2/3 rounded bg-[#E6E4DF]" />
                       </div>
-                      <div className="p-2 rounded-lg bg-white border border-[#ECEAE2] space-y-1.5">
+                      <div className="p-2 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
                         <div className="h-1.5 w-3/4 rounded bg-[#E6E4DF]" />
-                        <div className="h-2 w-full rounded bg-[#FF5A45]" />
+                        <div className="h-2 w-full rounded bg-[#D9381E]" />
                         <div className="h-1.5 w-1/2 rounded bg-[#E6E4DF]" />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#C63623] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="relative text-xs font-semibold text-[#C63623] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore comparison</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -353,38 +359,39 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 2: Translate */}
               <Link
                 href="/workspace/summarize-translate?mode=translate"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
               >
-                <div className="space-y-4">
+                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#ECEAE2]/65" />
+                <div className="relative space-y-4">
                   <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#F0EFEB] text-[#1B1B1B] flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#EAE8E1] text-[#1B1B1B] flex items-center justify-center shrink-0">
                       <Languages className="w-4 h-4" />
                     </span>
-                    <span className="text-sm font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
                       Translate Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2.5">
+                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2.5">
                     <div className="flex items-center justify-between text-[11px] text-[#5C5B56]">
                       <span>Layout Preserved</span>
                       <span className="inline-flex items-center gap-1 font-mono font-bold">
                         <span className="px-1.5 py-0.5 rounded bg-white border border-[#E6E4DF] text-[#1B1B1B]">EN</span>
                         <span>⇄</span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#1B1B1B] text-white">TA</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#1B1B1B] text-white">DE</span>
                       </span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="font-semibold text-[#1B1B1B]">Confidentiality Clause</span>
-                        <span className="text-[#1F7A54] font-mono text-[10px]">Aligned</span>
+                        <span className="text-[#1F7A54] font-mono text-[10px]">100% matched</span>
                       </div>
                       <div className="h-1.5 w-full rounded bg-[#ECEAE2]" />
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#1B1B1B] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="relative text-xs font-semibold text-[#1B1B1B] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore translation</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -393,36 +400,37 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 3: Summarize */}
               <Link
                 href="/workspace/summarize-translate?mode=summarize"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
               >
-                <div className="space-y-4">
+                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#FEF2E2]/70" />
+                <div className="relative space-y-4">
                   <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#FEF2E2] text-[#D97706] flex items-center justify-center shrink-0">
+                    <span className="w-10 h-10 rounded-xl bg-[#FDE8D2] text-[#D97706] flex items-center justify-center shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </span>
-                    <span className="text-sm font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
                       Summarize Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2 text-[11px] text-[#1B1B1B]">
-                    <div className="text-[#5C5B56] font-medium">Cited Executive Brief</div>
+                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2 text-[11px] text-[#1B1B1B]">
+                    <div className="text-[#5C5B56] font-medium">Read time: 2m</div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3 h-3 text-[#C63623] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
                       <span className="truncate">Grounded page-cited findings</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3 h-3 text-[#C63623] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
                       <span className="truncate">Extracted key metrics table</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3 h-3 text-[#C63623] shrink-0" />
-                      <span className="truncate">One-click multilingual translation</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
+                      <span className="truncate">Multi-doc cross synthesis</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#D97706] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="relative text-xs font-semibold text-[#D97706] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore summarization</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -435,34 +443,69 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
   }
 
   return (
-    <div className="flex-1 w-full h-[calc(100vh-64px)] flex flex-col md:flex-row overflow-hidden">
-      <DocumentViewer
-        documents={documents}
-        activeDocumentId={activeDocumentId}
-        onSelectDocument={(id) => {
-          setActiveDocumentId(id);
-          setTargetPage(1);
-          setHighlightedCitation(null);
-        }}
-        localPreviewUrl={initialFileUrl}
-        targetPage={targetPage}
-        highlightedCitation={highlightedCitation}
-        onClearHighlight={() => setHighlightedCitation(null)}
-        onUploadFiles={handleUploadFiles}
-        onActionSummarize={(text) => setHighlightedPrompt(`Summarize this excerpt with citations:\n"${text}"`)}
-        onActionTranslate={(text) => setHighlightedPrompt(`Translate and explain this excerpt:\n"${text}"`)}
-        onActionAskAi={(text) => setHighlightedPrompt(`Explain this passage in context:\n"${text}"`)}
-      />
+    <div className="flex-1 w-full lg:h-[calc(100vh-64px)] flex flex-col lg:flex-row overflow-hidden">
+      {/* Mobile Split Switcher (< lg) */}
+      <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#E6E4DF] flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          onClick={() => setMobilePane('chat')}
+          className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
+            mobilePane === 'chat' ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+          }`}
+        >
+          Chat &amp; Inspector
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('document')}
+          className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
+            mobilePane === 'document' ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+          }`}
+        >
+          Document Reader
+        </button>
+      </div>
 
-      <InteractivePanel
-        initialPrompt={highlightedPrompt}
-        pendingAutoSubmit={pendingAutoSubmit}
-        onBackToHero={() => setViewMode('hero')}
-        activeDocumentId={activeDocumentId}
-        onSelectCitation={handleSelectCitation}
-        onUploadFiles={handleUploadFiles}
-        uploadStates={uploadStates}
-      />
+      <div className={`${mobilePane === 'document' ? 'flex' : 'hidden lg:flex'} flex-1 min-w-0 min-h-0`}>
+        <DocumentViewer
+          documents={documents}
+          activeDocumentId={activeDocumentId}
+          onSelectDocument={(id) => {
+            setActiveDocumentId(id);
+            setTargetPage(1);
+            setHighlightedCitation(null);
+          }}
+          localPreviewUrl={initialFileUrl}
+          targetPage={targetPage}
+          highlightedCitation={highlightedCitation}
+          onClearHighlight={() => setHighlightedCitation(null)}
+          onUploadFiles={handleUploadFiles}
+          onActionSummarize={(text) => {
+            setHighlightedPrompt(`Summarize this excerpt with citations:\n"${text}"`);
+            setMobilePane('chat');
+          }}
+          onActionTranslate={(text) => {
+            setHighlightedPrompt(`Translate and explain this excerpt:\n"${text}"`);
+            setMobilePane('chat');
+          }}
+          onActionAskAi={(text) => {
+            setHighlightedPrompt(`Explain this passage in context:\n"${text}"`);
+            setMobilePane('chat');
+          }}
+        />
+      </div>
+
+      <div className={`${mobilePane === 'chat' ? 'flex' : 'hidden lg:flex'} min-h-0`}>
+        <InteractivePanel
+          initialPrompt={highlightedPrompt}
+          pendingAutoSubmit={pendingAutoSubmit}
+          onBackToHero={() => setViewMode('hero')}
+          activeDocumentId={activeDocumentId}
+          onSelectCitation={handleSelectCitation}
+          onUploadFiles={handleUploadFiles}
+          uploadStates={uploadStates}
+        />
+      </div>
     </div>
   );
 };

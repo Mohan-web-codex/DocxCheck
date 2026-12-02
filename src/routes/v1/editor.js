@@ -115,9 +115,11 @@ function createEditorRouter(authMiddleware) {
         format
       );
 
+      const buf = Buffer.isBuffer(exported.buffer) ? exported.buffer : Buffer.from(String(exported.buffer || ''), 'utf8');
       res.setHeader('Content-Type', exported.mimeType);
       res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
-      res.send(exported.buffer);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       next(err);
     }

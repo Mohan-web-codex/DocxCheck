@@ -203,6 +203,8 @@ class OcrService {
 
       const embeddedImages = this.shouldUseStub() ? [] : this._extractEmbeddedImagesFromPdf(buffer);
       let anyOcrApplied = false;
+      let anyNeedsReview = false;
+      const warnings = [];
       const confValues = [];
       const updatedPages = [];
 
@@ -212,13 +214,22 @@ class OcrService {
 
         if (trimmedLen < LOW_TEXT_PDF_CHAR_THRESHOLD) {
           let ocrRes = null;
+          let pageWarning = null;
+
           if (this.shouldUseStub()) {
             ocrRes = this._runDeterministicTestStub(buffer, { flagLowConfidence });
           } else if (embeddedImages[i] || embeddedImages[0]) {
-            ocrRes = await this.recognizeImage(embeddedImages[i] || embeddedImages[0], {
-              languages,
-              flagLowConfidence,
-            });
+            try {
+              // Strictly OCR decoded raster JPEG slices — never raw .pdf bytes
+              ocrRes = await this.recognizeImage(embeddedImages[i] || embeddedImages[0], {
+                languages,
+                flagLowConfidence,
+              });
+            } catch (ocrErr) {
+              pageWarning = `OCR worker could not process embedded raster stream on page ${page.pageNumber || i + 1}: ${ocrErr.message}`;
+            }
+          } else {
+            pageWarning = `Scanned PDF page ${page.pageNumber || i + 1} has < ${LOW_TEXT_PDF_CHAR_THRESHOLD} chars and no extractable embedded JPEG streams; manual OCR review or image upload recommended.`;
           }
 
           if (ocrRes && ocrRes.text) {
@@ -231,6 +242,22 @@ class OcrService {
               ocrApplied: true,
               ocrConfidence: ocrRes.confidence,
               ocrLowConfidenceSpans: ocrRes.lowConfidenceSpans,
+              needsOcrReview: false,
+              ocrWarning: null,
+            });
+            continue;
+          }
+
+          if (pageWarning) {
+            anyNeedsReview = true;
+            warnings.push(pageWarning);
+            updatedPages.push({
+              ...page,
+              ocrApplied: false,
+              ocrConfidence: null,
+              ocrLowConfidenceSpans: [],
+              needsOcrReview: true,
+              ocrWarning: pageWarning,
             });
             continue;
           }
@@ -241,6 +268,8 @@ class OcrService {
           ocrApplied: false,
           ocrConfidence: null,
           ocrLowConfidenceSpans: [],
+          needsOcrReview: false,
+          ocrWarning: null,
         });
       }
 
@@ -257,6 +286,8 @@ class OcrService {
         totalChars: fullText.length,
         ocrApplied: anyOcrApplied,
         ocrConfidence: avgConf,
+        needsOcrReview: anyNeedsReview,
+        ocrWarning: warnings.length > 0 ? warnings.join(' ') : null,
       };
     }
 

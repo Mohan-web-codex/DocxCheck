@@ -308,13 +308,21 @@ export const SettingsClient: React.FC = () => {
         </div>
       )}
 
-      {/* Live Quota Progress Bars */}
+      {/* Live Quota Progress Bars matching Settings.png */}
       {quotaBars.length > 0 && (
-        <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1B1B1B] font-heading">
-              Usage &amp; Daily Quotas
-            </h2>
+        <div className="p-6 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold text-[#1B1B1B] font-heading">Usage &amp; Daily Quotas</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#F0EFEB] text-[10px] font-mono font-semibold text-[#5C5B56]">
+                  {isGuest ? 'Guest Plan · Daily Reset' : 'Free Account · Expanded'}
+                </span>
+              </div>
+              <p className="text-xs text-[#5C5B56] mt-0.5">
+                Daily computation, Auto-OCR parsing, and model invocation limits across your workspace.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => openUpgradeModal()}
@@ -324,24 +332,28 @@ export const SettingsClient: React.FC = () => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {quotaBars.map((q) => {
               const pct = q.max > 0 ? Math.min(100, Math.round((q.used / q.max) * 100)) : 0;
               return (
-                <div key={q.label} className="p-3.5 rounded-xl bg-[#FAF9F5] border border-black/5 space-y-2">
+                <div key={q.label} className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-[#1B1B1B]">{q.label}</span>
-                    <span className="font-mono text-[#1B1B1B]/70 tabular-nums">
+                    <span className="font-mono font-bold text-[#1B1B1B] tabular-nums">
                       {q.used} / {q.max}
                     </span>
                   </div>
-                  <div className="h-2 rounded-full bg-black/5 overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#ECEAE2] overflow-hidden">
                     <div
-                      className={`h-full rounded-full ${
-                        pct >= 90 ? 'bg-[#FF5A45]' : pct >= 60 ? 'bg-[#9D92F4]' : 'bg-[#85CDAE]'
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        pct >= 80 ? 'bg-[#C63623]' : 'bg-[#1B1B1B]'
                       }`}
                       style={{ width: `${Math.max(4, pct)}%` }}
                     />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-mono text-[#7A7870]">
+                    <span>Daily quota</span>
+                    <span className={pct >= 80 ? 'text-[#C63623] font-bold' : ''}>{pct}%</span>
                   </div>
                 </div>
               );
@@ -350,23 +362,25 @@ export const SettingsClient: React.FC = () => {
         </div>
       )}
 
-      {/* Language & Auto-OCR Preferences */}
+      {/* Single-Column Full-Width Settings Stack matching DocxCheck — Platform Settings & Workspace Calibration.png */}
       {form && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Language Preferences */}
-          <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <Languages className="w-4 h-4 text-[#9D92F4]" />
-              <h2 className="text-sm font-bold text-[#1B1B1B] font-display">Language Defaults</h2>
+        <div className="space-y-6">
+          {/* Card 1: Language & Backend Auto-OCR */}
+          <div className="p-6 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-5">
+            <div>
+              <h2 className="text-base font-bold text-[#1B1B1B] font-heading">Language &amp; Backend Auto-OCR</h2>
+              <p className="text-xs text-[#5C5B56] mt-0.5">
+                Configure interface localization, translation defaults, and backend Tesseract Auto-OCR recognition pipelines.
+              </p>
             </div>
 
-            <div className="space-y-3 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div>
-                <label className="block font-semibold text-[#1B1B1B]/80 mb-1">UI Language</label>
+                <label className="block font-semibold text-[#1B1B1B] mb-1.5">Interface Language</label>
                 <select
                   value={form.ui_language}
                   onChange={(e) => setForm({ ...form, ui_language: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-black/10 bg-[#FAF9F5] text-[#1B1B1B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E4DF] bg-[#FAF9F5] text-[#1B1B1B]"
                 >
                   {UI_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -377,11 +391,11 @@ export const SettingsClient: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1B1B1B]/80 mb-1">Default Ask Doc AI Language</label>
+                <label className="block font-semibold text-[#1B1B1B] mb-1.5">Default AI Response Language</label>
                 <select
                   value={form.default_ai_language}
                   onChange={(e) => setForm({ ...form, default_ai_language: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-black/10 bg-[#FAF9F5] text-[#1B1B1B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E4DF] bg-[#FAF9F5] text-[#1B1B1B]"
                 >
                   {UI_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -392,13 +406,11 @@ export const SettingsClient: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1B1B1B]/80 mb-1">
-                  Default Translation Target Language
-                </label>
+                <label className="block font-semibold text-[#1B1B1B] mb-1.5">Default Translation Target</label>
                 <select
                   value={form.default_translation_language}
                   onChange={(e) => setForm({ ...form, default_translation_language: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-black/10 bg-[#FAF9F5] text-[#1B1B1B]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E6E4DF] bg-[#FAF9F5] text-[#1B1B1B]"
                 >
                   {UI_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -408,64 +420,41 @@ export const SettingsClient: React.FC = () => {
                 </select>
               </div>
             </div>
-          </div>
 
-          {/* Default Backend Auto-OCR Settings */}
-          <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ScanText className="w-4 h-4 text-[#85CDAE]" />
-                <h2 className="text-sm font-bold text-[#1B1B1B] font-display">
-                  Default Backend Auto-OCR (Tesseract.js WASM)
-                </h2>
+            {/* Inner Warm Subcard: Backend Auto-OCR Pipeline */}
+            <div className="p-5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#1B1B1B]">
+                    Backend Auto-OCR Pipeline (Tesseract.js WASM)
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      form.auto_ocr_enabled ? 'bg-[#85CDAE]/25 text-[#1F7A54]' : 'bg-[#ECEAE2] text-[#5C5B56]'
+                    }`}
+                  >
+                    {form.auto_ocr_enabled ? 'Active for uploads' : 'Disabled'}
+                  </span>
+                </div>
+
+                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#1B1B1B]">
+                  <input
+                    type="checkbox"
+                    checked={form.auto_ocr_enabled}
+                    onChange={(e) => setForm({ ...form, auto_ocr_enabled: e.target.checked })}
+                    className="rounded border-[#D6D3CB]"
+                  />
+                  <span>Auto-OCR scanned files</span>
+                </label>
               </div>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                  form.auto_ocr_enabled ? 'bg-[#85CDAE]/25 text-[#1B1B1B]' : 'bg-[#F0EFEB] text-[#1B1B1B]/50'
-                }`}
-              >
-                {form.auto_ocr_enabled ? 'ACTIVE' : 'DISABLED'}
-              </span>
-            </div>
 
-            <div className="space-y-3 text-xs">
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5 cursor-pointer">
-                <div>
-                  <div className="font-semibold text-[#1B1B1B]">Automatically OCR scanned PDFs &amp; images</div>
-                  <div className="text-[11px] text-[#1B1B1B]/60">
-                    Triggers automatically during upload ingestion when pages have &lt; 30 characters.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.auto_ocr_enabled}
-                  onChange={(e) => setForm({ ...form, auto_ocr_enabled: e.target.checked })}
-                  className="rounded border-black/20"
-                />
-              </label>
-
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5 cursor-pointer">
-                <div>
-                  <div className="font-semibold text-[#1B1B1B]">Flag low-confidence OCR tokens (&lt; 75%)</div>
-                  <div className="text-[11px] text-[#1B1B1B]/60">
-                    Stores bounding spans in page metadata for human review.
-                  </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={form.flag_low_confidence_ocr}
-                  onChange={(e) => setForm({ ...form, flag_low_confidence_ocr: e.target.checked })}
-                  className="rounded border-black/20"
-                />
-              </label>
-
-              <div>
-                <div className="font-semibold text-[#1B1B1B]/80 mb-1.5">Default OCR Script Priority</div>
-                <div className="flex flex-wrap gap-1.5 mb-2.5">
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-[#1B1B1B]">Default OCR Script Priority</div>
+                <div className="flex flex-wrap gap-2">
                   {[
                     { label: 'English + Tamil', langs: ['eng', 'tam'] },
                     { label: 'Hindi + English', langs: ['hin', 'eng'] },
-                    { label: 'Multi-Script Indic', langs: ['eng', 'tam', 'hin', 'tel', 'mal', 'kan'] },
+                    { label: 'Auto-Detect Full Indic Script', langs: ['eng', 'tam', 'hin', 'tel', 'mal', 'kan'] },
                   ].map((preset) => {
                     const active =
                       preset.langs.length === (form.ocr_languages || []).length &&
@@ -475,10 +464,10 @@ export const SettingsClient: React.FC = () => {
                         key={preset.label}
                         type="button"
                         onClick={() => setForm({ ...form, ocr_languages: preset.langs })}
-                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                           active
                             ? 'bg-[#1B1B1B] text-white'
-                            : 'bg-[#F0EFEB] text-[#5C5B56] hover:text-[#1B1B1B]'
+                            : 'bg-white border border-[#E6E4DF] text-[#5C5B56] hover:text-[#1B1B1B]'
                         }`}
                       >
                         {preset.label}
@@ -486,87 +475,184 @@ export const SettingsClient: React.FC = () => {
                     );
                   })}
                 </div>
-                <div className="font-semibold text-[#1B1B1B]/80 mb-1.5">OCR Recognition Languages</div>
-                <div className="flex flex-wrap gap-1.5">
-                  {OCR_LANGUAGE_CHOICES.map((lang) => {
-                    const active = (form.ocr_languages || []).includes(lang.code);
-                    return (
-                      <button
-                        key={lang.code}
-                        type="button"
-                        onClick={() => handleToggleOcrLang(lang.code)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
-                          active
-                            ? 'bg-[#1B1B1B] text-white border-[#1B1B1B]'
-                            : 'bg-[#FAF9F5] text-[#1B1B1B]/70 border-black/10'
-                        }`}
-                      >
-                        {lang.label}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {OCR_LANGUAGE_CHOICES.map((lang) => {
+                  const active = (form.ocr_languages || []).includes(lang.code);
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => handleToggleOcrLang(lang.code)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                        active
+                          ? 'bg-[#1B1B1B] text-white border-[#1B1B1B]'
+                          : 'bg-white text-[#5C5B56] border-[#E6E4DF]'
+                      }`}
+                    >
+                      {lang.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <label className="pt-2 border-t border-[#ECEAE2] flex items-center justify-between gap-4 cursor-pointer text-xs">
+                <div>
+                  <div className="font-semibold text-[#1B1B1B]">Flag low-confidence OCR spans (&lt; 75%)</div>
+                  <div className="text-[11px] text-[#5C5B56]">
+                    Highlights ambiguous characters or low-DPI spans during Comparison and Translation previews.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.flag_low_confidence_ocr}
+                  onChange={(e) => setForm({ ...form, flag_low_confidence_ocr: e.target.checked })}
+                  className="rounded border-[#D6D3CB]"
+                />
+              </label>
             </div>
           </div>
 
-          {/* AI Privacy Mode & Accessibility */}
-          <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <Shield className="w-4 h-4 text-[#FF5A45]" />
-              <h2 className="text-sm font-bold text-[#1B1B1B] font-display">
-                Privacy Mode &amp; Accessibility
-              </h2>
+          {/* Card 2: Privacy & Data Controls */}
+          <div className="p-6 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-5">
+            <div>
+              <h2 className="text-base font-bold text-[#1B1B1B] font-heading">Privacy &amp; Data Controls</h2>
+              <p className="text-xs text-[#5C5B56] mt-0.5">
+                Audit workspace encryption guarantees, AI routing policies, and guest retention schedules.
+              </p>
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block font-semibold text-[#1B1B1B]/80 mb-1">AI Provider Routing Policy</label>
-                <select
-                  value={form.ai_privacy_mode}
-                  onChange={(e) =>
-                    setForm({ ...form, ai_privacy_mode: e.target.value as 'cloud_failover' | 'local_only' })
-                  }
-                  className="w-full px-3.5 py-2 rounded-xl border border-black/10 bg-[#FAF9F5] text-[#1B1B1B]"
-                >
-                  <option value="cloud_failover">Cloud Multi-Provider Failover (Groq / Gemini / OpenRouter)</option>
-                  <option value="local_only">Local / Self-Hosted ML Only (No external LLM calls)</option>
-                </select>
+            <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-start gap-3 text-xs">
+              <Lock className="w-4 h-4 text-[#1B1B1B] shrink-0 mt-0.5" />
+              <div className="text-[#5C5B56] leading-relaxed">
+                <strong className="text-[#1B1B1B]">24-Hour Guest Retention Guarantee:</strong> Strict workspace isolation &middot; Private encrypted storage &middot; All guest files and derived artifacts are scheduled for automated purge 24 hours after session expiry unless linked to a free account.
               </div>
+            </div>
 
-              <label className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5 cursor-pointer">
-                <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4 text-[#1B1B1B]/60" />
-                  <div>
-                    <div className="font-semibold text-[#1B1B1B]">Reduced Motion</div>
-                    <div className="text-[11px] text-[#1B1B1B]/60">
-                      Disables smooth scroll transitions, diff pulse animations, and drawer springs.
-                    </div>
+            <div className="space-y-2.5">
+              <div className="text-xs font-semibold text-[#1B1B1B]">AI Routing &amp; Execution Policy</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, ai_privacy_mode: 'cloud_failover' })}
+                  className={`p-4 rounded-2xl border text-left transition-all space-y-1 ${
+                    form.ai_privacy_mode === 'cloud_failover'
+                      ? 'bg-[#FAF9F5] border-[#FF5A45] ring-1 ring-[#FF5A45]/25'
+                      : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
+                  }`}
+                >
+                  <div className="font-bold text-[#1B1B1B] flex items-center justify-between">
+                    <span>Cloud Multi-Provider Failover</span>
+                    {form.ai_privacy_mode === 'cloud_failover' && <Check className="w-4 h-4 text-[#FF5A45]" />}
+                  </div>
+                  <p className="text-[11px] text-[#5C5B56] leading-relaxed">
+                    Routes grounded prompts across private ML service, Groq, Gemini, and OpenRouter failover tiers.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, ai_privacy_mode: 'local_only' })}
+                  className={`p-4 rounded-2xl border text-left transition-all space-y-1 ${
+                    form.ai_privacy_mode === 'local_only'
+                      ? 'bg-[#FAF9F5] border-[#FF5A45] ring-1 ring-[#FF5A45]/25'
+                      : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
+                  }`}
+                >
+                  <div className="font-bold text-[#1B1B1B] flex items-center justify-between">
+                    <span>Self-Hosted / Deterministic Only</span>
+                    {form.ai_privacy_mode === 'local_only' && <Check className="w-4 h-4 text-[#FF5A45]" />}
+                  </div>
+                  <p className="text-[11px] text-[#5C5B56] leading-relaxed">
+                    Restricts inference strictly to private internal ML endpoints without third-party cloud LLM failover.
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ECEAE2] text-xs">
+              <button
+                type="button"
+                onClick={handleExportMyData}
+                disabled={exporting}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FAF9F5] hover:bg-[#F0EFEB] border border-[#E6E4DF] font-semibold text-[#1B1B1B] transition-colors"
+              >
+                {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>Export My Data (JSON)</span>
+              </button>
+
+              {!confirmPurge ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmPurge(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFF0ED] hover:bg-[#FFE1DB] border border-[#FF5A45]/30 font-semibold text-[#C63623] transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete All Guest Data</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]">
+                  <span className="font-semibold text-[#C63623]">Confirm purge?</span>
+                  <button
+                    type="button"
+                    onClick={handleDeleteGuestData}
+                    disabled={purging}
+                    className="px-3 py-1 rounded-lg bg-[#C63623] text-white font-semibold"
+                  >
+                    {purging ? 'Purging...' : 'Yes, Delete'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmPurge(false)}
+                    className="px-3 py-1 rounded-lg bg-white border border-[#E6E4DF] font-semibold text-[#1B1B1B]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Card 3: Accessibility & Display */}
+          <div className="p-6 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-4">
+            <div>
+              <h2 className="text-base font-bold text-[#1B1B1B] font-heading">Accessibility &amp; Display</h2>
+              <p className="text-xs text-[#5C5B56] mt-0.5">
+                Customize interface density, motion sensitivity, and keyboard navigation shortcuts.
+              </p>
+            </div>
+
+            <div className="divide-y divide-[#ECEAE2] text-xs">
+              <label className="py-3.5 flex items-center justify-between gap-4 cursor-pointer">
+                <div>
+                  <div className="font-semibold text-[#1B1B1B]">Reduced Motion</div>
+                  <div className="text-[11px] text-[#5C5B56]">
+                    Disables smooth scroll transitions, diff pulse animations, and drawer springs.
                   </div>
                 </div>
                 <input
                   type="checkbox"
                   checked={form.reduced_motion}
                   onChange={(e) => setForm({ ...form, reduced_motion: e.target.checked })}
-                  className="rounded border-black/20"
+                  className="rounded border-[#D6D3CB]"
                 />
               </label>
 
-              {/* Interface Density Control */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5">
+              <div className="py-3.5 flex items-center justify-between gap-4">
                 <div>
                   <div className="font-semibold text-[#1B1B1B]">Interface Density</div>
-                  <div className="text-[11px] text-[#1B1B1B]/60">
-                    Adjust table spacing and split-pane padding for contract inspection.
+                  <div className="text-[11px] text-[#5C5B56]">
+                    Adjust table padding and split-pane spacing for detailed document inspection.
                   </div>
                 </div>
-                <div className="inline-flex p-0.5 rounded-full bg-[#ECEAE2]">
+                <div className="inline-flex p-1 rounded-full bg-[#ECEAE2]">
                   {(['comfortable', 'compact'] as const).map((modeOpt) => (
                     <button
                       key={modeOpt}
                       type="button"
                       onClick={() => setDensity(modeOpt)}
-                      className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition-colors ${
+                      className={`px-3.5 py-1 rounded-full text-[11px] font-semibold capitalize transition-colors ${
                         density === modeOpt ? 'bg-white text-[#1B1B1B] shadow-2xs' : 'text-[#5C5B56]'
                       }`}
                     >
@@ -576,92 +662,21 @@ export const SettingsClient: React.FC = () => {
                 </div>
               </div>
 
-              {/* Keyboard Shortcuts Reference Trigger */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5">
+              <div className="pt-3.5 flex items-center justify-between gap-4">
                 <div>
                   <div className="font-semibold text-[#1B1B1B]">Keyboard Shortcuts Quick Reference</div>
-                  <div className="text-[11px] text-[#1B1B1B]/60">
-                    Navigation keybindings for sidebar, inspector, and shortcuts (press ?).
+                  <div className="text-[11px] text-[#5C5B56]">
+                    Power-user keybindings for sidebar collapse, inspector toggle, and shortcuts modal (press ?).
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsShortcutsModalOpen(true)}
-                  className="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[11px] font-semibold text-[#1B1B1B]"
+                  className="px-3.5 py-1.5 rounded-full bg-[#FAF9F5] border border-[#E6E4DF] hover:border-[#1B1B1B] text-[11px] font-semibold text-[#1B1B1B] shrink-0"
                 >
                   View Bindings
                 </button>
               </div>
-            </div>
-          </div>
-
-          {/* Data Export & Deletion Controls */}
-          <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <Lock className="w-4 h-4 text-[#1B1B1B]" />
-              <h2 className="text-sm font-bold text-[#1B1B1B] font-display">
-                Data Governance &amp; Purge Controls
-              </h2>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <button
-                type="button"
-                onClick={handleExportMyData}
-                disabled={exporting}
-                className="w-full flex items-center justify-between p-3.5 rounded-xl bg-[#FAF9F5] hover:bg-[#F0EFEB] border border-black/10 text-left transition-colors"
-              >
-                <div>
-                  <div className="font-semibold text-[#1B1B1B]">Export My Workspace Data (JSON)</div>
-                  <div className="text-[11px] text-[#1B1B1B]/60">
-                    Downloads document metadata, settings, revisions, and run history.
-                  </div>
-                </div>
-                {exporting ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[#1B1B1B]" />
-                ) : (
-                  <Download className="w-4 h-4 text-[#1B1B1B]" />
-                )}
-              </button>
-
-              {!confirmPurge ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmPurge(true)}
-                  className="w-full flex items-center justify-between p-3.5 rounded-xl bg-[#FF5A45]/10 hover:bg-[#FF5A45]/15 border border-[#FF5A45]/30 text-left transition-colors"
-                >
-                  <div>
-                    <div className="font-semibold text-[#FF5A45]">Delete All Workspace Data</div>
-                    <div className="text-[11px] text-[#FF5A45]/80">
-                      Permanently deletes your documents, chunks, revisions, runs, and storage objects.
-                    </div>
-                  </div>
-                  <Trash2 className="w-4 h-4 text-[#FF5A45]" />
-                </button>
-              ) : (
-                <div className="p-3.5 rounded-xl bg-[#FF5A45]/15 border border-[#FF5A45] space-y-2.5">
-                  <div className="font-bold text-[#FF5A45]">
-                    Confirm irreversible purge of all documents &amp; history in your workspace?
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleDeleteGuestData}
-                      disabled={purging}
-                      className="px-4 py-1.5 rounded-lg bg-[#FF5A45] text-white font-semibold"
-                    >
-                      {purging ? 'Purging...' : 'Yes, Delete All Data'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmPurge(false)}
-                      className="px-4 py-1.5 rounded-lg bg-white text-[#1B1B1B] font-semibold border border-black/10"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

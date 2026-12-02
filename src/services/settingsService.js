@@ -256,30 +256,65 @@ class SettingsService {
     }
 
     const docs = await documentService.listDocuments(workspaceId, { limit: 100, offset: 0 });
-    let deletedDocuments = 0;
-
-    for (const doc of docs) {
-      const ok = await documentService.deleteDocument(doc.id, workspaceId);
-      if (ok) deletedDocuments++;
-      await chunkingService.deleteChunksForDocument(doc.id).catch(() => {});
-    }
+    const docResults = await Promise.all(
+      docs.map(async (doc) => {
+        const ok = await documentService.deleteDocument(doc.id, workspaceId);
+        await chunkingService.deleteChunksForDocument(doc.id).catch(() => {});
+        return ok ? 1 : 0;
+      })
+    );
+    const deletedDocuments = docResults.reduce((a, b) => a + b, 0);
 
     // Purge any remaining in-memory storage objects scoped to this workspace
-    let deletedStorageObjects = 0;
+    const memStorageDeletes = [];
     for (const fullKey of Array.from(storageService.storageObjects.keys())) {
       if (fullKey.includes(`/${workspaceId}/`) || fullKey.includes(`:${workspaceId}/`)) {
         const [bucket, ...rest] = fullKey.split(':');
         const pathPart = rest.join(':');
-        await storageService.deleteObject(bucket, pathPart);
-        deletedStorageObjects++;
+        memStorageDeletes.push(storageService.deleteObject(bucket, pathPart).catch(() => {}));
       }
     }
+    await Promise.allSettled(memStorageDeletes);
+    let deletedStorageObjects = memStorageDeletes.length;
 
     this.memorySettings.delete(workspaceId);
 
     if (isLiveDbEnabled() && isUuid(workspaceId)) {
       const pool = getPool();
       if (pool) {
+        // Also resolve persisted DB storage keys before deleting DB rows (important across restarts)
+        try {
+          const [verRes, convRes] = await Promise.all([
+            pool.query(
+              `SELECT document_id, version_number, sha256, storage_path FROM document_versions WHERE workspace_id = $1;`,
+              [workspaceId]
+            ),
+            pool.query(
+              `SELECT output_storage_key FROM conversion_jobs WHERE workspace_id = $1 AND output_storage_key IS NOT NULL;`,
+              [workspaceId]
+            ),
+          ]);
+
+          const dbStorageDeletes = [];
+          for (const row of verRes.rows) {
+            if (row.storage_path) {
+              dbStorageDeletes.push(storageService.deleteObject('documents-private', row.storage_path).catch(() => {}));
+              dbStorageDeletes.push(storageService.deleteObject('quarantine-private', row.storage_path).catch(() => {}));
+            }
+            if (row.document_id && row.version_number && row.sha256) {
+              const permPath = `documents/${workspaceId}/${row.document_id}/v${row.version_number}/${row.sha256}.bin`;
+              dbStorageDeletes.push(storageService.deleteObject('documents-private', permPath).catch(() => {}));
+            }
+          }
+          for (const row of convRes.rows) {
+            dbStorageDeletes.push(storageService.deleteObject('artifacts-private', row.output_storage_key).catch(() => {}));
+          }
+          await Promise.allSettled(dbStorageDeletes);
+          deletedStorageObjects += dbStorageDeletes.length;
+        } catch (storageLookupErr) {
+          console.warn('[SettingsService] Pre-delete storage lookup warning:', storageLookupErr.message);
+        }
+
         const cleanupStatements = [
           'DELETE FROM editor_revisions WHERE workspace_id = $1;',
           'DELETE FROM evidence_reports WHERE workspace_id = $1;',
@@ -291,16 +326,10 @@ class SettingsService {
           'DELETE FROM chat_sessions WHERE workspace_id = $1;',
           'DELETE FROM processing_jobs WHERE workspace_id = $1;',
           'DELETE FROM document_chunks WHERE workspace_id = $1;',
-          'DELETE FROM documents WHERE workspace_id = $1;',
-          'DELETE FROM workspace_settings WHERE workspace_id = $1;',
         ];
-        for (const stmt of cleanupStatements) {
-          try {
-            await pool.query(stmt, [workspaceId]);
-          } catch (dbErr) {
-            console.warn('[SettingsService] Cleanup warning:', dbErr.message);
-          }
-        }
+        await Promise.allSettled(cleanupStatements.map((stmt) => pool.query(stmt, [workspaceId])));
+        await pool.query('DELETE FROM documents WHERE workspace_id = $1;', [workspaceId]).catch(() => {});
+        await pool.query('DELETE FROM workspace_settings WHERE workspace_id = $1;', [workspaceId]).catch(() => {});
       }
     }
 

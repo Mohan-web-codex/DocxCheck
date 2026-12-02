@@ -180,7 +180,9 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
     });
 
     assert.equal(fourthRes.status, 429);
-    assert.equal(fourthRes.body.error.code, 'GUEST_QUOTA_EXCEEDED');
+    assert.equal(fourthRes.body.error.code, 'QUOTA_EXCEEDED');
+    assert.equal(fourthRes.body.error.upgradePrompt, true);
+    assert.equal(typeof fourthRes.body.error.used, 'number');
   });
 
   it('6. Executes full vertical slice: Direct upload -> Quarantine -> Worker Extraction -> Stored Pages', async () => {

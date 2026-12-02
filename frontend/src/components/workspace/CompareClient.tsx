@@ -5,9 +5,11 @@ import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeftRight,
+  ArrowUpDown,
   CheckCircle2,
   Download,
   ExternalLink,
+  Eye,
   FileText,
   GitCompareArrows,
   Globe,
@@ -18,7 +20,9 @@ import {
   Sparkles,
   Square,
   UploadCloud,
+  X,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   Bar,
@@ -104,6 +108,7 @@ export const CompareClient: React.FC = () => {
   const [matches, setMatches] = useState<ComparisonMatch[]>([]);
   const [matchFilter, setMatchFilter] = useState<ComparisonMatchType | 'all'>('all');
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const [mobileClausePane, setMobileClausePane] = useState<'source' | 'target' | 'both'>('source');
 
   const [sourceDocDetail, setSourceDocDetail] = useState<DocumentRecord | null>(null);
   const [targetDocDetail, setTargetDocDetail] = useState<DocumentRecord | null>(null);
@@ -123,6 +128,7 @@ export const CompareClient: React.FC = () => {
   const [webOriginTrace, setWebOriginTrace] = useState<SourceTraceResult | null>(null);
   const [uploadingSide, setUploadingSide] = useState<'source' | 'target' | null>(null);
   const [dragOverSide, setDragOverSide] = useState<'source' | 'target' | null>(null);
+  const [showLibraryPickerSide, setShowLibraryPickerSide] = useState<'source' | 'target' | null>(null);
   const [isMounted, setIsMounted] = useState<boolean>(false);
 
   useEffect(() => {
@@ -612,781 +618,927 @@ export const CompareClient: React.FC = () => {
       </div>
 
       {/* Main Workspace Container */}
-      <div className="flex-1 p-6 space-y-6 max-w-7xl w-full mx-auto">
-        {/* Methodology Notice */}
-        <div className="p-3.5 bg-surface-subtle border border-border-default rounded-[22px] flex items-start gap-2.5 text-xs text-text-main">
-          <AlertCircle className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-          <div className="leading-relaxed">
-            <strong className="font-semibold">Methodology Notice:</strong> Similarity metrics report deterministic lexical overlap,
-            structural diffs, and embedding similarity; semantic similarity indicates shared topic or meaning and is{' '}
-            <em>not</em> proof of copying or misconduct.
+      <div className="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+        {/* Guest Tier Inline Upgrade Banner OR Error Banner */}
+        {(guestBlockedSelection || errorBanner) && (
+          <div className="bg-white border border-[#FF5A45]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-start gap-2.5 text-xs">
+              <ShieldAlert className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="font-semibold text-[#1B1B1B]">
+                  {errorBanner?.message ||
+                    'Guest sessions are limited to 1:1, Version Diff, or single-pair Cross-Language comparisons (max 2 documents).'}
+                </div>
+                {(guestBlockedSelection || errorBanner?.upgradePrompt) && (
+                  <div className="text-[#5C5B56]">
+                    Link your email to unlock multi-document 1:N and M:N comparisons (up to 100 documents &amp; 25 runs/day) without losing existing files.
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(guestBlockedSelection || errorBanner?.upgradePrompt) && isGuest && (
+              <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
+                <input
+                  type="email"
+                  required
+                  value={upgradeEmail}
+                  onChange={(e) => setUpgradeEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  className="px-3 py-1.5 text-xs rounded-xl border border-[#E6E4DF] bg-[#FAF9F5] text-[#1B1B1B] w-44 sm:w-48"
+                />
+                <button
+                  type="submit"
+                  disabled={upgradeLoading}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white text-xs font-semibold hover:bg-[#E54D35] disabled:opacity-60"
+                >
+                  {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
+                </button>
+              </form>
+            )}
+          </div>
+        )}
+
+        {/* Source & Destination Dual-Intake Row matching Html -> Body-3.png */}
+        <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
+          {/* Left: Source Documents Card */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOverSide('source');
+            }}
+            onDragLeave={() => setDragOverSide(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleSideDropUpload('source', e.dataTransfer.files);
+            }}
+            className={`lg:col-span-5 rounded-[22px] bg-white border p-5 flex flex-col justify-between gap-4 shadow-2xs transition-colors ${
+              dragOverSide === 'source' ? 'border-[#FF5A45] ring-2 ring-[#FF5A45]/20' : 'border-[#E6E4DF]'
+            }`}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1B1B1B]" />
+                  <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">Source Documents</h2>
+                  <span className="text-[11px] text-[#7A7870]">Max 10MB Guest</span>
+                </div>
+                <span className="text-xs font-mono font-semibold text-[#5C5B56] tabular-nums">
+                  {sourceDocIds.length} {sourceDocIds.length === 1 ? 'file' : 'files'}
+                </span>
+              </div>
+
+              {/* Dashed Upload Box */}
+              <div className="rounded-2xl border border-dashed border-[#D6D3CB] bg-[#FAF9F5]/80 p-4 text-center space-y-2.5">
+                <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto" />
+                <div className="text-xs text-[#5C5B56]">
+                  Drop here, or{' '}
+                  <label className="font-semibold text-[#C63623] hover:text-[#FF5A45] underline cursor-pointer">
+                    browse files
+                    <input
+                      type="file"
+                      multiple={mode === 'many_to_many'}
+                      className="hidden"
+                      onChange={(e) => handleSideDropUpload('source', e.target.files)}
+                    />
+                  </label>
+                  {uploadingSide === 'source' && <span className="ml-2 font-mono text-[#FF5A45]">Uploading...</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLibraryPickerSide((prev) => (prev === 'source' ? null : 'source'))}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[11px] font-semibold text-[#1B1B1B] shadow-2xs transition-colors"
+                >
+                  <span>+ Add from My Documents</span>
+                </button>
+              </div>
+
+              {/* Inline Library Picker Drawer */}
+              {showLibraryPickerSide === 'source' && (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] max-h-36 overflow-y-auto space-y-1">
+                  {documents.length === 0 ? (
+                    <div className="text-[11px] text-[#5C5B56] text-center py-2">No uploaded documents yet.</div>
+                  ) : (
+                    documents.map((doc) => {
+                      const active = sourceDocIds.includes(doc.id);
+                      return (
+                        <button
+                          key={`pick_src_${doc.id}`}
+                          type="button"
+                          onClick={() => toggleSourceDoc(doc.id)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 ${
+                            active ? 'bg-[#1B1B1B] text-white font-semibold' : 'hover:bg-white text-[#1B1B1B]'
+                          }`}
+                        >
+                          <span className="truncate">{doc.title}</span>
+                          <span className="text-[10px] font-mono shrink-0">{doc.currentVersion?.pageCount || 1}p</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              {/* Selected Source Chips matching Html -> Body-3.png */}
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-0.5">
+                {sourceDocIds.length === 0 ? (
+                  <div className="text-[11px] text-[#7A7870] px-1">No source document selected yet.</div>
+                ) : (
+                  sourceDocIds.map((docId) => {
+                    const doc = documents.find((d) => d.id === docId);
+                    if (!doc) return null;
+                    return (
+                      <div
+                        key={`chip_src_${doc.id}`}
+                        className="px-3 py-2.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+                            <FileText className="w-3.5 h-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold text-[#1B1B1B] truncate max-w-[165px]">
+                                {doc.title}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-[#ECEAE2] text-[10px] font-mono font-semibold text-[#5C5B56] shrink-0">
+                                {doc.currentVersion?.pageCount || 1}p
+                              </span>
+                            </div>
+                            <div className="text-[10px] font-mono text-[#7A7870] truncate">
+                              sha256: {doc.currentVersion?.sha256?.slice(0, 12) || doc.id.slice(0, 12)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Link
+                            href={`/workspace?doc=${doc.id}`}
+                            title="Inspect in Ask Doc"
+                            className="p-1 text-[#5C5B56] hover:text-[#1B1B1B]"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setSourceDocIds((prev) => prev.filter((id) => id !== doc.id))}
+                            aria-label={`Remove ${doc.title}`}
+                            className="p-1 text-[#5C5B56] hover:text-[#C63623]"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Source Action Footer: Export & Coral CTA */}
+            <div className="pt-3 border-t border-[#ECEAE2] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                {recentRuns.length > 0 && (
+                  <select
+                    aria-label="Load previous comparison run"
+                    value={activeRun?.id || ''}
+                    onChange={(e) => e.target.value && loadCompletedRunDetails(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-medium text-[#1B1B1B]"
+                  >
+                    <option value="">Runs ({recentRuns.length})</option>
+                    {recentRuns.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.mode} &middot; {r.status}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {activeRun?.status === 'completed' && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={exportingFormat !== null}
+                      onClick={() => handleExport('md')}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#FF5A45] inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>.MD</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={exportingFormat !== null}
+                      onClick={() => handleExport('json')}
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#FF5A45] inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>.JSON</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2 ml-auto">
+                {isPolling && activeJobId && (
+                  <button
+                    type="button"
+                    onClick={handleCancelJob}
+                    className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#C63623] inline-flex items-center gap-1"
+                  >
+                    <Square className="w-3 h-3" />
+                    <span>Cancel</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleRunComparison}
+                  disabled={isStarting || isPolling || sourceDocIds.length === 0 || targetDocIds.length === 0}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-colors"
+                >
+                  {isStarting || isPolling ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Zap className="w-3.5 h-3.5 fill-current" />
+                  )}
+                  <span>{isPolling ? `Running (${jobStage || 'processing'})` : 'Run Comparison'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Center: Floating Swap Button */}
+          <div className="lg:col-span-1 flex lg:flex-col items-center justify-center py-1">
+            <button
+              type="button"
+              onClick={handleSwapSides}
+              title="Swap Source and Destination documents"
+              aria-label="Swap Source and Destination documents"
+              className="w-10 h-10 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[#1B1B1B] flex items-center justify-center shadow-editorial transition-transform duration-300 hover:rotate-180 active:scale-95"
+            >
+              <ArrowLeftRight className="hidden lg:block w-4 h-4" />
+              <ArrowUpDown className="lg:hidden w-4 h-4" />
+            </button>
+          </div>
+
+          {/* Right: Destination Documents Card */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOverSide('target');
+            }}
+            onDragLeave={() => setDragOverSide(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              handleSideDropUpload('target', e.dataTransfer.files);
+            }}
+            className={`lg:col-span-5 rounded-[22px] bg-white border p-5 flex flex-col justify-between gap-4 shadow-2xs transition-colors ${
+              dragOverSide === 'target' ? 'border-[#9D92F4] ring-2 ring-[#9D92F4]/20' : 'border-[#E6E4DF]'
+            }`}
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5A45]" />
+                  <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">Destination Documents</h2>
+                </div>
+                <span className="text-xs font-mono font-semibold text-[#5C5B56] tabular-nums">
+                  {targetDocIds.length} {targetDocIds.length === 1 ? 'file' : 'files'}
+                </span>
+              </div>
+
+              <div className="rounded-2xl border border-dashed border-[#D6D3CB] bg-[#FAF9F5]/80 p-4 text-center space-y-2.5">
+                <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto" />
+                <div className="text-xs text-[#5C5B56]">
+                  Drop here, or{' '}
+                  <label className="font-semibold text-[#C63623] hover:text-[#FF5A45] underline cursor-pointer">
+                    browse files
+                    <input
+                      type="file"
+                      multiple={mode === 'one_to_many' || mode === 'many_to_many'}
+                      className="hidden"
+                      onChange={(e) => handleSideDropUpload('target', e.target.files)}
+                    />
+                  </label>
+                  {uploadingSide === 'target' && <span className="ml-2 font-mono text-[#6355D8]">Uploading...</span>}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowLibraryPickerSide((prev) => (prev === 'target' ? null : 'target'))}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[11px] font-semibold text-[#1B1B1B] shadow-2xs transition-colors"
+                >
+                  <span>+ Add from My Documents</span>
+                </button>
+              </div>
+
+              {showLibraryPickerSide === 'target' && (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] max-h-36 overflow-y-auto space-y-1">
+                  {documents.length === 0 ? (
+                    <div className="text-[11px] text-[#5C5B56] text-center py-2">No uploaded documents yet.</div>
+                  ) : (
+                    documents.map((doc) => {
+                      const active = targetDocIds.includes(doc.id);
+                      return (
+                        <button
+                          key={`pick_tgt_${doc.id}`}
+                          type="button"
+                          onClick={() => toggleTargetDoc(doc.id)}
+                          className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between gap-2 ${
+                            active ? 'bg-[#1B1B1B] text-white font-semibold' : 'hover:bg-white text-[#1B1B1B]'
+                          }`}
+                        >
+                          <span className="truncate">{doc.title}</span>
+                          <span className="text-[10px] font-mono shrink-0">{doc.currentVersion?.pageCount || 1}p</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-2 max-h-40 overflow-y-auto pr-0.5">
+                {targetDocIds.length === 0 ? (
+                  <div className="text-[11px] text-[#7A7870] px-1">No destination document selected yet.</div>
+                ) : (
+                  targetDocIds.map((docId) => {
+                    const doc = documents.find((d) => d.id === docId);
+                    if (!doc) return null;
+                    return (
+                      <div
+                        key={`chip_tgt_${doc.id}`}
+                        className="px-3 py-2.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                            <FileText className="w-3.5 h-3.5" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-semibold text-[#1B1B1B] truncate max-w-[165px]">
+                                {doc.title}
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded bg-[#ECEAE2] text-[10px] font-mono font-semibold text-[#5C5B56] shrink-0">
+                                {doc.currentVersion?.pageCount || 1}p
+                              </span>
+                            </div>
+                            <div className="text-[10px] font-mono text-[#7A7870] truncate">
+                              sha256: {doc.currentVersion?.sha256?.slice(0, 12) || doc.id.slice(0, 12)}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Link
+                            href={`/workspace?doc=${doc.id}`}
+                            title="Inspect in Ask Doc"
+                            className="p-1 text-[#5C5B56] hover:text-[#1B1B1B]"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setTargetDocIds((prev) => prev.filter((id) => id !== doc.id))}
+                            aria-label={`Remove ${doc.title}`}
+                            className="p-1 text-[#5C5B56] hover:text-[#C63623]"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Bottom Destination Footer: Web Origin Switch */}
+            <div className="pt-3 border-t border-[#ECEAE2] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#1B1B1B]">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={includeWebOriginSearch}
+                  aria-label="Toggle Web Origin Search"
+                  onClick={() => setIncludeWebOriginSearch((prev) => !prev)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                    includeWebOriginSearch ? 'bg-[#FF5A45]' : 'bg-[#D6D3CB]'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                      includeWebOriginSearch ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <span className="font-semibold ml-1">Web Search</span>
+                {['Web', 'Crossref', 'OpenAlex', 'Wikipedia'].map((src) => (
+                  <span
+                    key={src}
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors ${
+                      includeWebOriginSearch ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+                    }`}
+                  >
+                    {src}
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Empty State when fewer than 2 documents uploaded */}
-        {documents.length < 2 ? (
-          <div className="bg-surface border border-border-default rounded-[22px] p-10 text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto">
-              <UploadCloud className="w-6 h-6" />
-            </div>
-            <div className="space-y-1 max-w-md mx-auto">
-              <h2 className="text-base font-heading font-bold text-text-main">
-                Upload at least 2 documents to run a comparison
-              </h2>
-              <p className="text-xs text-text-muted">
-                You currently have {documents.length} {documents.length === 1 ? 'document' : 'documents'} in this workspace.
-                Upload a second document in the Library to align passages, compare versions, or inspect structural diffs.
-              </p>
-            </div>
-            <div className="flex items-center justify-center gap-3">
-              <Link
-                href="/workspace/library"
-                className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover transition-colors"
-              >
-                Go to Document Library
-              </Link>
-              <button
-                type="button"
-                onClick={() => refreshDocuments()}
-                className="px-3.5 py-2 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main flex items-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Refresh
-              </button>
+        {/* Active Processing Status Card */}
+        {isPolling && (
+          <div className="bg-white border border-[#E6E4DF] rounded-[22px] p-4 flex items-center justify-between gap-4 shadow-2xs">
+            <div className="flex items-center gap-3 text-xs">
+              <Loader2 className="w-4 h-4 animate-spin text-[#FF5A45]" />
+              <div>
+                <div className="font-semibold text-[#1B1B1B]">
+                  Executing candidate retrieval &amp; passage alignment...
+                </div>
+                <div className="text-[#5C5B56]">
+                  Stage: <span className="font-mono">{jobStage || 'queued'}</span>
+                </div>
+              </div>
             </div>
           </div>
-        ) : (
-          <>
-            {/* Guest Tier Inline Upgrade Banner OR Error Banner */}
-            {(guestBlockedSelection || errorBanner) && (
-              <div className="bg-surface border border-primary/40 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="flex items-start gap-2.5 text-xs">
-                  <ShieldAlert className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <div className="font-semibold text-text-main">
-                      {errorBanner?.message ||
-                        'Guest sessions are limited to 1:1, Version Diff, or single-pair Cross-Language comparisons (max 2 documents).'}
-                    </div>
-                    {(guestBlockedSelection || errorBanner?.upgradePrompt) && (
-                      <div className="text-text-muted">
-                        Link your email to unlock multi-document 1:N and M:N comparisons (up to 100 documents &amp; 25 runs/day) without losing existing files.
-                      </div>
-                    )}
+        )}
+
+        {/* 3-Card Recharts Analytics Row matching Html -> Body-3.png */}
+        {summary && activeRun?.status === 'completed' && isMounted && (() => {
+          const totalCombinedSimilarity = Math.min(
+            100,
+            Math.round(summary.exactOverlapPct + summary.nearExactPct + summary.semanticSimilarityPct)
+          );
+          const uniquePct = Math.max(0, 100 - totalCombinedSimilarity);
+          const sectionRows = (() => {
+            const byPage = new Map<number, { page: string; pageNum: number; exact: number; semantic: number }>();
+            for (const m of matches) {
+              const cur = byPage.get(m.sourcePage) || {
+                page: `Pg ${m.sourcePage}`,
+                pageNum: m.sourcePage,
+                exact: 0,
+                semantic: 0,
+              };
+              if (m.matchType === 'exact' || m.matchType === 'near_exact') cur.exact += 1;
+              else cur.semantic += 1;
+              byPage.set(m.sourcePage, cur);
+            }
+            const rows = Array.from(byPage.values()).sort((a, b) => a.pageNum - b.pageNum);
+            return rows.length > 0 ? rows : [{ page: 'Pg 1', pageNum: 1, exact: 0, semantic: 0 }];
+          })();
+          const highestMatch = matches[0] || null;
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {/* Card 1: Similarity Composition Donut with Center Percentage */}
+              <div className="rounded-[22px] bg-white border border-[#E6E4DF] p-5 flex flex-col justify-between gap-4 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">Similarity Composition</h3>
+                  <span className="text-[11px] font-mono text-[#7A7870]">{matches.length} hits</span>
+                </div>
+
+                <div className="relative h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Tooltip />
+                      <Pie
+                        data={[
+                          { name: 'Exact Overlap', value: Math.max(0.1, summary.exactOverlapPct) },
+                          { name: 'Near-Exact', value: Math.max(0.1, summary.nearExactPct) },
+                          { name: 'Semantic', value: Math.max(0.1, summary.semanticSimilarityPct) },
+                          { name: 'Unique Original', value: Math.max(1, uniquePct) },
+                        ]}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius={52}
+                        outerRadius={76}
+                        paddingAngle={2}
+                      >
+                        <Cell fill="#FF5A45" />
+                        <Cell fill="#F4A938" />
+                        <Cell fill="#9D92F4" />
+                        <Cell fill="#85CDAE" />
+                      </Pie>
+                    </PieChart>
+                  </ResponsiveContainer>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <span className="text-2xl font-heading font-bold text-[#1B1B1B] tabular-nums leading-none">
+                      {totalCombinedSimilarity}%
+                    </span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#C63623] mt-1">
+                      Correlation
+                    </span>
+                    <span className="text-[10px] text-[#7A7870]">{uniquePct}% Unique</span>
                   </div>
                 </div>
 
-                {(guestBlockedSelection || errorBanner?.upgradePrompt) && isGuest && (
-                  <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
-                    <input
-                      type="email"
-                      required
-                      value={upgradeEmail}
-                      onChange={(e) => setUpgradeEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className="px-3 py-1.5 text-xs rounded-lg border border-border-default bg-canvas text-text-main w-48"
-                    />
-                    <button
-                      type="submit"
-                      disabled={upgradeLoading}
-                      className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-60"
-                    >
-                      {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
-                    </button>
-                  </form>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] pt-1 border-t border-[#ECEAE2]">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
+                      <span className="w-2 h-2 rounded-full bg-[#F4A938]" /> Near-Exact
+                    </span>
+                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.nearExactPct}%</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
+                      <span className="w-2 h-2 rounded-full bg-[#85CDAE]" /> Unique
+                    </span>
+                    <span className="font-mono font-bold text-[#1B1B1B]">{uniquePct}%</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
+                      <span className="w-2 h-2 rounded-full bg-[#FF5A45]" /> Exact
+                    </span>
+                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.exactOverlapPct}%</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
+                      <span className="w-2 h-2 rounded-full bg-[#9D92F4]" /> Semantic
+                    </span>
+                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.semanticSimilarityPct}%</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card 2: Section Similarity Heatmap */}
+              <div className="rounded-[22px] bg-white border border-[#E6E4DF] p-5 flex flex-col justify-between gap-3 shadow-2xs">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">Section Similarity Heatmap</h3>
+                    <span className="text-[11px] font-mono text-[#7A7870]">{contradictions.length} alerts</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-[11px] text-[#5C5B56]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-[#FF5A45]" /> Exact
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-[#9D92F4]" /> Semantic
+                    </span>
+                  </div>
+                </div>
+
+                <div className="h-44 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={sectionRows}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
+                      <XAxis dataKey="page" fontSize={10} stroke="#5C5B56" />
+                      <YAxis fontSize={10} stroke="#5C5B56" />
+                      <Tooltip />
+                      <Bar dataKey="exact" name="Exact" fill="#FF5A45" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="semantic" name="Semantic" fill="#9D92F4" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {highestMatch ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMatchId(highestMatch.id)}
+                    className="w-full p-2.5 rounded-xl bg-[#FFF7ED] border border-[#FDBA74]/50 flex items-center justify-between text-left text-[11px] hover:bg-[#FFEDD5] transition-colors"
+                  >
+                    <span className="text-[#C63623] font-medium truncate">
+                      Highest Match: Page {highestMatch.sourcePage} ({Math.round(highestMatch.confidence * 100)}%)
+                    </span>
+                    <span className="font-semibold text-[#1B1B1B] shrink-0 ml-2">Jump &rarr;</span>
+                  </button>
+                ) : (
+                  <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] text-[11px] text-[#5C5B56]">
+                    Structural diffs: {summary.missingSectionsCount} missing &middot; {summary.uniqueSectionsCount} unique
+                  </div>
                 )}
               </div>
-            )}
 
-            {/* Equal Source & Destination Document Cards with Drag-and-Drop + Swap + Web Origin Search */}
-            <div className="bg-surface border border-border-default rounded-[22px] p-5 space-y-4">
-              <div className="grid grid-cols-1 lg:grid-cols-11 gap-4 items-stretch">
-                {/* Source Documents Card */}
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOverSide('source');
-                  }}
-                  onDragLeave={() => setDragOverSide(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handleSideDropUpload('source', e.dataTransfer.files);
-                  }}
-                  className={`lg:col-span-5 p-4 rounded-2xl border transition-colors flex flex-col justify-between space-y-3 ${
-                    dragOverSide === 'source'
-                      ? 'bg-[#FF5A45]/10 border-[#FF5A45]'
-                      : 'bg-[#FAF9F5] border-border-subtle'
-                  }`}
-                >
+              {/* Card 3: Target File Matches + External Internet Origin Matches */}
+              <div className="rounded-[22px] bg-white border border-[#E6E4DF] p-5 flex flex-col justify-between gap-4 shadow-2xs">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">Target File Matches</h3>
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-xs font-semibold text-text-main">
-                      <span>Source Documents</span>
-                      <span className="text-[11px] font-mono text-text-muted tabular-nums">
-                        {sourceDocIds.length} selected
-                      </span>
-                    </div>
-
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-black/15 bg-white hover:border-[#FF5A45] cursor-pointer text-[11px] text-text-muted transition-colors">
-                      {uploadingSide === 'source' ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5A45]" />
-                      ) : (
-                        <UploadCloud className="w-3.5 h-3.5 text-[#FF5A45]" />
-                      )}
-                      <span>
-                        {uploadingSide === 'source' ? 'Uploading & Indexing...' : 'Drop source files here or click to upload'}
-                      </span>
-                      <input
-                        type="file"
-                        multiple={mode === 'many_to_many'}
-                        className="hidden"
-                        onChange={(e) => handleSideDropUpload('source', e.target.files)}
-                      />
-                    </label>
-
-                    <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                      {documents.map((doc) => {
-                        const active = sourceDocIds.includes(doc.id);
-                        return (
-                          <button
-                            key={`src_${doc.id}`}
-                            type="button"
-                            onClick={() => toggleSourceDoc(doc.id)}
-                            className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
-                              active
-                                ? 'bg-primary-soft border-primary text-text-main font-semibold'
-                                : 'bg-white border-border-subtle text-text-muted hover:text-text-main'
-                            }`}
-                          >
-                            <span className="truncate flex items-center gap-2">
-                              <FileText className="w-3.5 h-3.5 shrink-0 text-primary" />
-                              <span className="truncate">{doc.title}</span>
-                            </span>
-                            <span className="text-[10px] font-mono shrink-0">
-                              v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Centered Swap Button */}
-                <div className="lg:col-span-1 flex lg:flex-col items-center justify-center">
-                  <button
-                    type="button"
-                    onClick={handleSwapSides}
-                    title="Swap Source and Destination documents"
-                    aria-label="Swap Source and Destination documents"
-                    className="w-10 h-10 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[#1B1B1B] flex items-center justify-center shadow-editorial transition-transform duration-300 hover:rotate-180 active:scale-95"
-                  >
-                    <ArrowLeftRight className="w-4 h-4" />
-                  </button>
-                </div>
-
-                {/* Destination Documents Card */}
-                <div
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    setDragOverSide('target');
-                  }}
-                  onDragLeave={() => setDragOverSide(null)}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    handleSideDropUpload('target', e.dataTransfer.files);
-                  }}
-                  className={`lg:col-span-5 p-4 rounded-2xl border transition-colors flex flex-col justify-between space-y-3 ${
-                    dragOverSide === 'target'
-                      ? 'bg-[#9D92F4]/15 border-[#9D92F4]'
-                      : 'bg-[#FAF9F5] border-border-subtle'
-                  }`}
-                >
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-xs font-semibold text-text-main">
-                      <span>Destination Documents</span>
-                      <span className="text-[11px] font-mono text-text-muted tabular-nums">
-                        {targetDocIds.length} selected
-                      </span>
-                    </div>
-
-                    <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-dashed border-black/15 bg-white hover:border-[#9D92F4] cursor-pointer text-[11px] text-text-muted transition-colors">
-                      {uploadingSide === 'target' ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#9D92F4]" />
-                      ) : (
-                        <UploadCloud className="w-3.5 h-3.5 text-[#9D92F4]" />
-                      )}
-                      <span>
-                        {uploadingSide === 'target' ? 'Uploading & Indexing...' : 'Drop destination files here or click to upload'}
-                      </span>
-                      <input
-                        type="file"
-                        multiple={mode === 'one_to_many' || mode === 'many_to_many'}
-                        className="hidden"
-                        onChange={(e) => handleSideDropUpload('target', e.target.files)}
-                      />
-                    </label>
-
-                    <div className="max-h-40 overflow-y-auto space-y-1.5 pr-1">
-                      {documents.map((doc) => {
-                        const active = targetDocIds.includes(doc.id);
-                        return (
-                          <button
-                            key={`tgt_${doc.id}`}
-                            type="button"
-                            onClick={() => toggleTargetDoc(doc.id)}
-                            className={`w-full text-left px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 transition-colors ${
-                              active
-                                ? 'bg-[#F5F3FF] border-violet text-text-main font-semibold'
-                                : 'bg-white border-border-subtle text-text-muted hover:text-text-main'
-                            }`}
-                          >
-                            <span className="truncate flex items-center gap-2">
-                              <FileText className="w-3.5 h-3.5 shrink-0 text-[#7C3AED]" />
-                              <span className="truncate">{doc.title}</span>
-                            </span>
-                            <span className="text-[10px] font-mono shrink-0">
-                              v{doc.currentVersionNumber} • {doc.currentVersion?.pageCount || 1}p
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Web & Academic Origin Search Switch (OpenAlex/Crossref/Wikipedia) */}
-                  <div className="pt-2.5 border-t border-black/5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-main">
-                      <Globe className="w-3.5 h-3.5 text-[#85CDAE]" />
-                      <span className="font-semibold">Web Search</span>
-                      {['Web', 'Crossref', 'OpenAlex', 'Wikipedia'].map((src) => (
-                        <span
-                          key={src}
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors ${
-                            includeWebOriginSearch
-                              ? 'bg-[#1B1B1B] text-white'
-                              : 'bg-[#F0EFEB] text-[#5C5B56]'
-                          }`}
-                        >
-                          {src}
-                        </span>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={includeWebOriginSearch}
-                      onClick={() => setIncludeWebOriginSearch((prev) => !prev)}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                        includeWebOriginSearch ? 'bg-[#1B1B1B]' : 'bg-black/15'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
-                          includeWebOriginSearch ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Bar & History Selector */}
-              <div className="pt-3 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleRunComparison}
-                    disabled={isStarting || isPolling}
-                    className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-2 transition-colors"
-                  >
-                    {isStarting || isPolling ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Play className="w-3.5 h-3.5" />
-                    )}
-                    <span>{isPolling ? `Running (${jobStage || 'processing'})` : 'Run Hybrid Comparison'}</span>
-                  </button>
-
-                  {isPolling && activeJobId && (
-                    <button
-                      type="button"
-                      onClick={handleCancelJob}
-                      className="px-3 py-2 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-danger flex items-center gap-1.5"
-                    >
-                      <Square className="w-3 h-3" />
-                      Cancel
-                    </button>
-                  )}
-
-                  {(activeRun?.status === 'failed' || activeRun?.status === 'cancelled') && !isPolling && (
-                    <button
-                      type="button"
-                      onClick={handleRunComparison}
-                      className="px-3 py-2 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main flex items-center gap-1.5"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Retry
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {recentRuns.length > 0 && (
-                    <select
-                      aria-label="Load previous comparison run"
-                      value={activeRun?.id || ''}
-                      onChange={(e) => e.target.value && loadCompletedRunDetails(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl bg-canvas border border-border-default text-xs text-text-main"
-                    >
-                      <option value="">Recent runs ({recentRuns.length})</option>
-                      {recentRuns.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.mode} • {r.status} • {new Date(r.createdAt).toLocaleTimeString()}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-
-                  {activeRun && activeRun.status === 'completed' && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={exportingFormat !== null}
-                        onClick={() => handleExport('md')}
-                        className="px-3 py-1.5 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main hover:border-primary flex items-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Export .md
-                      </button>
-                      <button
-                        type="button"
-                        disabled={exportingFormat !== null}
-                        onClick={() => handleExport('json')}
-                        className="px-3 py-1.5 rounded-xl bg-surface-subtle border border-border-default text-xs font-semibold text-text-main hover:border-primary flex items-center gap-1.5"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Export .json
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Active Processing Status Card */}
-            {isPolling && (
-              <div className="bg-surface border border-border-default rounded-[22px] p-4 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3 text-xs">
-                  <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                  <div>
-                    <div className="font-semibold text-text-main">
-                      Executing candidate retrieval &amp; passage alignment...
-                    </div>
-                    <div className="text-text-muted">
-                      Stage: <span className="font-mono">{jobStage || 'queued'}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Five Distinct Signal Breakdown Cards (Completed Run) */}
-            {summary && activeRun?.status === 'completed' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-1">
-                  <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Exact Overlap</div>
-                  <div className="text-2xl font-heading font-bold text-[#2563EB] tabular-nums">
-                    {summary.exactOverlapPct}%
-                  </div>
-                  <div className="text-xs text-text-muted">{summary.matchCounts?.exact ?? 0} verbatim passages</div>
-                </div>
-
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-1">
-                  <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Near-Exact</div>
-                  <div className="text-2xl font-heading font-bold text-[#7C3AED] tabular-nums">
-                    {summary.nearExactPct}%
-                  </div>
-                  <div className="text-xs text-text-muted">{summary.matchCounts?.near_exact ?? 0} lightly edited</div>
-                </div>
-
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-1">
-                  <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Semantic Match</div>
-                  <div className="text-2xl font-heading font-bold text-[#0D9488] tabular-nums">
-                    {summary.semanticSimilarityPct}%
-                  </div>
-                  <div className="text-xs text-text-muted">{summary.matchCounts?.semantic ?? 0} related topics</div>
-                </div>
-
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-1">
-                  <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Structural Diff</div>
-                  <div className="text-2xl font-heading font-bold text-text-main tabular-nums">
-                    {summary.uniqueSectionsCount}
-                  </div>
-                  <div className="text-xs text-text-muted">
-                    {summary.missingSectionsCount} missing • {structural?.uniqueToTarget?.length ?? 0} unique target
-                  </div>
-                </div>
-
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-1">
-                  <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Contradictions</div>
-                  <div className="text-2xl font-heading font-bold text-[#D97706] tabular-nums">
-                    {contradictions.length}
-                  </div>
-                  <div className="text-xs text-text-muted">Diverging dates / obligations</div>
-                </div>
-              </div>
-            )}
-
-            {/* Recharts Similarity Visualizations (Donut + Section Bar + Source Match Bars) */}
-            {summary && activeRun?.status === 'completed' && isMounted && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Donut Composition */}
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-2">
-                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
-                    Similarity Composition
-                  </div>
-                  <div className="h-52 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Tooltip />
-                        <Legend wrapperStyle={{ fontSize: '11px' }} />
-                        <Pie
-                          data={[
-                            { name: 'Exact', value: Math.max(0.1, summary.exactOverlapPct) },
-                            { name: 'Near-Exact', value: Math.max(0.1, summary.nearExactPct) },
-                            { name: 'Semantic', value: Math.max(0.1, summary.semanticSimilarityPct) },
-                            {
-                              name: 'Distinct',
-                              value: Math.max(
-                                1,
-                                100 - Math.min(100, summary.exactOverlapPct + summary.nearExactPct + summary.semanticSimilarityPct)
-                              ),
-                            },
-                          ]}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={42}
-                          outerRadius={70}
-                          paddingAngle={3}
-                        >
-                          <Cell fill="#FF5A45" />
-                          <Cell fill="#9D92F4" />
-                          <Cell fill="#85CDAE" />
-                          <Cell fill="#E5E4DE" />
-                        </Pie>
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                {/* Section-by-Section Bar Chart */}
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-2">
-                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
-                    Section-by-Section Match Density
-                  </div>
-                  <div className="h-52 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={(() => {
-                          const byPage = new Map<number, { page: string; matches: number; avgConf: number }>();
-                          for (const m of matches) {
-                            const cur = byPage.get(m.sourcePage) || { page: `Pg ${m.sourcePage}`, matches: 0, avgConf: 0 };
-                            cur.matches += 1;
-                            cur.avgConf += Math.round(m.confidence * 100);
-                            byPage.set(m.sourcePage, cur);
-                          }
-                          const rows = Array.from(byPage.values()).map((r) => ({
-                            page: r.page,
-                            matches: r.matches,
-                            confidence: Math.round(r.avgConf / r.matches),
-                          }));
-                          return rows.length > 0 ? rows : [{ page: 'Pg 1', matches: 0, confidence: 0 }];
-                        })()}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                        <XAxis dataKey="page" fontSize={11} stroke="#1B1B1B" />
-                        <YAxis fontSize={11} stroke="#1B1B1B" />
-                        <Tooltip />
-                        <Bar dataKey="matches" name="Passages" fill="#9D92F4" radius={[6, 6, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
-
-                {/* Source Match Bars */}
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-3">
-                  <div className="text-xs font-bold text-text-main uppercase tracking-wider">
-                    Source Match Breakdown
-                  </div>
-                  <div className="space-y-3 pt-1">
                     {[
-                      { label: 'Verbatim / Exact', pct: summary.exactOverlapPct, color: 'bg-[#FF5A45]' },
-                      { label: 'Near-Exact / Paraphrase', pct: summary.nearExactPct, color: 'bg-[#9D92F4]' },
-                      { label: 'Cross-Concept Semantic', pct: summary.semanticSimilarityPct, color: 'bg-[#85CDAE]' },
+                      {
+                        label: targetDocDetail?.title || 'Primary Target Document',
+                        pct: Math.min(100, Math.round(summary.exactOverlapPct + summary.nearExactPct)),
+                        bar: 'bg-[#FF5A45]',
+                      },
+                      {
+                        label: 'Cross-Concept Semantic Overlap',
+                        pct: Math.min(100, Math.round(summary.semanticSimilarityPct)),
+                        bar: 'bg-[#9D92F4]',
+                      },
                     ].map((row) => (
                       <div key={row.label} className="space-y-1 text-xs">
-                        <div className="flex items-center justify-between font-medium">
-                          <span className="text-text-main">{row.label}</span>
-                          <span className="font-mono text-text-muted">{row.pct}%</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[#1B1B1B] truncate">{row.label}</span>
+                          <span className="font-mono font-bold text-[#C63623] shrink-0 tabular-nums">
+                            {row.pct}% overlap
+                          </span>
                         </div>
                         <div className="h-2 rounded-full bg-[#F0EFEB] overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${row.color}`}
-                            style={{ width: `${Math.min(100, Math.max(2, row.pct))}%` }}
+                            className={`h-full rounded-full ${row.bar}`}
+                            style={{ width: `${Math.min(100, Math.max(4, row.pct))}%` }}
                           />
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-            )}
 
-            {/* Web & Academic Origin Provenance Card (OpenAlex / Crossref / Wikipedia) */}
-            {webOriginTrace?.result && activeRun?.status === 'completed' && (
-              <div className="bg-surface border border-[#85CDAE]/50 rounded-[22px] p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-[#85CDAE]" />
-                    <h2 className="text-sm font-heading font-bold text-text-main">
-                      Web &amp; Academic Origin Search Results ({webOriginTrace.result.externalMatches?.length || 0})
-                    </h2>
+                <div className="space-y-2 pt-2 border-t border-[#ECEAE2]">
+                  <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#5C5B56]">
+                    <span>External Internet Origin Matches</span>
+                    <span className={`w-2 h-2 rounded-full ${webOriginTrace?.result ? 'bg-[#1F7A54]' : 'bg-[#D6D3CB]'}`} />
                   </div>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#85CDAE]/20 text-[#1B1B1B]">
-                    OpenAlex · Crossref · Wikipedia
-                  </span>
-                </div>
 
-                {(webOriginTrace.result.externalMatches || []).length === 0 ? (
-                  <p className="text-xs text-text-muted">
-                    No matching public academic works or encyclopedic articles were flagged for this document.
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                    {webOriginTrace.result.externalMatches.map((ext, i) => (
-                      <a
-                        key={i}
-                        href={ext.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-3 rounded-xl bg-[#FAF9F5] border border-black/5 hover:border-[#1B1B1B] transition-colors flex items-start justify-between gap-2 text-xs"
-                      >
-                        <div className="space-y-0.5 min-w-0">
-                          <div className="font-semibold text-text-main truncate">{ext.title}</div>
-                          <div className="text-[11px] text-text-muted font-mono">
-                            {ext.source} · Relevance {(ext.relevanceScore * 100).toFixed(0)}%
-                            {ext.doi ? ` · DOI ${ext.doi}` : ''}
-                          </div>
-                        </div>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-                      </a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Structural Diff & Contradictions Panels */}
-            {activeRun?.status === 'completed' && (structural || contradictions.length > 0) && (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                {/* Structural Diff Card */}
-                {structural && (
-                  <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-sm font-heading font-bold text-text-main">Structural Heading Diff</h2>
-                      <span className="text-[11px] font-mono text-text-muted">
-                        Tables: {structural.counts.sourceTables} vs {structural.counts.targetTables}
-                      </span>
+                  {!includeWebOriginSearch ? (
+                    <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] text-[11px] text-[#5C5B56]">
+                      Enable <strong className="text-[#1B1B1B]">Web Search</strong> in Destination to query Crossref, OpenAlex &amp; Wikipedia.
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div className="p-3 rounded-xl bg-canvas border border-border-subtle space-y-1.5">
-                        <div className="font-semibold text-danger">Missing from Target ({structural.missingInTarget.length})</div>
-                        {structural.missingInTarget.length === 0 ? (
-                          <div className="text-text-muted">None detected</div>
-                        ) : (
-                          structural.missingInTarget.map((sec, idx) => (
-                            <div key={idx} className="truncate">
-                              • {sec.heading} <span className="text-text-muted">(p.{sec.page})</span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                      <div className="p-3 rounded-xl bg-canvas border border-border-subtle space-y-1.5">
-                        <div className="font-semibold text-success">Unique in Target ({structural.uniqueToTarget.length})</div>
-                        {structural.uniqueToTarget.length === 0 ? (
-                          <div className="text-text-muted">None detected</div>
-                        ) : (
-                          structural.uniqueToTarget.map((sec, idx) => (
-                            <div key={idx} className="truncate">
-                              • {sec.heading} <span className="text-text-muted">(p.{sec.page})</span>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Contradiction Review Flags */}
-                <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-heading font-bold text-text-main flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#D97706]" />
-                      Contradiction Flags for Review
-                    </h2>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-[#D97706] font-semibold">
-                      Review Only
-                    </span>
-                  </div>
-                  {contradictions.length === 0 ? (
-                    <div className="p-3 rounded-xl bg-canvas border border-border-subtle text-xs text-text-muted flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-                      No diverging dates, numeric clauses, or conflicting obligations flagged across candidate passages.
+                  ) : (webOriginTrace?.result?.externalMatches || []).length === 0 ? (
+                    <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] text-[11px] text-[#5C5B56]">
+                      No matching external academic or encyclopedic origins flagged.
                     </div>
                   ) : (
-                    <div className="space-y-2 max-h-40 overflow-y-auto">
-                      {contradictions.map((c, idx) => (
-                        <div key={c.matchId || idx} className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs space-y-1">
-                          <div className="font-semibold text-text-main">{c.note}</div>
-                          <div className="text-[11px] text-text-muted italic">{c.disclaimer}</div>
-                        </div>
+                    <div className="space-y-1.5 max-h-28 overflow-y-auto">
+                      {webOriginTrace!.result!.externalMatches.slice(0, 3).map((ext, i) => (
+                        <a
+                          key={i}
+                          href={ext.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] hover:border-[#1B1B1B] flex items-center justify-between gap-2 text-[11px] transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-semibold text-[#2563EB] truncate">{ext.title}</div>
+                            <div className="text-[10px] text-[#5C5B56] font-mono">{ext.source}</div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded bg-[#FFF0ED] text-[#C63623] font-mono font-bold text-[10px] shrink-0">
+                            {Math.round(ext.relevanceScore * 100)}%
+                          </span>
+                        </a>
                       ))}
                     </div>
                   )}
                 </div>
               </div>
-            )}
-
-            {/* Match Evidence Filter & Cards */}
-            {activeRun?.status === 'completed' && (
-              <div className="bg-surface border border-border-default rounded-[22px] p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-sm font-heading font-bold text-text-main">
-                    Evidence Passages ({filteredMatches.length})
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                    {(['all', 'exact', 'near_exact', 'semantic', 'modified'] as const).map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setMatchFilter(cat)}
-                        className={`px-2.5 py-1 rounded-lg border font-medium transition-colors ${
-                          matchFilter === cat
-                            ? 'bg-ink text-ivory border-ink'
-                            : 'bg-canvas border-border-default text-text-muted hover:text-text-main'
-                        }`}
-                      >
-                        {cat === 'all' ? 'All' : MATCH_STYLE[cat].label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {filteredMatches.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-text-muted border border-dashed border-border-default rounded-xl">
-                    No matching passages met the {matchFilter === 'all' ? 'similarity' : matchFilter} threshold between these documents.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
-                    {filteredMatches.map((m, idx) => {
-                      const st = MATCH_STYLE[m.matchType];
-                      const active = (selectedMatch?.id || '') === m.id;
-                      return (
-                        <button
-                          key={m.id}
-                          type="button"
-                          onClick={() => setSelectedMatchId(m.id)}
-                          className={`text-left p-3 rounded-xl border transition-colors space-y-1.5 ${
-                            active ? 'border-primary bg-primary-soft/50' : 'border-border-default bg-canvas hover:border-primary/50'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${st.badge}`}>
-                              #{idx + 1} • {st.label}
-                            </span>
-                            <span className="text-[11px] font-mono text-text-muted tabular-nums">
-                              {(m.confidence * 100).toFixed(0)}% conf
-                            </span>
-                          </div>
-                          <div className="text-xs text-text-main line-clamp-2 font-serif">
-                            {m.sourceExcerpt}
-                          </div>
-                          <div className="text-[11px] text-text-muted flex items-center justify-between">
-                            <span>Src p.{m.sourcePage}</span>
-                            <span>Tgt p.{m.targetPage}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Side-by-Side Synchronized Dual Document Viewer */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 h-[460px]">
-              <div className="bg-surface rounded-[22px] border border-border-default flex flex-col overflow-hidden">
-                <div className="px-4 py-3 bg-surface-subtle border-b border-border-subtle flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="w-4 h-4 text-primary shrink-0" />
-                    <span className="text-xs font-semibold text-text-main truncate">
-                      {sourceDocDetail?.title || 'Source Document'}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-primary-soft text-primary font-mono">
-                      Source
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-text-muted font-mono">
-                    {selectedMatch ? `Page ${selectedMatch.sourcePage}` : `${sourceDocDetail?.currentVersion?.pageCount || 0} pages`}
-                  </span>
-                </div>
-                {renderDocumentPages(
-                  sourceDocDetail,
-                  selectedMatch?.sourceExcerpt,
-                  selectedMatch?.sourcePage,
-                  selectedMatch?.matchType,
-                  sourceHighlightRef,
-                  'Source'
-                )}
-              </div>
-
-              <div className="bg-surface rounded-[22px] border border-border-default flex flex-col overflow-hidden">
-                <div className="px-4 py-3 bg-surface-subtle border-b border-border-subtle flex items-center justify-between">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="w-4 h-4 text-[#7C3AED] shrink-0" />
-                    <span className="text-xs font-semibold text-text-main truncate">
-                      {targetDocDetail?.title || 'Target Document'}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#F5F3FF] text-[#7C3AED] font-mono">
-                      Target
-                    </span>
-                  </div>
-                  <span className="text-[11px] text-text-muted font-mono">
-                    {selectedMatch ? `Page ${selectedMatch.targetPage}` : `${targetDocDetail?.currentVersion?.pageCount || 0} pages`}
-                  </span>
-                </div>
-                {renderDocumentPages(
-                  targetDocDetail,
-                  selectedMatch?.targetExcerpt,
-                  selectedMatch?.targetPage,
-                  selectedMatch?.matchType,
-                  targetHighlightRef,
-                  'Target'
-                )}
-              </div>
             </div>
-          </>
+          );
+        })()}
+
+        {/* Structural Diff & Contradictions Panels (when relevant) */}
+        {activeRun?.status === 'completed' && (structural || contradictions.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {structural && (
+              <div className="bg-white border border-[#E6E4DF] rounded-[22px] p-5 space-y-3 shadow-2xs">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">Structural Heading Diff</h2>
+                  <span className="text-[11px] font-mono text-[#5C5B56]">
+                    Tables: {structural.counts.sourceTables} vs {structural.counts.targetTables}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-1.5">
+                    <div className="font-semibold text-[#C63623]">Missing from Target ({structural.missingInTarget.length})</div>
+                    {structural.missingInTarget.length === 0 ? (
+                      <div className="text-[#5C5B56]">None detected</div>
+                    ) : (
+                      structural.missingInTarget.map((sec, idx) => (
+                        <div key={idx} className="truncate">
+                          &bull; {sec.heading} <span className="text-[#7A7870]">(p.{sec.page})</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-1.5">
+                    <div className="font-semibold text-[#1F7A54]">Unique in Target ({structural.uniqueToTarget.length})</div>
+                    {structural.uniqueToTarget.length === 0 ? (
+                      <div className="text-[#5C5B56]">None detected</div>
+                    ) : (
+                      structural.uniqueToTarget.map((sec, idx) => (
+                        <div key={idx} className="truncate">
+                          &bull; {sec.heading} <span className="text-[#7A7870]">(p.{sec.page})</span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-white border border-[#E6E4DF] rounded-[22px] p-5 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-heading font-bold text-[#1B1B1B] flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#D97706]" />
+                  <span>Contradiction Flags for Review</span>
+                </h2>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/10 text-[#D97706] font-semibold">
+                  Review Only
+                </span>
+              </div>
+              {contradictions.length === 0 ? (
+                <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs text-[#5C5B56] flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#1F7A54] shrink-0" />
+                  <span>No diverging dates, numeric clauses, or conflicting obligations flagged across candidate passages.</span>
+                </div>
+              ) : (
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {contradictions.map((c, idx) => (
+                    <div key={c.matchId || idx} className="p-3 rounded-xl bg-amber-50/60 border border-amber-200 text-xs space-y-1">
+                      <div className="font-semibold text-[#1B1B1B]">{c.note}</div>
+                      <div className="text-[11px] text-[#5C5B56] italic">{c.disclaimer}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
+        {/* Unified Bottom Synchronized Clause Comparator + Right Evidence Drawer (matching Html -> Body-3.png) */}
+        <div className="rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs overflow-hidden">
+          {/* Comparator Shared Header Bar */}
+          <div className="px-5 py-3.5 bg-[#FAF9F5] border-b border-[#ECEAE2] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5 text-sm font-heading font-bold text-[#1B1B1B]">
+                <ArrowLeftRight className="w-4 h-4 text-[#FF5A45]" />
+                <span>Synchronized Clause Comparator</span>
+              </span>
+              <span className="hidden sm:inline text-xs text-[#7A7870]">Sync Scroll</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {filteredMatches.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const idx = filteredMatches.findIndex((m) => m.id === selectedMatch?.id);
+                    const next = filteredMatches[(idx + 1) % filteredMatches.length];
+                    if (next) setSelectedMatchId(next.id);
+                  }}
+                  className="px-3.5 py-1.5 rounded-xl bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-xs font-semibold text-[#1B1B1B] shadow-2xs transition-colors tabular-nums"
+                >
+                  Jump to next match ({Math.max(1, filteredMatches.findIndex((m) => m.id === selectedMatch?.id) + 1)}/{filteredMatches.length})
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile Clause Pane Toggle (< lg) */}
+          <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#ECEAE2] flex items-center gap-1.5">
+            {([
+              { id: 'source', label: 'Source Pane' },
+              { id: 'target', label: 'Destination Pane' },
+              { id: 'both', label: 'Both Stacked' },
+            ] as const).map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setMobileClausePane(p.id)}
+                className={`flex-1 py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-colors ${
+                  mobileClausePane === p.id ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* 3-Column Unified Comparator & Evidence Drawer */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:h-[500px] divide-y lg:divide-y-0 lg:divide-x divide-[#ECEAE2]">
+            {/* Col 1: Source Document Pane */}
+            <div
+              className={`lg:col-span-4 flex-col overflow-hidden ${
+                mobileClausePane === 'target' ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
+              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#1B1B1B] shrink-0" />
+                  <span className="text-xs font-semibold text-[#1B1B1B] truncate">
+                    {sourceDocDetail?.title || 'Source Document'}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#7A7870] font-mono shrink-0">
+                  {selectedMatch ? `Page ${selectedMatch.sourcePage}` : `${sourceDocDetail?.currentVersion?.pageCount || 0} pages`}
+                </span>
+              </div>
+              {renderDocumentPages(
+                sourceDocDetail,
+                selectedMatch?.sourceExcerpt,
+                selectedMatch?.sourcePage,
+                selectedMatch?.matchType,
+                sourceHighlightRef,
+                'Source'
+              )}
+            </div>
+
+            {/* Col 2: Target Document Pane */}
+            <div
+              className={`lg:col-span-5 flex-col overflow-hidden ${
+                mobileClausePane === 'source' ? 'hidden lg:flex' : 'flex'
+              }`}
+            >
+              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-[#FF5A45] shrink-0" />
+                  <span className="text-xs font-semibold text-[#1B1B1B] truncate">
+                    {targetDocDetail?.title || 'Destination Document'}
+                  </span>
+                </div>
+                <span className="text-[11px] text-[#7A7870] font-mono shrink-0">
+                  {selectedMatch ? `Page ${selectedMatch.targetPage}` : `${targetDocDetail?.currentVersion?.pageCount || 0} pages`}
+                </span>
+              </div>
+              {renderDocumentPages(
+                targetDocDetail,
+                selectedMatch?.targetExcerpt,
+                selectedMatch?.targetPage,
+                selectedMatch?.matchType,
+                targetHighlightRef,
+                'Target'
+              )}
+            </div>
+
+            {/* Col 3: Integrated Evidence Drawer */}
+            <div className="lg:col-span-3 flex flex-col bg-[#FAF9F5]/60 overflow-hidden">
+              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] space-y-2.5 shrink-0">
+                <div className="text-xs font-heading font-bold text-[#1B1B1B]">Evidence Drawer</div>
+                <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-[11px]">
+                  {(['all', 'exact', 'near_exact', 'semantic', 'modified'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setMatchFilter(cat)}
+                      className={`px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-colors ${
+                        matchFilter === cat
+                          ? 'bg-[#1B1B1B] text-white'
+                          : 'bg-[#F0EFEB] text-[#5C5B56] hover:text-[#1B1B1B]'
+                      }`}
+                    >
+                      {cat === 'all' ? `All (${matches.length})` : MATCH_STYLE[cat].label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                {filteredMatches.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-[#7A7870]">
+                    {activeRun?.status === 'completed'
+                      ? `No ${matchFilter === 'all' ? '' : matchFilter} passages flagged.`
+                      : 'Select Source & Destination documents and run a comparison to inspect clause-level evidence.'}
+                  </div>
+                ) : (
+                  filteredMatches.map((m, idx) => {
+                    const st = MATCH_STYLE[m.matchType];
+                    const active = (selectedMatch?.id || '') === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setSelectedMatchId(m.id)}
+                        className={`w-full text-left p-3 rounded-2xl border transition-all space-y-1.5 ${
+                          active
+                            ? 'bg-white border-[#FF5A45] shadow-2xs ring-1 ring-[#FF5A45]/20'
+                            : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px]">
+                          <span className={`px-2 py-0.5 rounded-full border font-bold uppercase ${st.badge}`}>
+                            {st.label} #{idx + 1}
+                          </span>
+                          <span className="font-mono font-bold text-[#1B1B1B]">
+                            {(m.confidence * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#1B1B1B] line-clamp-2 font-serif leading-relaxed">
+                          {m.sourceExcerpt}
+                        </p>
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#7A7870]">
+                          <span>Src p.{m.sourcePage} &rarr; Tgt p.{m.targetPage}</span>
+                          <span className="font-sans font-semibold text-[#C63623]">Inspect &rarr;</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+
+                <div className="p-3 rounded-2xl bg-[#F0EFEB]/80 border border-[#E6E4DF] text-[11px] text-[#5C5B56] leading-relaxed">
+                  <strong className="text-[#1B1B1B] block mb-0.5">Legal &amp; Academic Notice</strong>
+                  Semantic matches and web origin hits provide evidence for human review and attorney inspection, not definitive proof of infringement.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {activeRun?.status === 'failed' && !isPolling && (
-          <div className="bg-surface border border-danger/40 rounded-[22px] p-4 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2 text-danger">
+          <div className="bg-white border border-[#FF5A45]/40 rounded-[22px] p-4 flex items-center justify-between text-xs shadow-2xs">
+            <div className="flex items-center gap-2 text-[#C63623]">
               <XCircle className="w-4 h-4 shrink-0" />
               <span>{activeRun.summary?.error || 'Comparison failed.'}</span>
             </div>
             <button
               type="button"
               onClick={handleRunComparison}
-              className="px-3 py-1.5 rounded-lg bg-primary text-white font-semibold"
+              className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white font-semibold"
             >
               Retry Comparison
             </button>

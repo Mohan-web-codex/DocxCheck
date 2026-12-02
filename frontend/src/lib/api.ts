@@ -824,11 +824,8 @@ export const getInstallationId = (): string => {
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
-  timeoutMs: number = 30000
+  timeoutMs: number = 48000
 ): Promise<T> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
   const token = getAuthToken();
   const instId = getInstallationId();
 
@@ -842,61 +839,97 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
+  const method = (options.method || 'GET').toUpperCase();
+  const isSafeRetry = method === 'GET' || endpoint === '/api/v1/auth/guest';
+  const maxAttempts = isSafeRetry ? 2 : 1;
+
+  let slowTimer: ReturnType<typeof setTimeout> | null = null;
+  let slowFired = false;
+
+  if (typeof window !== 'undefined') {
+    slowTimer = setTimeout(() => {
+      slowFired = true;
+      window.dispatchEvent(new CustomEvent('docxcheck:slow-wake', { detail: { active: true } }));
+    }, 3500);
+  }
+
   try {
-    const url = `${API_BASE_URL}${endpoint}`;
-    const response = await fetch(url, {
-      ...options,
-      headers,
-      signal: controller.signal,
-    });
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    clearTimeout(timeoutId);
+      try {
+        const url = `${API_BASE_URL}${endpoint}`;
+        const response = await fetch(url, {
+          ...options,
+          headers,
+          signal: controller.signal,
+        });
 
-    const json = await response.json().catch(() => null);
+        clearTimeout(timeoutId);
 
-    if (!response.ok) {
-      const errorObj = json?.error || {};
-      const errorMsg = errorObj.message || (typeof json?.error === 'string' ? json.error : `HTTP error ${response.status}`);
-      const errorCode = errorObj.code || 'API_ERROR';
-      const quotaInfo =
-        response.status === 429 || (response.status === 403 && Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired))
-          ? {
-              resource: errorObj.resource,
-              limit: errorObj.limit,
-              used: errorObj.used ?? errorObj.current,
-              resetAt: errorObj.resetAt,
-              upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
-            }
-          : undefined;
-      if (
-        typeof window !== 'undefined' &&
-        (response.status === 429 ||
-          (response.status === 403 && (errorCode === 'TIER_LIMIT_EXCEEDED' || Boolean(errorObj.upgradePrompt))))
-      ) {
-        window.dispatchEvent(
-          new CustomEvent('docxcheck:quota-limit', {
-            detail: { code: errorCode, message: errorMsg, quotaInfo },
-          })
-        );
+        if ((response.status === 502 || response.status === 503) && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+
+        const json = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          const errorObj = json?.error || {};
+          const errorMsg = errorObj.message || (typeof json?.error === 'string' ? json.error : `HTTP error ${response.status}`);
+          const errorCode = errorObj.code || 'API_ERROR';
+          const quotaInfo =
+            response.status === 429 || (response.status === 403 && Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired))
+              ? {
+                  resource: errorObj.resource,
+                  limit: errorObj.limit,
+                  used: errorObj.used ?? errorObj.current,
+                  resetAt: errorObj.resetAt,
+                  upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
+                }
+              : undefined;
+          if (
+            typeof window !== 'undefined' &&
+            (response.status === 429 ||
+              (response.status === 403 && (errorCode === 'TIER_LIMIT_EXCEEDED' || Boolean(errorObj.upgradePrompt))))
+          ) {
+            window.dispatchEvent(
+              new CustomEvent('docxcheck:quota-limit', {
+                detail: { code: errorCode, message: errorMsg, quotaInfo },
+              })
+            );
+          }
+          throw new ApiError(errorMsg, response.status, errorCode, errorObj.details, quotaInfo);
+        }
+
+        if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
+          return json.data as T;
+        }
+
+        return json as T;
+      } catch (error: unknown) {
+        clearTimeout(timeoutId);
+        if (error instanceof ApiError) throw error;
+        if (attempt < maxAttempts && !(error instanceof Error && error.name === 'AbortError')) {
+          await new Promise((r) => setTimeout(r, 1200));
+          continue;
+        }
+        if (error instanceof Error) {
+          if (error.name === 'AbortError') {
+            throw new ApiError('Request timed out while waiting for workspace server.', 408, 'TIMEOUT');
+          }
+          throw new ApiError(error.message, 0, 'NETWORK_ERROR');
+        }
+        throw new ApiError('An unknown network error occurred', 0, 'UNKNOWN');
       }
-      throw new ApiError(errorMsg, response.status, errorCode, errorObj.details, quotaInfo);
     }
-
-    if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
-      return json.data as T;
+    throw new ApiError('Request failed after retry', 0, 'NETWORK_ERROR');
+  } finally {
+    if (slowTimer) clearTimeout(slowTimer);
+    if (slowFired && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('docxcheck:slow-wake', { detail: { active: false } }));
     }
-
-    return json as T;
-  } catch (error: unknown) {
-    clearTimeout(timeoutId);
-    if (error instanceof ApiError) throw error;
-    if (error instanceof Error) {
-      if (error.name === 'AbortError') {
-        throw new ApiError('Request timed out after 30 seconds', 408, 'TIMEOUT');
-      }
-      throw new ApiError(error.message, 0, 'NETWORK_ERROR');
-    }
-    throw new ApiError('An unknown network error occurred', 0, 'UNKNOWN');
   }
 }
 

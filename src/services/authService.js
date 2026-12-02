@@ -74,7 +74,7 @@ class AuthService {
       const pool = getPool();
       if (pool) {
         session.persisted = (async () => {
-          for (let attempt = 1; attempt <= 2; attempt++) {
+          for (let attempt = 1; attempt <= 3; attempt++) {
             let client;
             try {
               client = await pool.connect();
@@ -139,9 +139,12 @@ class AuthService {
                 await client.query('ROLLBACK;').catch(() => {});
                 client.release(true);
               }
-              if (attempt === 2) {
-                console.error('[AuthService] DB guest session persistence error:', dbErr.message);
+              if (attempt < 3) {
+                await new Promise((r) => setTimeout(r, attempt * 300));
+                continue;
               }
+              console.error('[AuthService] DB guest session persistence error:', dbErr.message);
+              throw dbErr;
             }
           }
         })();

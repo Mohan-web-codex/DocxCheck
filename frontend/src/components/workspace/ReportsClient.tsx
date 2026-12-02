@@ -183,173 +183,206 @@ export const ReportsClient: React.FC = () => {
 
   const p = selectedReport?.report_payload;
 
+  const categoryCounts = useMemo(
+    () => ({
+      all: reports.length,
+      comparison_audit: reports.filter((r) => r.report_type === 'comparison_audit').length,
+      executive_brief: reports.filter((r) => r.report_type === 'executive_brief').length,
+      financial_spreadsheet: reports.filter((r) => r.report_type === 'financial_spreadsheet').length,
+      full_dossier: reports.filter((r) => r.report_type === 'full_dossier').length,
+    }),
+    [reports]
+  );
+
   return (
-    <div className="p-6 max-w-7xl w-full mx-auto space-y-6 pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-[#F0EFEB] text-[#1B1B1B]">
-              <FileCheck className="w-5 h-5 text-[#85CDAE]" />
-            </span>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#1B1B1B] font-display">
-              Evidence Reports & Insights
-            </h1>
+    <div className="p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5 pb-12">
+      {/* Top Category Filter Bar + Search + Coral Compile New Report CTA matching Reports & Insights.png */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+            {[
+              { id: 'all', label: 'All Reports', count: categoryCounts.all, dot: '' },
+              { id: 'comparison_audit', label: 'Comparison', count: categoryCounts.comparison_audit, dot: 'bg-[#FF5A45]' },
+              { id: 'executive_brief', label: 'Executive Brief', count: categoryCounts.executive_brief, dot: 'bg-[#F4A938]' },
+              { id: 'financial_spreadsheet', label: 'Excel Analysis', count: categoryCounts.financial_spreadsheet, dot: 'bg-[#85CDAE]' },
+              { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#9D92F4]' },
+            ].map((tab) => {
+              const active = activeTypeFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTypeFilter(tab.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${
+                    active
+                      ? 'bg-[#1B1B1B] text-white border-[#1B1B1B]'
+                      : 'bg-white text-[#5C5B56] border-[#E6E4DF] hover:text-[#1B1B1B]'
+                  }`}
+                >
+                  {tab.dot && <span className={`w-2 h-2 rounded-full ${tab.dot}`} />}
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] tabular-nums ${
+                      active ? 'bg-white/20 text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <p className="mt-1 text-sm text-[#1B1B1B]/70">
-            Multi-layer dossier compilation from comparisons, translations, and deterministic tabular analysis.
-          </p>
+
+          {quotas && (
+            <span className="text-[11px] font-mono text-[#5C5B56] bg-white px-3 py-1.5 rounded-full border border-[#E6E4DF] tabular-nums">
+              Reports: {quotas.usage.reports ?? 0}/{quotas.policy.dailyReportLimit ?? 3} daily
+            </span>
+          )}
         </div>
 
-        {/* Quota & Action */}
-        <div className="flex items-center gap-3">
-          {quotas && (
-            <div className="text-xs text-[#1B1B1B]/60 font-mono bg-[#F0EFEB] px-3 py-1.5 rounded-full border border-black/5">
-              Daily Limit: {quotas.usage.reports ?? 0} / {quotas.policy.dailyReportLimit ?? 3}
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-[#7A7870] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search archived reports, titles, or dossier types..."
+              className="w-full pl-9 pr-4 py-2 rounded-full bg-white border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none focus:border-[#1B1B1B]"
+            />
+          </div>
 
           <button
+            type="button"
             onClick={() => setShowBuilderModal(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold shadow-sm transition-colors"
           >
-            <Plus className="w-4 h-4" />
-            <span>Generate New Report</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Compile New Report</span>
           </button>
+
+          {selectedReport && (
+            <button
+              type="button"
+              onClick={() => handleExport('json')}
+              disabled={!!exportingFormat}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white hover:bg-[#F0EFEB] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export JSON Index</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-sm text-[#FF5A45]">
+        <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-xs text-[#C63623]">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-xs underline hover:opacity-80">
+          <button type="button" onClick={() => setError(null)} className="underline">
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Reports List & Filtering */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="p-4 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-semibold text-[#1B1B1B]/60 uppercase tracking-wider">
-                Saved Reports ({reports.length})
-              </span>
-              <button
-                onClick={loadReports}
-                disabled={reportsLoading}
-                className="p-1 rounded-lg hover:bg-[#F0EFEB] text-[#1B1B1B]/60 transition-colors"
-                title="Refresh"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+      {/* Main Two-Column Layout matching DocxCheck — Reports & Insights.png */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Saved Reports Cards with Red/Coral Active Accent */}
+        <div className="lg:col-span-4 space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-sm font-heading font-bold text-[#1B1B1B]">
+              Saved Reports <span className="font-mono text-xs text-[#7A7870] font-normal">({filteredReports.length})</span>
+            </span>
+            <button
+              type="button"
+              onClick={loadReports}
+              disabled={reportsLoading}
+              className="p-1.5 rounded-lg hover:bg-white text-[#5C5B56] transition-colors"
+              title="Refresh reports"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${reportsLoading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
 
-            {/* Filter Pills + Search */}
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#7A7870] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search archived reports..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none focus:border-[#1B1B1B]"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
-              {['all', 'full_dossier', 'comparison_audit', 'financial_spreadsheet'].map((tf) => (
+          <div className="space-y-2.5 max-h-[650px] overflow-y-auto pr-0.5">
+            {filteredReports.map((rep) => {
+              const isSelected = selectedReport?.id === rep.id;
+              return (
                 <button
-                  key={tf}
-                  onClick={() => setActiveTypeFilter(tf)}
-                  className={`px-2.5 py-1 rounded-lg font-medium transition-colors whitespace-nowrap ${
-                    activeTypeFilter === tf
-                      ? 'bg-[#1B1B1B] text-white'
-                      : 'bg-[#F0EFEB] text-[#1B1B1B]/70 hover:bg-black/5'
+                  key={rep.id}
+                  type="button"
+                  onClick={() => setSelectedReport(rep)}
+                  className={`w-full text-left p-4 rounded-2xl bg-white border transition-all space-y-2 ${
+                    isSelected
+                      ? 'border-[#E6E4DF] border-l-[3px] border-l-[#C63623] shadow-editorial'
+                      : 'border-[#E6E4DF] hover:border-[#1B1B1B]/30'
                   }`}
                 >
-                  {tf === 'all'
-                    ? 'All'
-                    : tf === 'full_dossier'
-                    ? 'Dossier'
-                    : tf === 'comparison_audit'
-                    ? 'Audit'
-                    : 'Financial'}
-                </button>
-              ))}
-            </div>
-
-            {/* List */}
-            <div className="divide-y divide-black/5 max-h-[600px] overflow-y-auto pt-2">
-              {filteredReports.map((rep) => {
-                const isSelected = selectedReport?.id === rep.id;
-                return (
-                  <div
-                    key={rep.id}
-                    onClick={() => setSelectedReport(rep)}
-                    className={`p-3 rounded-xl cursor-pointer transition-all ${
-                      isSelected
-                        ? 'bg-[#FAF9F5] border border-black/10 shadow-2xs'
-                        : 'hover:bg-[#F0EFEB]/50'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="text-xs font-bold text-[#1B1B1B] line-clamp-1">{rep.title}</h4>
-                      <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-black/5 text-[#1B1B1B]/60 shrink-0">
-                        {rep.report_type.replace('_', ' ')}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 mt-1.5 text-[11px] text-[#1B1B1B]/50 font-mono">
-                      <span>{new Date(rep.created_at).toLocaleDateString()}</span>
-                      <span>·</span>
-                      <span>{rep.report_payload?.findings?.length ?? 0} findings</span>
-                    </div>
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="px-2 py-0.5 rounded-md bg-[#FFF0ED] text-[#C63623] font-semibold uppercase tracking-wide">
+                      {rep.report_type.replace(/_/g, ' ')}
+                    </span>
+                    <span className="font-mono text-[#7A7870]">#{rep.id.slice(0, 6).toUpperCase()}</span>
                   </div>
-                );
-              })}
+                  <h4 className="text-xs font-heading font-bold text-[#1B1B1B] line-clamp-2 leading-snug">
+                    {rep.title}
+                  </h4>
+                  <div className="flex items-center justify-between text-[11px] text-[#7A7870] font-mono">
+                    <span>{new Date(rep.created_at).toLocaleDateString()}</span>
+                    <span>{rep.report_payload?.findings?.length ?? 0} findings</span>
+                  </div>
+                </button>
+              );
+            })}
 
-              {filteredReports.length === 0 && !reportsLoading && (
-                <div className="p-6 text-center text-xs text-[#1B1B1B]/50">
-                  No evidence reports found matching your filter.
-                </div>
-              )}
-            </div>
+            {filteredReports.length === 0 && !reportsLoading && (
+              <div className="p-6 rounded-2xl bg-white border border-[#E6E4DF] text-center text-xs text-[#7A7870]">
+                No evidence reports found matching your filter.
+              </div>
+            )}
+          </div>
+
+          <div className="p-3 rounded-2xl bg-[#F0EFEB] border border-[#E6E4DF] flex items-center gap-2 text-[11px] text-[#5C5B56]">
+            <Shield className="w-3.5 h-3.5 text-[#1F7A54] shrink-0" />
+            <span>Strict workspace isolation &middot; Private encrypted archive</span>
           </div>
         </div>
 
-        {/* Right Column: Paper-Style Live Preview & Export Toolbar */}
-        <div className="lg:col-span-8 space-y-4">
+        {/* Right Column: Paper-Style Dossier Preview & 7-Format Export Bar */}
+        <div className="lg:col-span-8 min-w-0">
           {selectedReport && p ? (
-            <div className="space-y-4">
-              {/* Export Toolbar */}
-              <div className="p-4 rounded-2xl bg-[#F0EFEB] border border-black/5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-[#1B1B1B]/70 uppercase tracking-wider">
-                    Export Dossier:
+            <div className="p-6 sm:p-9 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-7">
+              {/* Top Dossier Header & 7 Export Buttons */}
+              <div className="space-y-4 pb-5 border-b border-[#ECEAE2]">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-xl bg-[#FFF0ED] text-[#C63623] flex items-center justify-center shrink-0">
+                    <FileCheck className="w-4 h-4" />
                   </span>
-                  <span className="text-[11px] text-[#1B1B1B]/50 font-mono">
-                    7 Deterministic Formats
-                  </span>
+                  <h2 className="text-lg sm:text-xl font-heading font-bold text-[#1B1B1B] tracking-tight">
+                    {p.title}
+                  </h2>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {(['pdf', 'docx', 'xlsx', 'csv', 'txt', 'json', 'html'] as const).map((fmt) => (
+                  {(['pdf', 'docx', 'xlsx', 'csv', 'json', 'html', 'txt'] as const).map((fmt) => (
                     <button
                       key={fmt}
+                      type="button"
                       onClick={() => handleExport(fmt)}
                       disabled={!!exportingFormat}
-                      className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-[#FAF9F5] border border-black/10 text-xs font-semibold text-[#1B1B1B] uppercase shadow-2xs transition-colors flex items-center gap-1 disabled:opacity-50"
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase transition-colors inline-flex items-center gap-1 disabled:opacity-50 ${
+                        fmt === 'pdf'
+                          ? 'bg-[#1B1B1B] hover:bg-black text-white'
+                          : 'bg-[#FAF9F5] hover:bg-[#F0EFEB] border border-[#E6E4DF] text-[#1B1B1B]'
+                      }`}
                     >
                       {exportingFormat === fmt ? (
                         <Loader2 className="w-3 h-3 animate-spin" />
                       ) : (
-                        <FileDown className="w-3 h-3 text-[#1B1B1B]/60" />
+                        <FileDown className="w-3 h-3" />
                       )}
                       <span>{fmt}</span>
                     </button>
@@ -357,138 +390,197 @@ export const ReportsClient: React.FC = () => {
                 </div>
               </div>
 
-              {/* Paper-Style Preview Card */}
-              <div className="p-8 md:p-12 rounded-[22px] bg-white border border-black/10 shadow-sm space-y-8 font-sans">
-                {/* Header Section */}
-                <div className="border-b border-black/10 pb-6 space-y-2">
-                  <div className="flex items-center justify-between text-xs font-mono text-[#1B1B1B]/50">
-                    <span>REPORT REF: {selectedReport.id.toUpperCase()}</span>
-                    <span>{new Date(p.generatedAt).toLocaleString()}</span>
+              {/* 3-Col Metadata Strip matching Reports & Insights.png */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A7870] mb-1">
+                    Documents Analyzed
                   </div>
-                  <h2 className="text-2xl md:text-3xl font-extrabold text-[#1B1B1B] tracking-tight font-display">
-                    {p.title}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#1B1B1B] text-white text-[11px] font-medium uppercase font-mono">
-                      {p.reportType}
-                    </span>
-                    <span className="text-xs text-[#1B1B1B]/60">
-                      Scope: {p.analysisScope.documentCount} document{p.analysisScope.documentCount !== 1 ? 's' : ''} analyzed
-                    </span>
+                  <div className="font-heading font-bold text-[#1B1B1B]">
+                    {p.analysisScope.documentCount} Workspace File{p.analysisScope.documentCount !== 1 ? 's' : ''}
+                  </div>
+                  <div className="text-[11px] text-[#5C5B56] mt-0.5 truncate">
+                    {p.documentsAnalyzed?.map((d) => d.title).join(', ') || 'Corpus Scope'}
                   </div>
                 </div>
-
-                {/* Executive Summary */}
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono flex items-center gap-2">
-                    <span className="w-1 h-4 rounded-full bg-[#FF5A45] inline-block" />
-                    <span>1.0 Executive Summary</span>
-                  </h3>
-                  <div className="p-4 rounded-xl bg-[#FAF9F5] border border-black/5 text-sm text-[#1B1B1B]/80 leading-relaxed whitespace-pre-line">
-                    {p.executiveSummary}
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A7870] mb-1">
+                    Inspection Scope
+                  </div>
+                  <div className="font-heading font-bold text-[#1B1B1B] capitalize">
+                    {p.reportType.replace(/_/g, ' ')}
+                  </div>
+                  <div className="text-[11px] text-[#5C5B56] mt-0.5">
+                    {p.findings?.length ?? 0} verified findings logged
                   </div>
                 </div>
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#7A7870] mb-1">
+                    Methodology
+                  </div>
+                  <div className="font-heading font-bold text-[#1B1B1B]">Deterministic + Provenance</div>
+                  <div className="text-[11px] text-[#5C5B56] mt-0.5">
+                    {new Date(p.generatedAt).toLocaleDateString()}
+                  </div>
+                </div>
+              </div>
 
-                {/* Methodology */}
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono">
-                    2.0 Analytical Methodology & Grounding
-                  </h3>
-                  <p className="text-xs text-[#1B1B1B]/70 leading-relaxed">{p.methodology}</p>
+              {/* 1. Executive Summary + 4 KPI Cards */}
+              <div className="space-y-4">
+                <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                  <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                  <span>1. Executive Summary</span>
+                </h3>
+                <div className="text-sm text-[#1B1B1B]/85 leading-relaxed whitespace-pre-line">
+                  {p.executiveSummary}
                 </div>
 
-                {/* Analyzed Documents List */}
-                {p.documentsAnalyzed && p.documentsAnalyzed.length > 0 && (
-                  <div className="space-y-2">
-                    <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono">
-                      3.0 Analyzed Document Corpus
-                    </h3>
-                    <div className="border border-black/5 rounded-xl overflow-hidden">
-                      <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-[#F0EFEB] text-[#1B1B1B]/60">
-                          <tr>
-                            <th className="py-2 px-3">Title</th>
-                            <th className="py-2 px-3">Type</th>
-                            <th className="py-2 px-3">Document ID</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-black/5">
-                          {p.documentsAnalyzed.map((doc, idx) => (
-                            <tr key={idx} className="hover:bg-[#FAF9F5]">
-                              <td className="py-2 px-3 font-sans font-medium text-[#1B1B1B]">{doc.title}</td>
-                              <td className="py-2 px-3 uppercase text-[11px]">{doc.fileType}</td>
-                              <td className="py-2 px-3 text-[#1B1B1B]/50">{doc.id.slice(0, 8)}...</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2]">
+                    <div className="text-[10px] font-bold uppercase text-[#7A7870]">Files Covered</div>
+                    <div className="text-xl font-heading font-bold text-[#1B1B1B] mt-0.5 tabular-nums">
+                      {p.analysisScope.documentCount}
                     </div>
+                    <div className="text-[10px] text-[#5C5B56]">Isolated corpus</div>
                   </div>
-                )}
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2]">
+                    <div className="text-[10px] font-bold uppercase text-[#7A7870]">Findings Logged</div>
+                    <div className="text-xl font-heading font-bold text-[#1B1B1B] mt-0.5 tabular-nums">
+                      {p.findings?.length ?? 0}
+                    </div>
+                    <div className="text-[10px] text-[#5C5B56]">Cited blocks</div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2]">
+                    <div className="text-[10px] font-bold uppercase text-[#7A7870]">Dossier Mode</div>
+                    <div className="text-sm font-heading font-bold text-[#C63623] mt-1 capitalize truncate">
+                      {p.reportType.replace(/_/g, ' ')}
+                    </div>
+                    <div className="text-[10px] text-[#5C5B56]">Structured export</div>
+                  </div>
+                  <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2]">
+                    <div className="text-[10px] font-bold uppercase text-[#7A7870]">Audit Formats</div>
+                    <div className="text-xl font-heading font-bold text-[#1F7A54] mt-0.5 tabular-nums">7</div>
+                    <div className="text-[10px] text-[#5C5B56]">PDF, DOCX, XLSX...</div>
+                  </div>
+                </div>
+              </div>
 
-                {/* Key Findings */}
-                {p.findings && p.findings.length > 0 && (
+              {/* 2. Key Findings & Cited Evidence */}
+              {p.findings && p.findings.length > 0 && (
+                <div className="space-y-4">
+                  <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                    <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                    <span>2. Key Findings &amp; Cited Evidence ({p.findings.length})</span>
+                  </h3>
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono flex items-center gap-2">
-                      <span className="w-1 h-4 rounded-full bg-[#FF5A45] inline-block" />
-                      <span>4.0 Key Findings &amp; Evidence Citations ({p.findings.length})</span>
-                    </h3>
-                    <div className="space-y-3">
-                      {p.findings.map((f, idx) => (
-                        <div
-                          key={f.id || idx}
-                          className="p-4 rounded-xl border border-black/10 bg-[#FAF9F5] space-y-2"
-                        >
-                          <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-[#1B1B1B] capitalize">
-                              Finding 4.{idx + 1}: {f.category}
+                    {p.findings.map((f, idx) => (
+                      <div
+                        key={f.id || idx}
+                        className="p-5 rounded-2xl border border-[#E6E4DF] bg-white space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-6 h-6 rounded-full bg-[#C63623] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                              {idx + 1}
                             </span>
-                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-black/5">
-                              Confidence: {f.confidence ? `${(f.confidence * 100).toFixed(0)}%` : '100% (Math)'}
-                            </span>
+                            <h4 className="text-sm font-heading font-bold text-[#1B1B1B] capitalize">
+                              {f.category.replace(/_/g, ' ')}
+                            </h4>
                           </div>
-
-                          {f.supportingPassages && f.supportingPassages.length > 0 && (
-                            <div className="space-y-1.5 pt-1">
-                              {f.supportingPassages.map((pass, pIdx) => (
-                                <div key={pIdx} className="text-xs text-[#1B1B1B]/80 pl-3 border-l-2 border-[#FF5A45]">
-                                  <span className="font-semibold">{pass.label}:</span>{' '}
-                                  <span className="italic">{pass.text}</span>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                          <span className="font-mono text-[11px] px-2.5 py-0.5 rounded-full bg-[#FAF9F5] border border-[#E6E4DF] text-[#5C5B56] shrink-0">
+                            {f.confidence ? `${(f.confidence * 100).toFixed(0)}% Conf` : 'Deterministic'}
+                          </span>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
 
-                {/* Review Notes & Limitations */}
-                <div className="space-y-3 pt-4 border-t border-black/10">
-                  <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono">
-                    5.0 Limitations & Reviewer Notes
+                        {f.supportingPassages && f.supportingPassages.length > 0 && (
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                            {f.supportingPassages.map((pass, pIdx) => (
+                              <div
+                                key={pIdx}
+                                className={`p-3 rounded-xl border text-xs leading-relaxed ${
+                                  pIdx % 2 === 1
+                                    ? 'bg-[#FFE9E5]/65 border-[#FAC6BE]'
+                                    : 'bg-[#FAF9F5] border-[#ECEAE2]'
+                                }`}
+                              >
+                                <div className="text-[10px] font-mono font-bold uppercase text-[#5C5B56] mb-1">
+                                  {pass.label}
+                                </div>
+                                <div className="text-[#1B1B1B]">{pass.text}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 3. Analyzed Corpus Matrix Table */}
+              {p.documentsAnalyzed && p.documentsAnalyzed.length > 0 && (
+                <div className="space-y-3">
+                  <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
+                    <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                    <span>3. Analyzed Document Corpus</span>
                   </h3>
-                  {p.reviewNotes && (
-                    <div className="p-3.5 rounded-xl bg-[#F0EFEB] text-xs text-[#1B1B1B]/80 font-sans">
-                      <span className="font-semibold block mb-0.5">Reviewer Notes:</span>
-                      {p.reviewNotes}
-                    </div>
-                  )}
-                  {p.limitations && p.limitations.length > 0 && (
-                    <ul className="list-disc list-inside text-xs text-[#1B1B1B]/60 space-y-1">
-                      {p.limitations.map((lim, lIdx) => (
-                        <li key={lIdx}>{lim}</li>
-                      ))}
-                    </ul>
-                  )}
+                  <div className="overflow-x-auto border border-[#E6E4DF] rounded-2xl">
+                    <table className="w-full min-w-[480px] text-left text-xs">
+                      <thead className="bg-[#FAF9F5] border-b border-[#E6E4DF] text-[10px] uppercase tracking-wider text-[#5C5B56]">
+                        <tr>
+                          <th className="py-2.5 px-4 font-bold">Document Title</th>
+                          <th className="py-2.5 px-4 font-bold">Format</th>
+                          <th className="py-2.5 px-4 font-bold">Reference ID</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECEAE2]">
+                        {p.documentsAnalyzed.map((doc, idx) => (
+                          <tr key={idx} className="hover:bg-[#FAF9F5]/70">
+                            <td className="py-2.5 px-4 font-semibold text-[#1B1B1B]">{doc.title}</td>
+                            <td className="py-2.5 px-4 font-mono uppercase text-[#C63623] font-semibold">
+                              {doc.fileType}
+                            </td>
+                            <td className="py-2.5 px-4 font-mono text-[#7A7870]">{doc.id.slice(0, 12)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Notice of Advisory Intent matching Reports & Insights.png */}
+              <div className="p-4 rounded-2xl bg-[#F6F5F0] border border-[#E6E4DF] space-y-2 text-xs text-[#5C5B56]">
+                <div className="font-heading font-bold text-[#1B1B1B]">Notice of Advisory Intent</div>
+                {p.reviewNotes && (
+                  <p className="text-[#1B1B1B]">
+                    <strong>Reviewer Note:</strong> {p.reviewNotes}
+                  </p>
+                )}
+                <p className="leading-relaxed">
+                  {(p.limitations && p.limitations[0]) ||
+                    'This automated comparative report and semantic extraction dossier are compiled strictly for human review and verification—not formal legal counsel.'}
+                </p>
+                <div className="text-[10px] font-mono text-[#7A7870] pt-1">
+                  Report Ref: {selectedReport.id.slice(0, 12).toUpperCase()} &middot; {p.methodology}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="p-12 text-center rounded-[22px] bg-white border border-black/5 space-y-3">
-              <FileCheck className="w-8 h-8 text-[#1B1B1B]/30 mx-auto" />
-              <p className="text-sm text-[#1B1B1B]/60">Select an evidence report or generate a new one.</p>
+            <div className="p-12 text-center rounded-[24px] bg-white border border-[#E6E4DF] space-y-3 shadow-2xs">
+              <FileCheck className="w-8 h-8 text-[#7A7870] mx-auto" />
+              <h3 className="text-base font-heading font-bold text-[#1B1B1B]">No Report Selected</h3>
+              <p className="text-xs text-[#5C5B56] max-w-sm mx-auto">
+                Select a saved evidence report on the left or click Compile New Report to bundle comparisons, Excel stats, and citations.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowBuilderModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A45] text-white text-xs font-semibold"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Compile New Report</span>
+              </button>
             </div>
           )}
         </div>

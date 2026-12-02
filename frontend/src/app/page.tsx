@@ -211,7 +211,7 @@ export default function LandingPage() {
   const activeAudience = AUDIENCES.find((a) => a.id === audienceId) || AUDIENCES[0];
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] text-[#1B1B1B] flex flex-col antialiased selection:bg-[#FFE5DB] selection:text-[#1B1B1B]">
+    <div className="min-h-screen overflow-x-hidden bg-[#FAF9F5] text-[#1B1B1B] flex flex-col antialiased selection:bg-[#FFE5DB] selection:text-[#1B1B1B]">
       {/* Sticky Warm Header */}
       <header className="h-[68px] bg-[#FAF9F5]/90 backdrop-blur-md border-b border-[#E6E4DF]/80 px-6 lg:px-12 flex items-center justify-between sticky top-0 z-40">
         <Link href="/" className="flex items-center gap-2.5 group">
@@ -292,25 +292,50 @@ export default function LandingPage() {
             transition={{ duration: 0.55, delay: 0.16 }}
             className="relative max-w-4xl mx-auto pt-8"
           >
-            {/* Floating Callout Left */}
-            <div className="hidden lg:flex animate-float-slow absolute -left-8 top-14 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
+            {/* Ambient Pastel Warm Glow Behind Frame */}
+            <div className="pointer-events-none absolute -inset-x-6 -top-2 -bottom-6 rounded-[40px] bg-gradient-to-tr from-[#FFE5DB]/55 via-[#FAF9F5]/20 to-[#E8E5FD]/55 blur-2xl -z-10" />
+
+            {/* Floating Callout Top-Left */}
+            <div className="hidden lg:flex animate-float-slow absolute -left-8 top-12 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
               <div className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">Cited Evidence</div>
-                <div className="text-[10px] text-[#5C5B56]">Page &amp; chunk anchored</div>
+                <div className="text-[11px] font-bold text-[#1B1B1B]">AI Analysis Report</div>
+                <div className="text-[10px] text-[#5C5B56]">Executive Synthesis &middot; 14 citations</div>
               </div>
             </div>
 
-            {/* Floating Callout Right */}
-            <div className="hidden lg:flex animate-float-slow absolute -right-8 top-24 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
+            {/* Floating Callout Top-Right */}
+            <div className="hidden lg:flex animate-float-slow absolute -right-8 top-20 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
               <div className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center">
                 <GitCompareArrows className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">Hybrid Comparison</div>
-                <div className="text-[10px] text-[#5C5B56]">Exact, paraphrase &amp; vector</div>
+                <div className="text-[11px] font-bold text-[#1B1B1B]">Differences Detected</div>
+                <div className="text-[10px] text-[#5C5B56]">Clause discrepancies flagged</div>
+              </div>
+            </div>
+
+            {/* Floating Callout Bottom-Left */}
+            <div className="hidden lg:flex animate-float-slow absolute -left-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#F3F2FE] text-[#6355D8] flex items-center justify-center">
+                <Database className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#1B1B1B]">Isolated Vector Store</div>
+                <div className="text-[10px] text-[#5C5B56]">384-dim pgvector &middot; Tenant RLS</div>
+              </div>
+            </div>
+
+            {/* Floating Callout Bottom-Right */}
+            <div className="hidden lg:flex animate-float-slow absolute -right-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#85CDAE]/25 text-[#1F7A54] flex items-center justify-center">
+                <ScanText className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="text-[11px] font-bold text-[#1B1B1B]">Multilingual OCR</div>
+                <div className="text-[10px] text-[#5C5B56]">OCR Engine Active &middot; 40+ languages</div>
               </div>
             </div>
 
@@ -322,7 +347,7 @@ export default function LandingPage() {
                   <span className="w-2.5 h-2.5 rounded-full bg-[#F4A938]/70" />
                   <span className="w-2.5 h-2.5 rounded-full bg-[#85CDAE]/80" />
                 </div>
-                <span className="text-[11px] font-mono text-[#5C5B56]">app.docxcheck.workspace</span>
+                <span className="text-[11px] font-mono text-[#5C5B56]">DocxCheck Workspace</span>
                 <span className="text-[10px] font-semibold text-[#1F7A54] bg-[#85CDAE]/25 px-2 py-0.5 rounded-full">
                   RLS Isolated
                 </span>
@@ -333,35 +358,35 @@ export default function LandingPage() {
                 <div className="bg-[#F6F5F0] border-r border-[#ECEAE2] p-3.5 space-y-1.5">
                   <div className="px-3 py-2 rounded-xl bg-[#1B1B1B] text-white text-xs font-semibold flex items-center gap-2">
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Ask Doc</span>
+                    <span>Ask AI Intelligence</span>
                   </div>
                   <Link
                     href="/workspace/library"
                     className="px-3 py-2 rounded-xl text-xs font-medium text-[#5C5B56] hover:bg-[#ECEAE2] flex items-center gap-2 transition-colors"
                   >
                     <Layers className="w-3.5 h-3.5" />
-                    <span>My Documents</span>
+                    <span>Document Library</span>
                   </Link>
                   <Link
                     href="/workspace/compare"
                     className="px-3 py-2 rounded-xl text-xs font-medium text-[#5C5B56] hover:bg-[#ECEAE2] flex items-center gap-2 transition-colors"
                   >
                     <GitCompareArrows className="w-3.5 h-3.5" />
-                    <span>Compare</span>
+                    <span>Side-by-Side Compare</span>
                   </Link>
                   <Link
                     href="/workspace/summarize-translate"
                     className="px-3 py-2 rounded-xl text-xs font-medium text-[#5C5B56] hover:bg-[#ECEAE2] flex items-center gap-2 transition-colors"
                   >
                     <Languages className="w-3.5 h-3.5" />
-                    <span>Translate</span>
+                    <span>Context Translation</span>
                   </Link>
                   <Link
-                    href="/workspace/studio"
+                    href="/workspace/studio?tab=excel"
                     className="px-3 py-2 rounded-xl text-xs font-medium text-[#5C5B56] hover:bg-[#ECEAE2] flex items-center gap-2 transition-colors"
                   >
-                    <PenTool className="w-3.5 h-3.5" />
-                    <span>Document Studio</span>
+                    <FileSpreadsheet className="w-3.5 h-3.5" />
+                    <span>Excel Intelligence</span>
                   </Link>
                 </div>
 
@@ -382,22 +407,22 @@ export default function LandingPage() {
                       onChange={(e) => handleQuickFilePick(e.target.files)}
                     />
                     <div className="flex items-center justify-between gap-3 mb-3">
-                      <span className="text-xs text-[#5C5B56]">Ask anything about your documents...</span>
+                      <span className="text-xs text-[#5C5B56]">Ask anything... about the doc</span>
                       <span className="w-7 h-7 rounded-full bg-[#1B1B1B] text-white flex items-center justify-center shrink-0">
                         <ArrowRight className="w-3.5 h-3.5" />
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                      {['PDF', 'DOCX', 'XLSX', 'TXT', 'OCR'].map((ext) => (
+                      {['PDF', 'DOCX', 'TXT', 'XLSX'].map((ext) => (
                         <span
                           key={ext}
-                          className="px-2 py-0.5 rounded-md bg-[#F0EFEB] text-[10px] font-mono font-bold text-[#1B1B1B]"
+                          className="px-2 py-0.5 rounded-md bg-[#E3F3F7] text-[10px] font-mono font-bold text-[#1B1B1B]"
                         >
                           {ext}
                         </span>
                       ))}
                       <span className="text-[11px] font-medium text-[#5C5B56] ml-1">
-                        Drop files here or click to launch instant guest workspace
+                        Drop files here to analyze instantly
                       </span>
                     </div>
                     {quickPickError && (
@@ -405,30 +430,36 @@ export default function LandingPage() {
                     )}
                   </label>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <UploadCloud className="w-4 h-4 text-[#FF5A45]" />
-                        <div>
-                          <div className="text-xs font-semibold text-[#1B1B1B]">Instant Guest Start</div>
-                          <div className="text-[10px] text-[#5C5B56]">No login required &middot; 24h sandbox</div>
-                        </div>
-                      </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] text-[10px] font-semibold">
-                        Ready
-                      </span>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#7A7870]">
+                      <span>Active Workspace Files</span>
+                      <span className="font-mono font-semibold lowercase text-[#5C5B56]">2 files indexed</span>
                     </div>
-                    <div className="p-3.5 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between">
-                      <div className="flex items-center gap-2.5">
-                        <ScanText className="w-4 h-4 text-[#1F7A54]" />
-                        <div>
-                          <div className="text-xs font-semibold text-[#1B1B1B]">Multilingual Auto-OCR</div>
-                          <div className="text-[10px] text-[#5C5B56]">Tamil, Hindi, English &amp; more</div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <FileText className="w-4 h-4 text-[#FF5A45] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#1B1B1B] truncate">Merger.docx</div>
+                            <div className="text-[10px] text-[#5C5B56]">42 Pages &middot; English</div>
+                          </div>
                         </div>
+                        <span className="px-2 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] text-[10px] font-semibold shrink-0">
+                          Indexed
+                        </span>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#9D92F4]/20 text-[#6355D8] text-[10px] font-semibold">
-                        Active
-                      </span>
+                      <div className="p-3 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UploadCloud className="w-4 h-4 text-[#6355D8] shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#1B1B1B] truncate">Trial.pdf</div>
+                            <div className="text-[10px] text-[#5C5B56]">42 Pages &middot; German</div>
+                          </div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] text-[10px] font-semibold shrink-0">
+                          Indexed
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -454,13 +485,29 @@ export default function LandingPage() {
       </div>
 
       {/* Connected Intelligence Orbit Showcase */}
-      <section className="py-20 px-6 lg:px-12 max-w-5xl mx-auto text-center space-y-5">
+      <section className="relative py-24 px-6 lg:px-12 max-w-5xl mx-auto text-center overflow-hidden">
+        {/* Subtle Concentric Orbital Rings */}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center -z-10">
+          <div className="w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] rounded-full border border-[#FFE5DB]/70" />
+          <div className="absolute w-[240px] h-[240px] sm:w-[320px] sm:h-[320px] rounded-full border border-[#E6E4DF]/75" />
+        </div>
+
+        {/* Orbital Telemetry Pills (Desktop) */}
+        <div className="hidden md:flex items-center justify-between max-w-2xl mx-auto mb-6 text-[11px] font-mono">
+          <span className="px-3 py-1 rounded-full bg-white border border-[#E6E4DF] shadow-2xs text-[#5C5B56]">
+            &bull; Ingesting 14 PDFs &middot; 92%
+          </span>
+          <span className="px-3 py-1 rounded-full bg-white border border-[#E6E4DF] shadow-2xs text-[#C63623] font-semibold">
+            0.819 Clause 14 Indemnity matched
+          </span>
+        </div>
+
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-60px' }}
           transition={{ duration: 0.45 }}
-          className="space-y-4"
+          className="space-y-4 max-w-xl mx-auto"
         >
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] shadow-2xs">
             <span className="w-2 h-2 rounded-full bg-[#FF5A45]" />
@@ -475,6 +522,15 @@ export default function LandingPage() {
             Your documents hold more information than you can inspect one by one. Bring every clause, sheet, and translation into one workspace and turn raw files into verifiable decisions.
           </p>
         </motion.div>
+
+        <div className="hidden md:flex items-center justify-between max-w-xl mx-auto mt-6 text-[11px] font-mono">
+          <span className="px-3 py-1 rounded-full bg-white border border-[#E6E4DF] shadow-2xs text-[#5C5B56]">
+            EN &rarr; DE Layout Locked
+          </span>
+          <span className="px-3 py-1 rounded-full bg-white border border-[#E6E4DF] shadow-2xs text-[#1F7A54] font-semibold">
+            &#10003; 18 citations verified
+          </span>
+        </div>
       </section>
 
       {/* Alternating Feature Section 1: Your documents. Fully understood. */}
@@ -642,67 +698,134 @@ export default function LandingPage() {
           {[
             {
               title: 'Cross-Document Ask AI',
-              desc: 'Stream grounded answers with clickable page citations across multiple uploaded files.',
+              desc: 'Ask natural questions and receive synthesized answers citing exact page numbers across all loaded files.',
               icon: Sparkles,
               href: '/workspace',
               span: 'md:col-span-2',
               tag: 'SSE Cited Stream',
+              preview: (
+                <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2 text-[11px]">
+                  <div className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E6E4DF] font-mono text-[#5C5B56]">
+                    Q: &ldquo;What are the termination liabilities?&rdquo;
+                  </div>
+                  <p className="text-[#1B1B1B] leading-relaxed">
+                    Under Clause 12 of <span className="underline text-[#FF5A45]">Doc_A.docx</span>, liability is capped at $50k, while{' '}
+                    <span className="underline text-[#FF5A45]">Doc_B.pdf</span> extends indemnity to third-party claims.
+                  </p>
+                </div>
+              ),
             },
             {
               title: 'Visual Redline & Diff Engine',
-              desc: 'Detect exact overlaps, near-exact paraphrases, contradiction shifts, and web hits.',
+              desc: 'Detect exact overlaps, semantic similarity, contradiction shifts, and external Crossref/OpenAlex/Wikipedia origins.',
               icon: GitCompareArrows,
               href: '/workspace/compare',
               span: 'md:col-span-2',
               tag: '1:1 · 1:N · M:N',
+              preview: (
+                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
+                  <div className="p-2.5 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]/25 text-[#C63623]">
+                    - Deleted: Standard 30-day grace period
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-[#85CDAE]/20 border border-[#85CDAE] text-[#1F7A54]">
+                    + Added: Immediate breach forfeiture
+                  </div>
+                </div>
+              ),
             },
             {
               title: 'Layout Translation',
-              desc: 'Preserve headings and review translated segments interactively across Tamil, Hindi & 40+ languages.',
+              desc: '40+ languages while strictly locking tables, headings, and review segments.',
               icon: Languages,
               href: '/workspace/summarize-translate?mode=translate',
               span: '',
-              tag: 'EN · TA · HI · DE',
+              tag: 'EN · TA · HI',
+              preview: (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {['EN', 'TA', 'HI', 'DE', 'ES', '+36 more'].map((lang) => (
+                    <span
+                      key={lang}
+                      className="px-2 py-0.5 rounded bg-[#F6F5F0] border border-[#E6E4DF] text-[10px] font-mono font-semibold text-[#5C5B56]"
+                    >
+                      {lang}
+                    </span>
+                  ))}
+                </div>
+              ),
             },
             {
               title: 'Executive Summarizer',
-              desc: 'Synthesize documents into structured briefs with verified citations and one-click translation.',
+              desc: 'Condense multi-page reports into action-item briefs with cited provenance.',
               icon: FileText,
               href: '/workspace/summarize-translate?mode=summarize',
               span: '',
               tag: '4 Styles',
+              preview: (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-1 text-[10px] text-[#5C5B56]">
+                  <div>&#10003; Key Takeaways (5)</div>
+                  <div>&#10003; Financial Exposure Summary</div>
+                  <div>&#10003; Next Action Items</div>
+                </div>
+              ),
             },
             {
               title: 'Online Editor',
-              desc: 'AI Clause Optimization diff cards while keeping original v1 documents strictly immutable.',
+              desc: 'Live WYSIWYG editing with inline AI Clause diffs keeping v1 immutable.',
               icon: PenTool,
               href: '/workspace/studio?tab=editor',
               span: '',
               tag: 'v1 Immutable',
+              preview: (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between text-[10px]">
+                  <span className="font-mono font-bold text-[#1B1B1B]">B &middot; I &middot; U</span>
+                  <span className="px-2 py-0.5 rounded bg-[#FFF0ED] text-[#C63623] font-semibold">AI Rewrite</span>
+                </div>
+              ),
             },
             {
               title: 'File Converter',
-              desc: 'Pure-JS batch conversions across DOCX, PDF, XLSX, CSV, MD, HTML & TXT.',
+              desc: 'Pure-JS batch conversions across PDF, DOCX, XLSX, CSV, MD & HTML.',
               icon: RefreshCw,
               href: '/workspace/studio?tab=converter',
               span: '',
               tag: 'Batch Queue',
+              preview: (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between text-[10px] font-mono font-semibold">
+                  <span>PDF</span>
+                  <ArrowRight className="w-3 h-3 text-[#FF5A45]" />
+                  <span>Clean DOCX</span>
+                </div>
+              ),
             },
             {
               title: 'Excel Intelligence',
-              desc: 'Deterministic mean, median, variance, Z-score anomaly cells, and formula-safe CSV exports.',
+              desc: 'Deterministic mean, median, correlation, Z-score anomaly flagging, and formula-safe exports.',
               icon: FileSpreadsheet,
               href: '/workspace/studio?tab=excel',
               span: 'md:col-span-2',
               tag: 'Z-Score Outliers',
+              preview: (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-[#5C5B56] truncate">Formula Audit: =SUM(D2:D14)</span>
+                  <span className="px-2 py-0.5 rounded bg-[#85CDAE]/25 text-[#1F7A54] font-semibold">Validated</span>
+                </div>
+              ),
             },
             {
               title: 'Reports & Insights',
-              desc: 'Compile structured forensic evidence dossiers and download valid PDF, DOCX, XLSX, CSV, or JSON.',
+              desc: 'Compile cited evidence dossiers scoring discrepancies across PDF, DOCX, XLSX, CSV, JSON, HTML & TXT.',
               icon: FileBarChart,
               href: '/workspace/reports',
               span: 'md:col-span-2',
               tag: '7 Export Formats',
+              preview: (
+                <div className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between text-[11px]">
+                  <span className="font-semibold text-[#1B1B1B]">Document Integrity Score</span>
+                  <span className="px-2 py-0.5 rounded bg-[#85CDAE]/25 text-[#1F7A54] font-mono font-bold">
+                    Verified Evidence Ready
+                  </span>
+                </div>
+              ),
             },
           ].map((card) => {
             const Icon = card.icon;
@@ -723,6 +846,7 @@ export default function LandingPage() {
                   </div>
                   <h3 className="text-base font-heading font-bold text-[#1B1B1B]">{card.title}</h3>
                   <p className="text-xs text-[#5C5B56] leading-relaxed">{card.desc}</p>
+                  {card.preview}
                 </div>
 
                 <div className="text-xs font-semibold text-[#1B1B1B] group-hover:text-[#FF5A45] inline-flex items-center gap-1 transition-colors">
@@ -746,7 +870,8 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap justify-center gap-2 p-1.5 rounded-full bg-[#F0EFEB] border border-[#E6E4DF]">
+        <div className="w-full overflow-x-auto pb-1 flex justify-center">
+          <div className="inline-flex flex-nowrap justify-center gap-1.5 p-1.5 rounded-full bg-[#F0EFEB] border border-[#E6E4DF] min-w-max">
           {AUDIENCES.map((aud) => {
             const active = aud.id === audienceId;
             return (
@@ -769,6 +894,7 @@ export default function LandingPage() {
               </button>
             );
           })}
+          </div>
         </div>
 
         <AnimatePresence mode="wait">
@@ -846,30 +972,32 @@ export default function LandingPage() {
       </section>
 
       {/* Bottom Editorial CTA */}
-      <section className="pb-20 px-6 lg:px-12 max-w-4xl mx-auto w-full text-center space-y-5">
-        <div className="w-11 h-11 rounded-2xl bg-[#1B1B1B] text-white flex items-center justify-center mx-auto shadow-sm">
-          <Database className="w-5 h-5" />
+      <section className="pb-20 px-6 lg:px-12 max-w-4xl mx-auto w-full">
+        <div className="rounded-[32px] bg-[#F6F5F0] border border-[#E6E4DF] px-6 py-12 sm:py-14 text-center space-y-5 shadow-2xs">
+          <div className="w-11 h-11 rounded-2xl bg-[#1B1B1B] text-white flex items-center justify-center mx-auto shadow-sm">
+            <Database className="w-5 h-5" />
+          </div>
+          <h2 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[#1B1B1B]">
+            Bring your documents into
+            <br />
+            focus.
+          </h2>
+          <p className="text-sm text-[#5C5B56] max-w-md mx-auto">
+            Start with your files immediately—no sign-up required for guest access.
+          </p>
+          <div>
+            <Link
+              href="/workspace"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5"
+            >
+              <span>Open DocxCheck Workspace</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <p className="text-[11px] text-[#7A7870]">
+            Strict workspace isolation &middot; Private encrypted storage &middot; 24-hour automated guest purge
+          </p>
         </div>
-        <h2 className="text-3xl sm:text-4xl font-heading font-bold tracking-tight text-[#1B1B1B]">
-          Bring your documents into
-          <br />
-          focus.
-        </h2>
-        <p className="text-sm text-[#5C5B56] max-w-md mx-auto">
-          Start with your files immediately—no sign-up required for guest access.
-        </p>
-        <div>
-          <Link
-            href="/workspace"
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5"
-          >
-            <span>Open DocxCheck Workspace</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-        <p className="text-[11px] text-[#7A7870]">
-          Strict workspace isolation &middot; Private encrypted storage &middot; 24-hour automated guest purge
-        </p>
       </section>
 
       {/* Ink Black Editorial Footer */}

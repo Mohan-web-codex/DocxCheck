@@ -45,3 +45,7 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Design reference assets (heavy binaries / PNGs)
+frontend/figma-design/
+*.fig

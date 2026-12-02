@@ -5,8 +5,10 @@
  */
 
 const dns = require('dns');
+const net = require('net');
 const { Pool } = require('pg');
 
+const HOST_CACHE_TTL_MS = 5 * 60 * 1000;
 const hostCache = new Map();
 
 function dualStackLookup(hostname, options, callback) {
@@ -18,24 +20,61 @@ function dualStackLookup(hostname, options, callback) {
     return dns.lookup(hostname, options, callback);
   }
 
-  if (hostCache.has(hostname)) {
-    const cached = hostCache.get(hostname);
+  const cached = hostCache.get(hostname);
+  if (cached && (Date.now() - cached.cachedAt) < HOST_CACHE_TTL_MS) {
     if (options && options.all) {
-      return callback(null, [{ address: cached, family: 6 }]);
+      return callback(null, [{ address: cached.address, family: cached.family }]);
     }
-    return callback(null, cached, 6);
+    return callback(null, cached.address, cached.family);
   }
 
-  dns.resolve6(hostname, (err, addrs) => {
-    if (!err && addrs && addrs.length > 0) {
-      hostCache.set(hostname, addrs[0]);
-      if (options && options.all) {
-        return callback(null, [{ address: addrs[0], family: 6 }]);
+  const resolveOnce = (attempt) => {
+    dns.lookup(hostname, options, (err, address, family) => {
+      if (!err && address) {
+        if (Array.isArray(address) && address.length > 0) {
+          hostCache.set(hostname, { address: address[0].address, family: address[0].family, cachedAt: Date.now() });
+        } else if (typeof address === 'string') {
+          hostCache.set(hostname, { address, family: family || 4, cachedAt: Date.now() });
+        }
+        return callback(null, address, family);
       }
-      return callback(null, addrs[0], 6);
+
+      if (attempt < 3) {
+        return setTimeout(() => resolveOnce(attempt + 1), attempt * 200);
+      }
+
+      // Fall back to last known good address on transient DNS outage
+      if (cached) {
+        if (options && options.all) {
+          return callback(null, [{ address: cached.address, family: cached.family }]);
+        }
+        return callback(null, cached.address, cached.family);
+      }
+
+      return callback(err, address, family);
+    });
+  };
+
+  resolveOnce(1);
+}
+
+/**
+ * Wraps net.Socket so pg's `this.stream.connect(port, host)` honors `dualStackLookup`
+ * (pg's built-in Connection passes positional args and ignores PoolConfig.lookup).
+ */
+function createLookupSocket() {
+  const socket = new net.Socket();
+  const baseConnect = socket.connect.bind(socket);
+  socket.connect = function connectWithLookup(portOrOptions, hostOrCb, cb) {
+    if (typeof portOrOptions === 'number' || typeof portOrOptions === 'string') {
+      const port = Number(portOrOptions);
+      if (typeof hostOrCb === 'string' && !Number.isNaN(port)) {
+        return baseConnect({ port, host: hostOrCb, lookup: dualStackLookup }, cb);
+      }
     }
-    dns.lookup(hostname, options, callback);
-  });
+    return baseConnect(portOrOptions, hostOrCb, cb);
+  };
+  return socket;
 }
 
 let poolInstance = null;
@@ -90,7 +129,7 @@ function getPool() {
         connectionTimeoutMillis: 15000,
         idleTimeoutMillis: 10000,
         statement_timeout: 30000,
-        lookup: dualStackLookup,
+        stream: createLookupSocket,
         keepAlive: true,
         keepAliveInitialDelayMillis: 10000,
       });

@@ -16,6 +16,7 @@ function createReportsRouter(authMiddleware) {
    * Compiles a structured evidence report from workspace runs.
    */
   router.post('/', authMiddleware, async (req, res, next) => {
+    let quotaReserved = false;
     try {
       const {
         title,
@@ -30,6 +31,7 @@ function createReportsRouter(authMiddleware) {
 
       // 1. Enforce atomic daily reports quota
       await quotaEngine.enforceQuota(req.user.id, tier, 'evidence_reports', 1);
+      quotaReserved = true;
 
       // 2. Compile report
       const report = await reportService.compileReport(workspaceId, {
@@ -49,6 +51,9 @@ function createReportsRouter(authMiddleware) {
         },
       });
     } catch (err) {
+      if (quotaReserved) {
+        await quotaEngine.releaseQuota(req.user.id, 'evidence_reports', 1).catch(() => {});
+      }
       next(err);
     }
   });
@@ -122,9 +127,11 @@ function createReportsRouter(authMiddleware) {
       const format = req.query.format || 'pdf';
       const fileData = await reportService.exportReportBuffer(req.params.id, req.user.workspaceId, format);
 
+      const buf = Buffer.isBuffer(fileData.buffer) ? fileData.buffer : Buffer.from(String(fileData.buffer || ''), 'utf8');
       res.setHeader('Content-Type', fileData.mimeType);
       res.setHeader('Content-Disposition', `attachment; filename="${fileData.filename}"`);
-      res.send(fileData.buffer);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       next(err);
     }

@@ -45,19 +45,10 @@ export const StudioClient: React.FC<{ initialTab?: StudioTab }> = ({ initialTab 
   };
 
   return (
-    <div className="p-6 max-w-7xl w-full mx-auto space-y-6 pb-12">
-      {/* Unified Studio Header + Animated Pill Tab Switcher */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#E6E4DF]">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#1B1B1B] font-heading">
-            Document Studio
-          </h1>
-          <p className="text-xs md:text-sm text-[#5C5B56] mt-0.5">
-            Online AI Revision Editor, Deterministic File Converter, and Excel Intelligence in one workspace.
-          </p>
-        </div>
-
-        <div className="inline-flex items-center gap-1 p-1.5 rounded-full bg-[#F0EFEB] border border-[#E6E4DF] self-start md:self-auto">
+    <div className="p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5 pb-12">
+      {/* Unified Studio Pill Tab Switcher matching Html -> Body-5 / Converter / Excel PNGs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1.5 rounded-full bg-[#F0EFEB] border border-[#E6E4DF] max-w-full overflow-x-auto">
           {STUDIO_TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -66,7 +57,7 @@ export const StudioClient: React.FC<{ initialTab?: StudioTab }> = ({ initialTab 
                 key={t.id}
                 type="button"
                 onClick={() => handleSelectTab(t.id)}
-                className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-colors ${
+                className={`relative inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                   active ? 'text-white' : 'text-[#5C5B56] hover:text-[#1B1B1B]'
                 }`}
               >
@@ -83,6 +74,10 @@ export const StudioClient: React.FC<{ initialTab?: StudioTab }> = ({ initialTab 
             );
           })}
         </div>
+
+        <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E4DF] text-[11px] font-medium text-[#5C5B56]">
+          Original v1 files strictly immutable &middot; Pure-JS deterministic engine
+        </span>
       </div>
 
       {/* Smooth Animated Tab Switch */}

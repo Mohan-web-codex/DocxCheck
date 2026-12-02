@@ -24,6 +24,7 @@ import {
   Trash2,
   UploadCloud,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { api, ApiError, ConversionJob } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -68,6 +69,9 @@ export const ConverterClient: React.FC = () => {
   const [activeConversions, setActiveConversions] = useState<ConversionJob[]>([]);
   const [conversionsLoading, setConversionsLoading] = useState<boolean>(true);
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const [uploadingFiles, setUploadingFiles] = useState<boolean>(false);
+  const [showDocPicker, setShowDocPicker] = useState<boolean>(false);
+  const [dragActive, setDragActive] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   // Available documents that can be converted
@@ -200,231 +204,327 @@ export const ConverterClient: React.FC = () => {
     (selectedSourceFormat === 'pdf' && targetFormat === 'docx') ||
     queue.some((q) => q.sourceFormat === 'pdf' && q.targetFormat === 'docx');
 
+  const handleAddSpecificDocToQueue = (doc: { id: string; title: string; fileType: string }) => {
+    const ext = (doc.fileType || doc.title || '').toLowerCase().split('.').pop() || '';
+    const targets = SUPPORTED_CONVERSIONS[ext] || [];
+    if (targets.length === 0) return;
+
+    const newItem: QueueItem = {
+      id: `queue_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+      documentId: doc.id,
+      documentTitle: doc.title,
+      sourceFormat: ext,
+      targetFormat: targets[0],
+      pageRange: '',
+      preserveTables,
+      preserveImages,
+    };
+    setQueue((prev) => [...prev, newItem]);
+  };
+
+  const handleDirectDropOrPick = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploadingFiles(true);
+    setError(null);
+    try {
+      for (const file of Array.from(fileList)) {
+        const res = await api.documents.uploadFile(file);
+        if (res.job?.id) {
+          await api.jobs.pollUntilComplete(res.job.id, 700, 40).catch(() => {});
+        }
+        if (res.document) {
+          handleAddSpecificDocToQueue({
+            id: res.document.id,
+            title: res.document.title || file.name,
+            fileType: file.name.split('.').pop() || 'txt',
+          });
+        }
+      }
+      await Promise.all([refreshDocuments(), refreshQuotas()]);
+    } catch (err: any) {
+      setError(err instanceof ApiError ? err.message : 'Upload failed.');
+    } finally {
+      setUploadingFiles(false);
+      setDragActive(false);
+    }
+  };
+
+  const updateQueueItem = (id: string, patch: Partial<QueueItem>) => {
+    setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
+  };
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-[#F0EFEB] text-[#1B1B1B]">
-              <FileType className="w-5 h-5 text-[#9D92F4]" />
-            </span>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#1B1B1B] font-display">
-              Deterministic File Converter
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#1B1B1B]/70">
-            Bi-directional format conversion with structural layout preservation. No external LibreOffice or Python binaries.
-          </p>
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* Top Action Strip: Quota Pill & Coral Convert Batch Button matching File Converter.png */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C5B56]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#85CDAE]/20 border border-[#85CDAE]/40 text-[#1B1B1B] font-semibold">
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#1F7A54]" />
+            <span>Pure-JS Deterministic Engine</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F0EFEB] text-[11px] font-mono text-[#5C5B56]">
+            Formula-Injection-Safe CSV
+          </span>
         </div>
 
-        {/* Quota Pill */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#85CDAE]/20 border border-[#85CDAE]/40 text-xs font-medium text-[#1B1B1B]">
-            <CheckCircle2 className="w-4 h-4 text-[#85CDAE]" />
-            <span>100% Pure JavaScript Runtime</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 ml-auto">
           {quotas && (
-            <div className="text-xs text-[#1B1B1B]/60 font-mono bg-[#F0EFEB] px-3 py-1.5 rounded-full border border-black/5">
-              Daily Conversions: {quotas.usage.conversions ?? 0} / {quotas.policy.dailyConversionLimit ?? 5}
-            </div>
+            <span className="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DF] text-xs font-mono text-[#1B1B1B] tabular-nums">
+              <strong className="text-[#C63623]">
+                {Math.max(0, (quotas.policy.dailyConversionLimit ?? 3) - (quotas.usage.conversions ?? 0))} of{' '}
+                {quotas.policy.dailyConversionLimit ?? 3}
+              </strong>{' '}
+              conversions left
+            </span>
           )}
+          <button
+            type="button"
+            onClick={handleRunBatch}
+            disabled={submitting || queue.length === 0}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C63623] hover:bg-[#FF5A45] disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-colors"
+          >
+            {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 fill-current" />}
+            <span>{submitting ? 'Converting...' : `Convert Batch (${queue.length})`}</span>
+          </button>
         </div>
       </div>
 
       {/* Error Alert */}
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-sm text-[#FF5A45]">
+        <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-xs text-[#C63623]">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-xs underline hover:opacity-80">
+          <button type="button" onClick={() => setError(null)} className="underline">
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Mandatory Layout Disclaimer for PDF -> DOCX */}
-      {hasPdfToDocxInSelection && (
-        <div className="p-4 rounded-2xl bg-[#EAB308]/15 border border-[#EAB308]/40 flex items-start gap-3 text-xs text-[#1B1B1B] leading-relaxed">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-[#EAB308] mt-0.5" />
-          <div>
-            <span className="font-bold">Layout Approximation Notice:</span> Complex PDF layouts use approximate structural reconstruction; verify formatting before final use. Original files remain completely unchanged.
-          </div>
+      {/* Large Top Dropzone Card matching DocxCheck — Document Studio (File Converter).png */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragActive(true);
+        }}
+        onDragLeave={() => setDragActive(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          handleDirectDropOrPick(e.dataTransfer.files);
+        }}
+        className={`rounded-[24px] bg-white border p-6 sm:p-10 text-center space-y-4 shadow-2xs transition-colors ${
+          dragActive ? 'border-[#FF5A45] ring-2 ring-[#FF5A45]/20' : 'border-[#E6E4DF]'
+        }`}
+      >
+        <div className="w-11 h-11 rounded-full bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
+          {uploadingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
         </div>
-      )}
 
-      {/* Conversion Builder Card */}
-      <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-6">
-        <h2 className="text-base font-bold text-[#1B1B1B] font-display flex items-center gap-2">
-          <Settings2 className="w-4 h-4 text-[#9D92F4]" />
-          Configure New Conversion
-        </h2>
+        <div className="space-y-1 max-w-lg mx-auto">
+          <h2 className="text-lg sm:text-xl font-heading font-bold text-[#1B1B1B]">
+            Drop DOCX, PDF, XLSX, CSV, MD, HTML, or TXT files here
+          </h2>
+          <p className="text-xs text-[#5C5B56]">
+            Supports batch conversion up to 10 MB per guest file &middot; Strict workspace isolation &amp; Auto-OCR enabled
+          </p>
+        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Source Document */}
-          <div>
-            <label className="block text-xs font-semibold text-[#1B1B1B]/80 uppercase tracking-wider mb-2">
-              Source Document
-            </label>
-            <select
-              value={selectedDocId}
-              onChange={(e) => setSelectedDocId(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-[#FAF9F5] text-sm text-[#1B1B1B] focus:outline-none focus:ring-2 focus:ring-[#1B1B1B]"
-            >
-              <option value="">-- Choose document --</option>
-              {convertibleDocs.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  {doc.title} ({(doc.fileType || '').toUpperCase()})
-                </option>
-              ))}
-            </select>
-            {convertibleDocs.length === 0 && !documentsLoading && (
-              <p className="mt-1 text-xs text-[#1B1B1B]/50">
-                No convertible files in workspace. Upload DOCX, PDF, XLSX, CSV, MD, HTML, or TXT in{' '}
-                <Link href="/workspace/library" className="underline font-medium text-[#1B1B1B]">
-                  Library
-                </Link>
-                .
-              </p>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setShowDocPicker((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] transition-colors"
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Add from My Documents</span>
+          </button>
 
-          {/* Target Format */}
-          <div>
-            <label className="block text-xs font-semibold text-[#1B1B1B]/80 uppercase tracking-wider mb-2">
-              Target Output Format
-            </label>
-            <select
-              value={targetFormat}
-              onChange={(e) => setTargetFormat(e.target.value)}
-              disabled={!selectedDoc || availableTargetFormats.length === 0}
-              className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-[#FAF9F5] text-sm text-[#1B1B1B] focus:outline-none focus:ring-2 focus:ring-[#1B1B1B] disabled:opacity-50"
-            >
-              {availableTargetFormats.map((fmt) => (
-                <option key={fmt} value={fmt}>
-                  {fmt.toUpperCase()}
-                </option>
-              ))}
-            </select>
-            {selectedDoc && availableTargetFormats.length > 0 && (
-              <p className="mt-1 text-[11px] text-[#1B1B1B]/60 font-mono">
-                {selectedSourceFormat.toUpperCase()} → {targetFormat.toUpperCase()}
-              </p>
-            )}
-          </div>
-
-          {/* Page Range */}
-          <div>
-            <label className="block text-xs font-semibold text-[#1B1B1B]/80 uppercase tracking-wider mb-2">
-              Page Range (Optional)
-            </label>
+          <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold cursor-pointer transition-colors">
+            <Plus className="w-3.5 h-3.5" />
+            <span>{uploadingFiles ? 'Uploading...' : 'Browse Local Files'}</span>
             <input
-              type="text"
-              placeholder="e.g. 1-5, 8 or leave blank for all"
-              value={pageRange}
-              onChange={(e) => setPageRange(e.target.value)}
-              disabled={!selectedDoc}
-              className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-[#FAF9F5] text-sm text-[#1B1B1B] focus:outline-none focus:ring-2 focus:ring-[#1B1B1B] disabled:opacity-50"
+              type="file"
+              multiple
+              accept=".docx,.pdf,.xlsx,.csv,.md,.html,.txt"
+              className="hidden"
+              onChange={(e) => handleDirectDropOrPick(e.target.files)}
             />
-          </div>
+          </label>
         </div>
 
-        {/* Options & Add Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-black/5">
-          <div className="flex items-center gap-6 text-xs text-[#1B1B1B]/80">
-            <label className="flex items-center gap-2 cursor-pointer">
+        {showDocPicker && (
+          <div className="max-w-xl mx-auto p-3 rounded-2xl bg-[#FAF9F5] border border-[#E6E4DF] text-left space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#1B1B1B]">
+              <span>Select Workspace Document ({convertibleDocs.length} convertible)</span>
+              {convertibleDocs.length === 0 && (
+                <Link href="/workspace/library" className="text-[#C63623] underline">
+                  Go to Library
+                </Link>
+              )}
+            </div>
+            <div className="max-h-40 overflow-y-auto space-y-1">
+              {convertibleDocs.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  onClick={() => handleAddSpecificDocToQueue(doc)}
+                  className="w-full px-3 py-2 rounded-xl bg-white hover:bg-[#F0EFEB] border border-[#E6E4DF] text-xs flex items-center justify-between gap-2 transition-colors"
+                >
+                  <span className="font-medium text-[#1B1B1B] truncate">{doc.title}</span>
+                  <span className="font-mono text-[10px] text-[#C63623] font-bold shrink-0">
+                    + Queue ({(doc.fileType || '').toUpperCase()})
+                  </span>
+                </button>
+              ))}
+              {convertibleDocs.length === 0 && !documentsLoading && (
+                <div className="text-[11px] text-[#7A7870] py-2 text-center">
+                  No convertible files uploaded yet. Use Browse Local Files above.
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Conversion Queue Table Card matching DocxCheck — Document Studio (File Converter).png */}
+      <div className="rounded-[24px] bg-white border border-[#E6E4DF] p-5 sm:p-6 shadow-2xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">Conversion Queue</h3>
+            <span className="px-2 py-0.5 rounded-full bg-[#F0EFEB] text-[11px] font-mono text-[#5C5B56] tabular-nums">
+              {queue.length} {queue.length === 1 ? 'File' : 'Files'}
+            </span>
+          </div>
+
+          {queue.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setQueue([])}
+              className="text-xs font-semibold text-[#5C5B56] hover:text-[#C63623] transition-colors"
+            >
+              Clear All
+            </button>
+          )}
+        </div>
+
+        {queue.length === 0 ? (
+          <div className="p-8 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-center text-xs text-[#7A7870]">
+            Add files from My Documents or drop local files above to stage a batch conversion.
+          </div>
+        ) : (
+          <div className="overflow-x-auto border border-[#ECEAE2] rounded-2xl">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead>
+                <tr className="bg-[#FAF9F5] border-b border-[#E6E4DF] text-[10px] uppercase tracking-wider text-[#5C5B56]">
+                  <th className="py-2.5 px-4 font-bold">Source Document</th>
+                  <th className="py-2.5 px-4 font-bold">Target Format</th>
+                  <th className="py-2.5 px-4 font-bold">Scope / Pages</th>
+                  <th className="py-2.5 px-4 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#ECEAE2]">
+                {queue.map((item) => {
+                  const fmtOpts = SUPPORTED_CONVERSIONS[item.sourceFormat] || [item.targetFormat];
+                  return (
+                    <tr key={item.id} className="hover:bg-[#FAF9F5]/60">
+                      <td className="py-3 px-4">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2 py-0.5 rounded bg-[#F0EFEB] font-mono font-bold text-[10px] uppercase text-[#1B1B1B]">
+                            {item.sourceFormat}
+                          </span>
+                          <span className="font-semibold text-[#1B1B1B] truncate max-w-[220px]">
+                            {item.documentTitle}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <select
+                          aria-label={`Target format for ${item.documentTitle}`}
+                          value={item.targetFormat}
+                          onChange={(e) => updateQueueItem(item.id, { targetFormat: e.target.value })}
+                          className="px-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] font-mono text-xs font-semibold text-[#1B1B1B]"
+                        >
+                          {fmtOpts.map((fmt) => (
+                            <option key={fmt} value={fmt}>
+                              {fmt.toUpperCase()}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3 px-4">
+                        <input
+                          type="text"
+                          value={item.pageRange || ''}
+                          onChange={(e) => updateQueueItem(item.id, { pageRange: e.target.value })}
+                          placeholder="All pages"
+                          className="w-28 px-2.5 py-1 rounded-lg bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-mono text-[#1B1B1B]"
+                        />
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFromQueue(item.id)}
+                          aria-label={`Remove ${item.documentTitle}`}
+                          className="p-1.5 rounded-lg hover:bg-[#FFF0ED] text-[#C63623] transition-colors"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Amber PDF -> DOCX Layout Disclosure */}
+        {hasPdfToDocxInSelection && (
+          <div className="p-3.5 rounded-2xl bg-[#FFF7ED] border border-[#FDBA74] flex items-start gap-2.5 text-xs text-[#9A3412] leading-relaxed">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
+            <span>
+              <strong>Layout Approximation Notice:</strong> Complex PDF layouts use approximate structural reconstruction; preview formatted sections before final sign-off.
+            </span>
+          </div>
+        )}
+
+        {/* Bottom Toggles & Truthful Immutability Note */}
+        <div className="pt-2 border-t border-[#ECEAE2] flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-5">
+            <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-[#1B1B1B]">
               <input
                 type="checkbox"
                 checked={preserveTables}
-                onChange={(e) => setPreserveTables(e.target.checked)}
-                className="rounded border-black/20 text-[#1B1B1B] focus:ring-0"
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setPreserveTables(val);
+                  setQueue((prev) => prev.map((q) => ({ ...q, preserveTables: val })));
+                }}
+                className="rounded border-[#D6D3CB] text-[#1B1B1B]"
               />
-              <span>Preserve Structural Tables</span>
+              <span>Preserve Tables</span>
             </label>
-            <label className="flex items-center gap-2 cursor-pointer">
+            <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-[#1B1B1B]">
               <input
                 type="checkbox"
                 checked={preserveImages}
-                onChange={(e) => setPreserveImages(e.target.checked)}
-                className="rounded border-black/20 text-[#1B1B1B] focus:ring-0"
+                onChange={(e) => {
+                  const val = e.target.checked;
+                  setPreserveImages(val);
+                  setQueue((prev) => prev.map((q) => ({ ...q, preserveImages: val })));
+                }}
+                className="rounded border-[#D6D3CB] text-[#1B1B1B]"
               />
-              <span>Preserve Embedded Images</span>
+              <span>Preserve Images</span>
             </label>
           </div>
 
-          <button
-            onClick={handleAddToQueue}
-            disabled={!selectedDoc || !targetFormat}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#F0EFEB] hover:bg-black/10 text-xs font-semibold text-[#1B1B1B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add to Batch Queue</span>
-          </button>
+          <span className="px-3.5 py-1.5 rounded-full bg-[#FAF9F5] border border-[#ECEAE2] text-[11px] text-[#5C5B56]">
+            Original files stay immutable &middot; Strict workspace isolation &middot; Private encrypted storage
+          </span>
         </div>
       </div>
-
-      {/* Batch Queue Section */}
-      {queue.length > 0 && (
-        <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#9D92F4]" />
-              <h3 className="text-sm font-bold text-[#1B1B1B]">
-                Pending Batch Queue ({queue.length} job{queue.length > 1 ? 's' : ''})
-              </h3>
-            </div>
-
-            <button
-              onClick={handleRunBatch}
-              disabled={submitting}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold shadow-sm transition-all disabled:opacity-50"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Submitting...</span>
-                </>
-              ) : (
-                <>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                  <span>Start All Conversions</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          <div className="divide-y divide-black/5 border border-black/5 rounded-xl overflow-hidden">
-            {queue.map((item) => (
-              <div
-                key={item.id}
-                className="p-3.5 flex items-center justify-between text-xs bg-[#FAF9F5] hover:bg-[#F0EFEB]/60 transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold text-[#1B1B1B]">{item.documentTitle}</span>
-                  <div className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-full bg-white border border-black/5">
-                    <span>{item.sourceFormat.toUpperCase()}</span>
-                    <span>→</span>
-                    <span className="font-bold text-[#9D92F4]">{item.targetFormat.toUpperCase()}</span>
-                  </div>
-                  {item.pageRange && (
-                    <span className="text-[11px] text-[#1B1B1B]/60 font-mono">Pages: {item.pageRange}</span>
-                  )}
-                </div>
-
-                <button
-                  onClick={() => handleRemoveFromQueue(item.id)}
-                  className="p-1.5 rounded-lg hover:bg-[#FF5A45]/10 text-[#FF5A45] transition-colors"
-                  title="Remove"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Recent Conversions History */}
       <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
@@ -450,7 +550,7 @@ export const ConverterClient: React.FC = () => {
 
         {activeConversions.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead>
                 <tr className="border-b border-black/10 text-[#1B1B1B]/60 uppercase tracking-wider font-semibold">
                   <th className="pb-3 pr-4">Document</th>

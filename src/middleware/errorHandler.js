@@ -69,7 +69,14 @@ function errorHandler(err, req, res, next) {
     ? 'An internal server error occurred. Please try again later.'
     : err.message || 'Request processing failed.';
 
-  const errorCode = err.code || (status === 400 ? 'BAD_REQUEST' : status === 401 ? 'UNAUTHORIZED' : status === 403 ? 'FORBIDDEN' : 'INTERNAL_SERVER_ERROR');
+  // Normalize quota errors to the canonical QUOTA_EXCEEDED HTTP 429 envelope
+  const isQuotaError =
+    status === 429 &&
+    (err.code === 'GUEST_QUOTA_EXCEEDED' || err.code === 'ACCOUNT_QUOTA_EXCEEDED' || err.code === 'QUOTA_EXCEEDED');
+
+  const errorCode = isQuotaError
+    ? 'QUOTA_EXCEEDED'
+    : (err.code || (status === 400 ? 'BAD_REQUEST' : status === 401 ? 'UNAUTHORIZED' : status === 403 ? 'FORBIDDEN' : 'INTERNAL_SERVER_ERROR'));
 
   const errorResponse = {
     code: errorCode,
@@ -80,12 +87,14 @@ function errorHandler(err, req, res, next) {
   };
   if (typeof err.upgradeRequired === 'boolean') {
     errorResponse.upgradeRequired = err.upgradeRequired;
-  }
-  if (typeof err.upgradePrompt === 'boolean') {
+    errorResponse.upgradePrompt = Boolean(err.upgradePrompt ?? err.upgradeRequired);
+  } else if (typeof err.upgradePrompt === 'boolean') {
     errorResponse.upgradePrompt = err.upgradePrompt;
   }
-  if (err.current !== undefined) {
-    errorResponse.current = err.current;
+  if (err.current !== undefined || err.used !== undefined) {
+    const usedVal = err.used !== undefined ? err.used : err.current;
+    errorResponse.used = usedVal;
+    errorResponse.current = err.current !== undefined ? err.current : usedVal;
   }
   if (err.limit !== undefined) {
     errorResponse.limit = err.limit;

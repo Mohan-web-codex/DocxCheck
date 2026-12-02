@@ -15,7 +15,6 @@ import {
   LayoutGrid,
   PenTool,
   Settings,
-  ShieldCheck,
 } from 'lucide-react';
 import { NavSection, ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
@@ -23,6 +22,7 @@ import { useWorkspace } from '@/context/WorkspaceContext';
 interface SidebarNavProps {
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  onNavigateMobile?: () => void;
   currentProject: ProjectContext;
 }
 
@@ -120,23 +120,19 @@ const NAV_GROUPS: NavGroupConfig[] = [
 export const SidebarNav: React.FC<SidebarNavProps> = ({
   isCollapsed,
   onToggleCollapse,
+  onNavigateMobile,
   currentProject,
 }) => {
   const pathname = usePathname();
-  const { documents, workspace, user, quotas, openUpgradeModal } = useWorkspace();
+  const { documents, workspace, user, quotas } = useWorkspace();
 
   const workspaceTitle = workspace?.name || currentProject.name;
   const isGuest = user ? user.isAnonymous : quotas?.isAnonymous !== false;
 
-  const uploadsUsed = quotas?.usage?.uploadsToday ?? documents.length;
-  const uploadsLimit = quotas?.policy?.maxUploadsPerDay ?? 3;
-  const uploadPct = uploadsLimit > 0 ? Math.min(100, Math.round((uploadsUsed / uploadsLimit) * 100)) : 0;
-
   return (
     <aside
-      className={`relative flex flex-col bg-[#F6F5F0] border-r border-[#E6E4DF] transition-all duration-200 select-none z-20 shrink-0 ${
-        isCollapsed ? 'w-[68px]' : 'w-[240px]'
-      }`}
+      className={`relative flex flex-col bg-[#F6F5F0] border-r border-[#E6E4DF] transition-all duration-200 select-none z-20 shrink-0 ${isCollapsed ? 'w-[68px]' : 'w-[240px]'
+        }`}
       aria-label="Primary Navigation"
     >
       {/* Brand Header */}
@@ -196,20 +192,23 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 item.href === '/workspace'
                   ? pathname === '/workspace'
                   : item.matchPrefixes
-                  ? item.matchPrefixes.some((p) => pathname.startsWith(p))
-                  : pathname.startsWith(item.href);
+                    ? item.matchPrefixes.some((p) => pathname.startsWith(p))
+                    : pathname.startsWith(item.href);
 
-              const liveBadge = item.id === 'library' ? String(documents.length) : item.badge;
+              const liveBadge =
+                item.id === 'library' && documents.length > 0 ? String(documents.length) : item.badge;
 
               return (
                 <Link
                   key={item.id}
                   href={item.href}
-                  className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left group ${
-                    isActive
-                      ? 'text-white font-semibold'
-                      : 'text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#ECEAE2]/65'
-                  }`}
+                  onClick={() => {
+                    if (onNavigateMobile) onNavigateMobile();
+                  }}
+                  className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left group ${isActive
+                    ? 'text-white font-semibold'
+                    : 'text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#ECEAE2]/65'
+                    }`}
                   aria-current={isActive ? 'page' : undefined}
                   title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
                 >
@@ -222,9 +221,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   )}
 
                   <Icon
-                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? 'text-white' : 'text-[#5C5B56] group-hover:text-[#1B1B1B]'
-                    }`}
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#5C5B56] group-hover:text-[#1B1B1B]'
+                      }`}
                   />
 
                   {!isCollapsed && (
@@ -232,11 +230,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                       <span className="truncate">{item.label}</span>
                       {liveBadge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-semibold tabular-nums ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-white text-[#5C5B56] border border-[#E6E4DF]'
-                          }`}
+                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-semibold tabular-nums ${isActive
+                            ? 'bg-white/20 text-white'
+                            : 'bg-white text-[#5C5B56] border border-[#E6E4DF]'
+                            }`}
                         >
                           {liveBadge}
                         </span>
@@ -250,42 +247,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         ))}
       </nav>
 
-      {/* Bottom Live Quota & Storage Card matching Figma sidebar footer */}
-      {!isCollapsed ? (
-        <div className="p-3 mx-2.5 mb-2.5 bg-white border border-[#E6E4DF] rounded-2xl shadow-2xs">
-          <div className="flex items-center justify-between text-xs mb-1.5">
-            <span className="font-semibold text-[#1B1B1B]">
-              {isGuest ? 'Guest Mode' : 'Linked Workspace'}
-            </span>
-            <span className="font-mono font-semibold text-[#5C5B56] tabular-nums">
-              {uploadsUsed}/{uploadsLimit} used
-            </span>
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-[#ECEAE2] overflow-hidden mb-2">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                uploadPct >= 100 ? 'bg-[#FF5A45]' : 'bg-[#1B1B1B]'
-              }`}
-              style={{ width: `${uploadPct}%` }}
-            />
-          </div>
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#5C5B56] truncate flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-[#1F7A54] shrink-0" />
-              <span>{isGuest ? '24h guest limit' : 'Private storage'}</span>
-            </span>
-            {isGuest && (
-              <button
-                type="button"
-                onClick={() => openUpgradeModal()}
-                className="font-semibold text-[#C63623] hover:text-[#FF5A45] transition-colors shrink-0"
-              >
-                Upgrade
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
+      {/* Collapsed expand trigger (expanded view matches clean Figma sidebar height) */}
+      {isCollapsed && (
         <div className="p-2 border-t border-[#ECEAE2] flex justify-center">
           <button
             type="button"

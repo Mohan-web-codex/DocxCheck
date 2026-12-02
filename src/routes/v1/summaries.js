@@ -264,9 +264,11 @@ function createSummariesRouter(authMiddleware) {
       }
 
       const exported = await summarizationService.exportSummary(req.params.id, req.user.workspaceId, format);
+      const buf = Buffer.isBuffer(exported.body) ? exported.body : Buffer.from(String(exported.body || ''), 'utf8');
       res.setHeader('Content-Type', exported.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
-      res.send(exported.body);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       if (err.statusCode === 403 || err.statusCode === 404) {
         return res.status(err.statusCode).json({

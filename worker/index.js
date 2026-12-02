@@ -80,14 +80,18 @@ class BackgroundWorker {
   async executeJobWithHeartbeat(job) {
     console.log(`[WORKER] Executing job ${job.id} (${job.jobType}) attempt ${job.attemptCount}`);
 
-    // Start background lease renewal timer
-    this.heartbeatTimer = setInterval(async () => {
+    // Start background lease renewal timer (.unref() ensures it never blocks Node exit)
+    const hbTimer = setInterval(async () => {
       try {
         await jobQueue.heartbeat(job.id, this.workerId, 60);
       } catch (hbErr) {
         console.warn(`[WORKER] Heartbeat failed for job ${job.id}:`, hbErr.message);
       }
     }, this.heartbeatIntervalMs);
+    if (typeof hbTimer.unref === 'function') {
+      hbTimer.unref();
+    }
+    this.heartbeatTimer = hbTimer;
 
     try {
       let result = {};
@@ -131,8 +135,8 @@ class BackgroundWorker {
       console.error(`[WORKER] Job ${job.id} failed: ${err.message}`);
       await jobQueue.fail(job.id, this.workerId, 'PROCESSING_ERROR', err.message, true);
     } finally {
-      if (this.heartbeatTimer) {
-        clearInterval(this.heartbeatTimer);
+      clearInterval(hbTimer);
+      if (this.heartbeatTimer === hbTimer) {
         this.heartbeatTimer = null;
       }
     }

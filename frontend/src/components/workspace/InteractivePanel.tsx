@@ -341,7 +341,7 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
   const nearQuota = user?.isAnonymous && (chatsRemaining <= 2 || uploadsRemaining <= 1);
 
   return (
-    <div className="w-full md:w-[520px] lg:w-[580px] h-full bg-surface flex flex-col shrink-0">
+    <div className="w-full lg:w-[500px] xl:w-[560px] h-full bg-surface flex flex-col shrink-0">
       {/* Live Guest Usage & Quota Banner */}
       <div className="px-4 py-2 bg-surface-subtle border-b border-border-default flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0">
         {authStatus === 'loading' ? (

@@ -126,7 +126,7 @@ class StorageService {
       try {
         await supabase.storage.from(bucket).upload(storagePath, buffer, {
           upsert: true,
-          contentType: metadata.contentType || 'application/octet-stream',
+          contentType: metadata.contentType || metadata.mimeType || 'application/octet-stream',
         });
       } catch (err) {
         console.warn(`[StorageService] Supabase upload failed for ${bucket}/${storagePath}:`, err.message);

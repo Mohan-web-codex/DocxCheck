@@ -18,6 +18,22 @@ const { translationService } = require('./translationService');
 const { excelService } = require('./excelService');
 const { documentService } = require('./documentService');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_REPORT_TYPES = new Set([
+  'comparison',
+  'similarity',
+  'multi_doc_summary',
+  'translation',
+  'citation_extraction',
+  'excel_analysis',
+  'version_diff',
+  'document_extraction',
+  'full_dossier',
+  'comparison_audit',
+  'financial_spreadsheet',
+  'executive_brief',
+]);
+
 class ReportService {
   constructor() {
     this.memoryReports = new Map();
@@ -34,7 +50,11 @@ class ReportService {
     reviewNotes = '',
   }) {
     const generatedAt = new Date().toISOString();
-    const cleanTitle = title || `Evidence Report: ${reportType.replace(/_/g, ' ').toUpperCase()}`;
+    const rawReportType = String(reportType || 'comparison').trim();
+    const normalizedReportType = ALLOWED_REPORT_TYPES.has(rawReportType) ? rawReportType : 'full_dossier';
+    const cleanTitle = title || `Evidence Report: ${rawReportType.replace(/_/g, ' ').toUpperCase()}`;
+    const validDocIds = (Array.isArray(sourceDocumentIds) ? sourceDocumentIds : []).filter((id) => UUID_RE.test(String(id || '')));
+    const validRunIds = (Array.isArray(sourceRunIds) ? sourceRunIds : []).filter((id) => UUID_RE.test(String(id || '')));
 
     // Gather artifacts from runs/documents
     let documentsAnalyzed = [];
@@ -48,7 +68,7 @@ class ReportService {
     ];
 
     // Source Documents metadata
-    for (const docId of sourceDocumentIds) {
+    for (const docId of validDocIds) {
       const doc = await documentService.getDocument(docId, workspaceId).catch(() => null);
       if (doc) {
         documentsAnalyzed.push({
@@ -62,8 +82,13 @@ class ReportService {
     }
 
     // Process specific run types
-    if (reportType === 'comparison' || reportType === 'similarity' || reportType === 'version_diff') {
-      const runId = sourceRunIds[0];
+    if (
+      normalizedReportType === 'comparison' ||
+      normalizedReportType === 'similarity' ||
+      normalizedReportType === 'version_diff' ||
+      normalizedReportType === 'comparison_audit'
+    ) {
+      const runId = validRunIds[0];
       if (runId) {
         const run = await comparisonService.getRun(runId, workspaceId).catch(() => null);
         if (run) {
@@ -97,8 +122,8 @@ class ReportService {
           });
         }
       }
-    } else if (reportType === 'excel_analysis') {
-      const analysisId = sourceRunIds[0];
+    } else if (normalizedReportType === 'excel_analysis' || normalizedReportType === 'financial_spreadsheet') {
+      const analysisId = validRunIds[0];
       if (analysisId) {
         const analysis = await excelService.getSpreadsheetAnalysis(analysisId, workspaceId).catch(() => null);
         if (analysis) {
@@ -121,8 +146,12 @@ class ReportService {
           }));
         }
       }
-    } else if (reportType === 'multi_doc_summary') {
-      const summaryId = sourceRunIds[0];
+    } else if (
+      normalizedReportType === 'multi_doc_summary' ||
+      normalizedReportType === 'executive_brief' ||
+      normalizedReportType === 'full_dossier'
+    ) {
+      const summaryId = validRunIds[0];
       if (summaryId) {
         const sum = await summarizationService.getSummaryRun(summaryId, workspaceId).catch(() => null);
         if (sum) {
@@ -144,12 +173,13 @@ class ReportService {
 
     const reportPayload = {
       title: cleanTitle,
-      reportType,
+      reportType: normalizedReportType,
+      requestedReportType: rawReportType,
       generatedAt,
       documentsAnalyzed,
       analysisScope: {
         documentCount: documentsAnalyzed.length,
-        runCount: sourceRunIds.length,
+        runCount: validRunIds.length,
       },
       methodology,
       executiveSummary,
@@ -161,30 +191,34 @@ class ReportService {
 
     return this.createReportRecord(workspaceId, {
       title: cleanTitle,
-      reportType,
-      sourceDocumentIds,
-      sourceRunIds,
+      reportType: normalizedReportType,
+      sourceDocumentIds: validDocIds,
+      sourceRunIds: validRunIds,
       reportPayload,
     });
   }
 
   async createReportRecord(workspaceId, { title, reportType, sourceDocumentIds, sourceRunIds, reportPayload }) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(workspaceId);
+    const isUuid = UUID_RE.test(String(workspaceId || ''));
+    const validDocIds = (Array.isArray(sourceDocumentIds) ? sourceDocumentIds : []).filter((id) => UUID_RE.test(String(id || '')));
+    const validRunIds = (Array.isArray(sourceRunIds) ? sourceRunIds : []).filter((id) => UUID_RE.test(String(id || '')));
+    const safeReportType = ALLOWED_REPORT_TYPES.has(reportType) ? reportType : 'full_dossier';
+
     if (isLiveDbEnabled() && isUuid) {
       const pool = getPool();
       if (pool) {
         const query = `
           INSERT INTO evidence_reports (
             workspace_id, title, report_type, source_document_ids, source_run_ids, status, report_payload, completed_at
-          ) VALUES ($1, $2, $3, $4, $5, 'completed', $6, NOW())
+          ) VALUES ($1, $2, $3, $4::uuid[], $5::uuid[], 'completed', $6::jsonb, NOW())
           RETURNING id, workspace_id, title, report_type, source_document_ids, source_run_ids, status, report_payload, created_at, completed_at;
         `;
         const res = await pool.query(query, [
           workspaceId,
           title,
-          reportType,
-          sourceDocumentIds || [],
-          sourceRunIds || [],
+          safeReportType,
+          validDocIds,
+          validRunIds,
           JSON.stringify(reportPayload),
         ]);
         return res.rows[0];

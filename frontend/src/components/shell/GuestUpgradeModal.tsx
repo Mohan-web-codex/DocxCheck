@@ -89,7 +89,7 @@ export const GuestUpgradeModal: React.FC = () => {
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-[440px] bg-white rounded-[26px] border border-[#E6E4DF] shadow-[0_24px_60px_rgba(27,27,27,0.16)] p-7 sm:p-8"
+            className="relative w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-white rounded-[26px] border border-[#E6E4DF] shadow-[0_24px_60px_rgba(27,27,27,0.16)] p-6 sm:p-8"
           >
             <button
               type="button"

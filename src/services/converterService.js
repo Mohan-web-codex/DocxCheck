@@ -523,14 +523,15 @@ class ConverterService {
   // --- Database & Job Lifecycle Methods ---
 
   async createConversionJob(workspaceId, { sourceDocumentId, sourceVersionId, sourceFormat, targetFormat, options = {} }) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceDocumentId);
+    const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isUuid = uuidRe.test(workspaceId) && uuidRe.test(sourceDocumentId) && uuidRe.test(sourceVersionId);
     if (isLiveDbEnabled() && isUuid) {
       const pool = getPool();
       if (pool) {
         const query = `
           INSERT INTO conversion_jobs (
             workspace_id, source_document_id, source_version_id, source_format, target_format, options, status
-          ) VALUES ($1, $2, $3, $4, $5, $6, 'queued')
+          ) VALUES ($1, $2, $3, $4, $5, $6::jsonb, 'queued')
           RETURNING id, workspace_id, source_document_id, source_version_id, source_format, target_format, status, created_at;
         `;
         const res = await pool.query(query, [

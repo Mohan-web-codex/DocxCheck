@@ -454,6 +454,7 @@ async function executeWithFailover(mode, messages, options = {}, onDelta = null)
 
       return {
         ...result,
+        text: result.content,
         provider: provider.name,
         latencyMs,
         fallbackUsed: i > 0,
@@ -646,6 +647,38 @@ function hashProjection(text, dim = 384) {
   return normalizeVector(vec);
 }
 
+function parseLlmJson(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  // Strip optional markdown code fences (```json ... ``` or ``` ... ```)
+  const stripped = raw
+    .trim()
+    .replace(/^```(?:json|JSON)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    return JSON.parse(stripped);
+  } catch {
+    const objMatch = stripped.match(/\{[\s\S]*\}/);
+    if (objMatch) {
+      try {
+        return JSON.parse(objMatch[0]);
+      } catch {
+        // ignore and try array below
+      }
+    }
+    const arrMatch = stripped.match(/\[[\s\S]*\]/);
+    if (arrMatch) {
+      try {
+        return JSON.parse(arrMatch[0]);
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  }
+}
+
 module.exports = {
   chat,
   streamChat,
@@ -654,6 +687,7 @@ module.exports = {
   hashProjection,
   normalizeVector,
   truncateVector,
+  parseLlmJson,
   ProviderError,
   _getProviders: getProviders,
   _mockProvider: mockProvider,

@@ -204,7 +204,9 @@ class QuotaEngine {
             error.resource = canonicalMetric;
             error.statusCode = 429;
             error.upgradeRequired = (tier === 'guest');
+            error.upgradePrompt = (tier === 'guest');
             error.current = result.current_count;
+            error.used = result.current_count;
             error.limit = limit;
             error.resetAt = resetAt;
             throw error;
@@ -243,7 +245,9 @@ class QuotaEngine {
       error.resource = canonicalMetric;
       error.statusCode = 429;
       error.upgradeRequired = (tier === 'guest');
+      error.upgradePrompt = (tier === 'guest');
       error.current = current;
+      error.used = current;
       error.limit = limit;
       error.resetAt = resetAt.toISOString();
       throw error;

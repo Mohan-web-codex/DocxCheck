@@ -562,14 +562,10 @@ class SummarizationService {
       providerUsed = aiRes.provider || 'ai';
       modelVersionUsed = aiRes.modelId || 'v1';
 
-      const isMock = providerUsed === 'mock' || String(aiRes.content || '').startsWith('[MOCK RESPONSE]');
+      const rawContent = String(aiRes.content || aiRes.text || '');
+      const isMock = providerUsed === 'mock' || rawContent.startsWith('[MOCK RESPONSE]');
       if (!isMock) {
-        try {
-          const jsonMatch = String(aiRes.content || '').match(/\{[\s\S]*\}/);
-          if (jsonMatch) parsed = JSON.parse(jsonMatch[0]);
-        } catch {
-          parsed = null;
-        }
+        parsed = aiAdapter.parseLlmJson(rawContent);
       }
 
       if (!parsed || typeof parsed !== 'object' || !parsed.overview) {

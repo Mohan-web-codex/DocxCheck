@@ -47,7 +47,7 @@ export const KeyboardShortcutsModal: React.FC = () => {
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 360, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md bg-white rounded-[22px] border border-[#E6E4DF] shadow-2xl p-6"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[22px] border border-[#E6E4DF] shadow-2xl p-6"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#ECEAE2]">
               <div className="flex items-center gap-2">

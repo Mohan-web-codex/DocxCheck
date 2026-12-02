@@ -107,8 +107,8 @@ function createAskDocToolsRouter(authMiddleware) {
         requestId: req.id,
       });
     } catch (err) {
-      if (quotaReserved && err.statusCode === 502) {
-        await quotaEngine.releaseQuota(req.user.id, 'source_trace_runs', 1);
+      if (quotaReserved && (err.statusCode === 502 || err.statusCode === 503 || err.code === 'AI_ALL_PROVIDERS_FAILED' || err.code === 'AI_NO_PROVIDERS')) {
+        await quotaEngine.releaseQuota(req.user.id, 'source_trace_runs', 1).catch(() => {});
       }
       if (err.statusCode === 403 || err.statusCode === 404) {
         return res.status(err.statusCode).json({ error: { code: err.code, message: err.message, requestId: req.id } });
@@ -166,8 +166,8 @@ function createAskDocToolsRouter(authMiddleware) {
         requestId: req.id,
       });
     } catch (err) {
-      if (quotaReserved && err.statusCode === 502) {
-        await quotaEngine.releaseQuota(req.user.id, 'ai_signal_scans', 1);
+      if (quotaReserved && (err.statusCode === 502 || err.statusCode === 503 || err.code === 'AI_ALL_PROVIDERS_FAILED' || err.code === 'AI_NO_PROVIDERS')) {
+        await quotaEngine.releaseQuota(req.user.id, 'ai_signal_scans', 1).catch(() => {});
       }
       if (err.statusCode === 403 || err.statusCode === 404) {
         return res.status(err.statusCode).json({ error: { code: err.code, message: err.message, requestId: req.id } });

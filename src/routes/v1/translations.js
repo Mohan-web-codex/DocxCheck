@@ -240,12 +240,13 @@ function createTranslationsRouter(authMiddleware) {
   // PATCH /api/v1/translations/:id/segments/:segmentId - Human-in-the-loop segment edit & review
   router.patch('/:id/segments/:segmentId', async (req, res, next) => {
     try {
-      const { translatedText, reviewed } = req.body || {};
+      const { translatedText, editedText, reviewed } = req.body || {};
+      const resolvedText = translatedText !== undefined ? translatedText : editedText;
       const updated = await translationService.updateSegment(
         req.params.id,
         req.params.segmentId,
         req.user.workspaceId,
-        { translatedText, reviewed }
+        { translatedText: resolvedText, reviewed }
       );
 
       if (!updated) {
@@ -288,9 +289,11 @@ function createTranslationsRouter(authMiddleware) {
       }
 
       const exported = await translationService.exportTranslation(req.params.id, req.user.workspaceId, format);
+      const buf = Buffer.isBuffer(exported.body) ? exported.body : Buffer.from(String(exported.body || ''), 'utf8');
       res.setHeader('Content-Type', exported.contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
-      res.send(exported.body);
+      res.setHeader('Content-Length', String(buf.length));
+      res.send(buf);
     } catch (err) {
       if (err.statusCode === 403 || err.statusCode === 404) {
         return res.status(err.statusCode).json({

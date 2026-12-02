@@ -315,8 +315,64 @@ export const ActivityClient: React.FC = () => {
                 <span className="absolute inset-0 shimmer-bar" />
               </div>
             </div>
+
+            {Boolean((featuredJob as unknown as { workerId?: string }).workerId) && (
+              <div className="text-right text-[11px] font-mono text-[#7A7870]">
+                Worker:{' '}
+                <span className="font-semibold text-[#1B1B1B]">
+                  {(featuredJob as unknown as { workerId?: string }).workerId}
+                </span>
+              </div>
+            )}
           </div>
         </motion.div>
+      )}
+
+      {/* Secondary Active Jobs Strip (matching Html -> Body-2.png) */}
+      {activeJobs.length > 1 && (
+        <div className="space-y-2">
+          {activeJobs.slice(1, 3).map((secJob) => {
+            const secPct = secJob.progressPct ?? secJob.progress?.percent ?? (resolveStageIndex(secJob) + 1) * 20;
+            const secBadge = getJobTypeBadge(secJob.jobType);
+            return (
+              <div
+                key={secJob.id}
+                className="p-4 rounded-[20px] bg-white border border-[#E6E4DF] shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${secBadge.color}`}>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6355D8]">
+                      ACTIVE {secBadge.label.toUpperCase()} &middot; #{secJob.id.slice(0, 8)}
+                    </div>
+                    <div className="text-xs font-semibold text-[#1B1B1B] truncate">
+                      {secJob.targetResource?.title || secJob.stage || 'Processing'} &middot; {secPct}%
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 w-full sm:w-56 shrink-0">
+                  <div className="flex-1 h-1.5 rounded-full bg-[#ECEAE2] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-[#9D92F4] transition-all duration-300"
+                      style={{ width: `${Math.max(10, secPct)}%` }}
+                    />
+                  </div>
+                  <span className="text-xs font-mono font-bold text-[#6355D8] tabular-nums">{secPct}%</span>
+                  <button
+                    type="button"
+                    onClick={() => handleCancelJob(secJob.id)}
+                    aria-label="Cancel job"
+                    className="p-1.5 rounded-full hover:bg-[#FFF0ED] text-[#5C5B56] hover:text-[#C63623] transition-colors"
+                  >
+                    <Ban className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       )}
 
       {/* Loading Skeleton */}

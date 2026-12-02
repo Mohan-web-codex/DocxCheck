@@ -217,8 +217,13 @@ function createChatRouter(authMiddleware) {
       }
 
       // 5. Stream structured SSE events (opened lazily on first chunk so pre-stream 502 stays HTTP 502!)
+      let clientClosed = false;
+      req.on('close', () => {
+        clientClosed = true;
+      });
+
       const openSse = () => {
-        if (sseOpen) return;
+        if (sseOpen || clientClosed || res.writableEnded) return false;
         sseOpen = true;
         res.status(200);
         res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -226,6 +231,15 @@ function createChatRouter(authMiddleware) {
         res.setHeader('Connection', 'keep-alive');
         res.setHeader('X-Accel-Buffering', 'no');
         if (typeof res.flushHeaders === 'function') res.flushHeaders();
+        return true;
+      };
+
+      const safeSseWrite = (event, data) => {
+        if (clientClosed || res.writableEnded) return;
+        openSse();
+        if (!clientClosed && !res.writableEnded) {
+          writeSseEvent(res, event, data);
+        }
       };
 
       await askDocService.processMessage(
@@ -241,8 +255,7 @@ function createChatRouter(authMiddleware) {
         },
         {
           onMeta: (meta) => {
-            openSse();
-            writeSseEvent(res, 'meta', {
+            safeSseWrite('meta', {
               requestId: req.id,
               sessionId: req.params.id,
               messageId: meta.messageId,
@@ -256,41 +269,47 @@ function createChatRouter(authMiddleware) {
             });
           },
           onToken: (delta) => {
-            openSse();
-            writeSseEvent(res, 'token', { delta });
+            safeSseWrite('token', { delta });
           },
           onStructured: (structured) => {
-            openSse();
-            writeSseEvent(res, 'structured', structured);
+            safeSseWrite('structured', structured);
           },
           onCitations: (citations) => {
-            openSse();
-            writeSseEvent(res, 'citations', citations);
+            safeSseWrite('citations', citations);
           },
           onSuggestions: (suggestions) => {
-            openSse();
-            writeSseEvent(res, 'suggestions', suggestions);
+            safeSseWrite('suggestions', suggestions);
           },
           onDone: (donePayload) => {
-            openSse();
-            writeSseEvent(res, 'done', donePayload);
-            res.end();
+            if (!clientClosed && !res.writableEnded) {
+              safeSseWrite('done', donePayload);
+              res.end();
+            }
           },
           onError: (err) => {
-            openSse();
-            writeSseEvent(res, 'error', {
-              code: err.code || 'AI_STREAM_ERROR',
-              message: 'Provider streaming interrupted.',
-              requestId: req.id,
-            });
-            res.end();
+            if (!clientClosed && !res.writableEnded) {
+              safeSseWrite('error', {
+                code: err.code || 'AI_STREAM_ERROR',
+                message: 'Provider streaming interrupted.',
+                requestId: req.id,
+              });
+              res.end();
+            }
           },
         }
       );
     } catch (err) {
-      const isUpstream502 = err.statusCode === 502 || err.code === 'AI_ALL_PROVIDERS_FAILED' || err.code === 'AI_NO_PROVIDERS';
+      const isUpstream502 =
+        err.statusCode === 502 ||
+        err.statusCode === 503 ||
+        err.code === 'AI_ALL_PROVIDERS_FAILED' ||
+        err.code === 'AI_NO_PROVIDERS';
       if (quotaReserved && isUpstream502) {
-        await quotaEngine.releaseQuota(req.user.id, 'ai_chat_messages', 1);
+        await quotaEngine.releaseQuota(req.user.id, 'ai_chat_messages', 1).catch(() => {});
+      }
+
+      if (res.writableEnded) {
+        return;
       }
 
       if (sseOpen) {
@@ -331,10 +350,12 @@ function createChatRouter(authMiddleware) {
         });
       }
 
+      const bodyBuf = Buffer.isBuffer(exported) ? exported : Buffer.from(String(exported), 'utf8');
       const contentType = format === 'json' ? 'application/json' : format === 'md' ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8';
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Disposition', `attachment; filename="ask-doc-session-${req.params.id.slice(0, 8)}.${format}"`);
-      res.send(exported);
+      res.setHeader('Content-Length', String(bodyBuf.length));
+      res.send(bodyBuf);
     } catch (err) {
       if (err.statusCode === 403) {
         return res.status(403).json({ error: { code: err.code, message: err.message, requestId: req.id } });

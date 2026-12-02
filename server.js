@@ -13,6 +13,7 @@ const { requestIdMiddleware } = require('./src/middleware/requestId');
 const { errorHandler } = require('./src/middleware/errorHandler');
 const { notFoundHandler } = require('./src/middleware/notFoundHandler');
 const { createAuthMiddleware } = require('./src/middleware/auth');
+const { createRateLimiter } = require('./src/middleware/rateLimiter');
 const { createV1Router } = require('./src/routes/v1');
 const { isLiveDbEnabled, getPool, closePool } = require('./src/db/pool');
 
@@ -21,35 +22,48 @@ const { isLiveDbEnabled, getPool, closePool } = require('./src/db/pool');
 // ==========================================
 const config = validateEnv();
 const app = express();
+app.set('trust proxy', 1);
 const authMiddleware = createAuthMiddleware(config.jwtSecret);
+const apiRateLimiter = createRateLimiter();
 
 // Request ID tracking
 app.use(requestIdMiddleware);
 
 // Hardened CORS Configuration
-const allowedOrigins = [
+const rawOrigins = String(process.env.FRONTEND_URL || config.frontendUrl || 'http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+const allowedOrigins = new Set([
+  ...rawOrigins,
   'http://localhost:3000',
   'http://127.0.0.1:3000',
-  config.frontendUrl,
-].filter(Boolean);
+]);
 
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error(`CORS blocked: Origin ${origin} not allowed`));
+  origin(origin, callback) {
+    if (!origin) return callback(null, true); // curl, healthchecks, server-to-server
+    const normalized = origin.replace(/\/+$/, '');
+    const isLocalDev =
+      process.env.NODE_ENV !== 'production' &&
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(normalized);
+
+    if (allowedOrigins.has(normalized) || isLocalDev) {
+      return callback(null, true);
     }
+    return callback(new Error('Origin not allowed by CORS policy.'));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-Request-Id'],
+  exposedHeaders: ['Content-Disposition', 'X-Request-Id'],
   credentials: true,
   maxAge: 86400,
 }));
 app.use(express.json({ limit: '10mb' }));
 
-// Mount Authoritative V1 API Modular Monolith
-app.use('/api/v1', createV1Router(authMiddleware, config.jwtSecret));
+// Mount Authoritative V1 API Modular Monolith with sliding-window burst rate limiting
+app.use('/api/v1', apiRateLimiter, createV1Router(authMiddleware, config.jwtSecret));
 
 // Health and Diagnostics Endpoints
 app.get('/healthz', (req, res) => {

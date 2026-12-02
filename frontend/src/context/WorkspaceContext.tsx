@@ -45,6 +45,7 @@ interface WorkspaceContextType {
   refreshDocuments: () => Promise<DocumentRecord[]>;
   linkAccount: (email: string) => Promise<boolean>;
   // Shared Conversion, Upgrade Modal & Display State
+  slowBootWarning: boolean;
   isUpgradeModalOpen: boolean;
   upgradeReason: UpgradeReason | null;
   openUpgradeModal: (reason?: UpgradeReason) => void;
@@ -85,6 +86,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState<boolean>(false);
 
+  const [slowBootWarning, setSlowBootWarning] = useState<boolean>(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
   const [upgradeReason, setUpgradeReason] = useState<UpgradeReason | null>(null);
   const [density, setDensityState] = useState<InterfaceDensity>('comfortable');
@@ -129,7 +131,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [workspaceSettings?.reduced_motion, density]);
 
-  // Listen globally for 429 QUOTA_EXCEEDED / 403 TIER_LIMIT_EXCEEDED events from api.ts
+  // Listen globally for 429 QUOTA_EXCEEDED / 403 TIER_LIMIT_EXCEEDED + slow cold-start signals
   useEffect(() => {
     const onQuotaEvent = (e: Event) => {
       const custom = e as CustomEvent<{ code?: string; message?: string; quotaInfo?: UpgradeReason }>;
@@ -141,9 +143,26 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         used: custom.detail?.quotaInfo?.used,
       });
     };
+    const onSlowWake = (e: Event) => {
+      const custom = e as CustomEvent<{ active?: boolean }>;
+      setSlowBootWarning(Boolean(custom.detail?.active));
+    };
     window.addEventListener('docxcheck:quota-limit', onQuotaEvent);
-    return () => window.removeEventListener('docxcheck:quota-limit', onQuotaEvent);
+    window.addEventListener('docxcheck:slow-wake', onSlowWake);
+    return () => {
+      window.removeEventListener('docxcheck:quota-limit', onQuotaEvent);
+      window.removeEventListener('docxcheck:slow-wake', onSlowWake);
+    };
   }, [openUpgradeModal]);
+
+  useEffect(() => {
+    if (authStatus !== 'loading') {
+      setSlowBootWarning(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowBootWarning(true), 3500);
+    return () => clearTimeout(timer);
+  }, [authStatus]);
 
   const refreshQuotas = useCallback(async () => {
     try {
@@ -294,6 +313,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         refreshSettings,
         refreshDocuments,
         linkAccount,
+        slowBootWarning,
         isUpgradeModalOpen,
         upgradeReason,
         openUpgradeModal,

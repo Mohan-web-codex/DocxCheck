@@ -30,6 +30,7 @@ import {
   TrendingUp,
   UploadCloud,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   Bar,
@@ -74,6 +75,11 @@ export const ExcelClient: React.FC = () => {
   const [exportingFormat, setExportingFormat] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [rowFilter, setRowFilter] = useState<string>('');
+  const [chartTypeOverride, setChartTypeOverride] = useState<
+    'auto' | 'line' | 'bar' | 'donut' | 'scatter' | 'histogram'
+  >('auto');
+  const [uploadingSheet, setUploadingSheet] = useState<boolean>(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -209,243 +215,204 @@ export const ExcelClient: React.FC = () => {
 
   const stats = activeAnalysis?.deterministic_stats;
 
-  return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-[#F0EFEB] text-[#1B1B1B]">
-              <FileSpreadsheet className="w-5 h-5 text-[#FF5A45]" />
-            </span>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#1B1B1B] font-display">
-              Excel & Tabular Intelligence
-            </h1>
-          </div>
-          <p className="mt-1 text-sm text-[#1B1B1B]/70">
-            Deterministic mathematical analysis, anomaly detection, chart-ready specs, and formula-injection safe exports.
-          </p>
-        </div>
+  const filteredPreviewRows = useMemo(() => {
+    const rows = currentSheet?.previewRows || [];
+    const q = rowFilter.trim().toLowerCase();
+    if (!q) return rows.map((r, i) => ({ row: r, originalIndex: i }));
+    return rows
+      .map((r, i) => ({ row: r, originalIndex: i }))
+      .filter(({ row }) => row.some((cell) => String(cell ?? '').toLowerCase().includes(q)));
+  }, [currentSheet, rowFilter]);
 
-        {/* Security & Quota Pill */}
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#85CDAE]/20 border border-[#85CDAE]/40 text-xs font-medium text-[#1B1B1B]">
-            <ShieldCheck className="w-4 h-4 text-[#85CDAE]" />
-            <span>Pure-JS Sandbox · Macros Disabled · VBA Stripped</span>
-          </div>
+  const primaryChartSpec = activeAnalysis?.chart_specs?.[0] || null;
+  const activeChartType = chartTypeOverride === 'auto' ? primaryChartSpec?.type || 'line' : chartTypeOverride;
+
+  const handleDirectUpload = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setUploadingSheet(true);
+    setError(null);
+    try {
+      const res = await api.documents.uploadFile(file);
+      if (res.job?.id) {
+        await api.jobs.pollUntilComplete(res.job.id, 700, 40).catch(() => {});
+      }
+      await Promise.all([refreshDocuments(), refreshQuotas()]);
+      if (res.document?.id) {
+        setSelectedDocId(res.document.id);
+      }
+    } catch (err: any) {
+      setError(err instanceof ApiError ? err.message : 'Unable to upload spreadsheet.');
+    } finally {
+      setUploadingSheet(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {/* Top Intake & Export Action Strip matching DocxCheck — Document Studio (Excel Intelligence).png */}
+      <div className="p-4 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1">
+          <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#FAF9F5] border border-[#E6E4DF] hover:border-[#1B1B1B] text-xs font-semibold text-[#1B1B1B] cursor-pointer transition-colors shrink-0">
+            <UploadCloud className="w-3.5 h-3.5 text-[#FF5A45]" />
+            <span>{uploadingSheet ? 'Uploading...' : '+ Upload XLSX / CSV'}</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              onChange={(e) => handleDirectUpload(e.target.files)}
+            />
+          </label>
+
+          <select
+            aria-label="Select spreadsheet document"
+            value={selectedDocId}
+            onChange={(e) => setSelectedDocId(e.target.value)}
+            disabled={analyzing}
+            className="px-3.5 py-2 rounded-full border border-[#E6E4DF] bg-[#FFF8EB] text-xs font-semibold text-[#1B1B1B] min-w-[210px] max-w-xs"
+          >
+            <option value="">-- Choose spreadsheet from workspace --</option>
+            {spreadsheetDocs.map((doc) => (
+              <option key={doc.id} value={doc.id}>
+                {doc.title} ({doc.fileType?.toUpperCase() || 'FILE'})
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleStartAnalysis}
+            disabled={!selectedDocId || analyzing}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+          >
+            {analyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 text-[#FF5A45] fill-current" />}
+            <span>{analyzing ? 'Analyzing...' : 'Run Analysis'}</span>
+          </button>
+
           {quotas && (
-            <div className="text-xs text-[#1B1B1B]/60 font-mono bg-[#F0EFEB] px-3 py-1.5 rounded-full border border-black/5">
-              Daily Limit: {quotas.usage.excelAnalyses ?? 0} / {quotas.policy.dailyExcelLimit ?? 2}
-            </div>
+            <span className="text-[11px] font-mono text-[#5C5B56] bg-[#F0EFEB] px-3 py-1.5 rounded-full">
+              {quotas.usage.excelAnalyses ?? 0}/{quotas.policy.dailyExcelLimit ?? 2} daily audits
+            </span>
           )}
         </div>
+
+        {activeAnalysis && (
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {(['csv', 'xlsx', 'json'] as const).map((fmt) => (
+              <button
+                key={fmt}
+                type="button"
+                onClick={() => handleExport(fmt)}
+                disabled={!!exportingFormat}
+                className="px-3 py-1.5 rounded-full bg-[#FAF9F5] hover:bg-[#F0EFEB] border border-[#E6E4DF] text-xs font-semibold uppercase text-[#1B1B1B] inline-flex items-center gap-1"
+              >
+                <Download className="w-3 h-3 text-[#FF5A45]" />
+                <span>{fmt}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Error Banner */}
-      {error && (
-        <div className="p-4 rounded-2xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-sm text-[#FF5A45]">
+      {/* Live Progress / Error Banner */}
+      {analyzing && (
+        <div className="p-3.5 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between text-xs text-[#5C5B56]">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-5 h-5 shrink-0" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5A45]" />
+            <span>{jobProgressStage || 'Computing deterministic column statistics & anomaly bounds...'}</span>
+          </div>
+          <span className="font-mono text-[#1B1B1B]">Worker Stage Active</span>
+        </div>
+      )}
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-xs text-[#C63623]">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-xs underline hover:opacity-80">
+          <button type="button" onClick={() => setError(null)} className="underline">
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Ingestion & Launch Bar */}
-      <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex-1 max-w-xl">
-            <label className="block text-xs font-semibold text-[#1B1B1B]/80 uppercase tracking-wider mb-2">
-              Select Spreadsheet or CSV Document
-            </label>
-            <div className="flex items-center gap-2">
-              <select
-                value={selectedDocId}
-                onChange={(e) => setSelectedDocId(e.target.value)}
-                disabled={analyzing}
-                className="w-full px-4 py-2.5 rounded-xl border border-black/10 bg-[#FAF9F5] text-sm text-[#1B1B1B] focus:outline-none focus:ring-2 focus:ring-[#1B1B1B]"
-              >
-                <option value="">-- Choose a spreadsheet from library --</option>
-                {spreadsheetDocs.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.title} ({doc.fileType?.toUpperCase() || 'FILE'})
-                  </option>
-                ))}
-              </select>
-              <Link
-                href="/workspace/library"
-                className="shrink-0 p-2.5 rounded-xl bg-[#F0EFEB] hover:bg-black/10 text-[#1B1B1B] transition-colors"
-                title="Upload new file in Library"
-              >
-                <UploadCloud className="w-5 h-5" />
-              </Link>
-            </div>
-            {spreadsheetDocs.length === 0 && !documentsLoading && (
-              <p className="mt-1.5 text-xs text-[#FF5A45]">
-                No XLSX or CSV files found in workspace. Upload one in{' '}
-                <Link href="/workspace/library" className="underline font-semibold">
-                  Library
-                </Link>
-                .
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-end gap-3">
-            <button
-              onClick={handleStartAnalysis}
-              disabled={!selectedDocId || analyzing}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-sm font-semibold transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {analyzing ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Analyzing...</span>
-                </>
-              ) : (
-                <>
-                  <BarChart3 className="w-4 h-4" />
-                  <span>Run Deterministic Analysis</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Live Progress Indicator */}
-        {analyzing && (
-          <div className="pt-2 border-t border-black/5 flex items-center justify-between text-xs text-[#1B1B1B]/70">
-            <div className="flex items-center gap-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5A45]" />
-              <span>{jobProgressStage || 'Computing exact column statistics & Pearson correlation matrix...'}</span>
-            </div>
-            <span className="font-mono text-[#1B1B1B]/50">Worker Stage Active</span>
-          </div>
-        )}
-      </div>
-
-      {/* Main Analysis Display */}
+      {/* Main Analysis Display matching DocxCheck — Document Studio (Excel Intelligence).png */}
       {activeAnalysis ? (
-        <div className="space-y-8">
-          {/* Top Bar with Document Title & Exports */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#F0EFEB] border border-black/5">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#1B1B1B]/60">Analyzed Document:</span>
-                <span className="text-sm font-bold text-[#1B1B1B]">
-                  {activeAnalysis.document_title || 'Spreadsheet Dataset'}
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-white text-[11px] font-mono border border-black/5">
-                  ID: {activeAnalysis.id.slice(0, 8)}
-                </span>
-              </div>
-              <p className="text-xs text-[#1B1B1B]/60 mt-0.5">
-                Completed {new Date(activeAnalysis.created_at).toLocaleString()} · No LLM Math Invoked
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-[#1B1B1B]/70 mr-1 font-medium">Safe Export:</span>
-              <button
-                onClick={() => handleExport('csv')}
-                disabled={!!exportingFormat}
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF9F5] border border-black/10 text-xs font-semibold text-[#1B1B1B] shadow-2xs transition-colors flex items-center gap-1.5"
-                title="CSV with formula injection neutralization"
-              >
-                <Download className="w-3.5 h-3.5 text-[#85CDAE]" />
-                <span>CSV</span>
-              </button>
-              <button
-                onClick={() => handleExport('xlsx')}
-                disabled={!!exportingFormat}
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF9F5] border border-black/10 text-xs font-semibold text-[#1B1B1B] shadow-2xs transition-colors flex items-center gap-1.5"
-                title="Pure-JS formatted XLSX workbook"
-              >
-                <Download className="w-3.5 h-3.5 text-[#9D92F4]" />
-                <span>XLSX</span>
-              </button>
-              <button
-                onClick={() => handleExport('json')}
-                disabled={!!exportingFormat}
-                className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF9F5] border border-black/10 text-xs font-semibold text-[#1B1B1B] shadow-2xs transition-colors flex items-center gap-1.5"
-                title="Structured JSON analysis"
-              >
-                <Download className="w-3.5 h-3.5 text-[#FF5A45]" />
-                <span>JSON</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 4 KPI Cards */}
+        <div className="space-y-6">
+          {/* 4 KPI Cards Row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-xs text-[#1B1B1B]/60 font-medium">
-                <span>Total Row Count</span>
-                <Table className="w-4 h-4 text-[#1B1B1B]/40" />
+            <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
+                <span>Total Rows</span>
+                <span className="p-1.5 rounded-lg bg-[#F0EFEB] text-[#1B1B1B]">
+                  <Table className="w-3.5 h-3.5" />
+                </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-[#1B1B1B] font-display">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1B1B] font-heading tabular-nums">
                 {(stats?.totalRowCount ?? 0).toLocaleString()}
               </div>
-              <div className="text-[11px] text-[#1B1B1B]/50 font-mono">
+              <div className="text-[11px] text-[#7A7870] font-mono">
                 Across {stats?.totalSheets ?? 1} sheet{(stats?.totalSheets ?? 1) > 1 ? 's' : ''}
               </div>
             </div>
 
-            <div className="p-5 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-xs text-[#1B1B1B]/60 font-medium">
+            <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
                 <span>Flagged Anomalies</span>
-                <AlertTriangle className="w-4 h-4 text-[#FF5A45]" />
+                <span className="px-2 py-0.5 rounded-full bg-[#FFE9E5] text-[#C63623] text-[10px] font-semibold lowercase">
+                  flagged
+                </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-[#FF5A45] font-display">
-                {stats?.totalAnomaliesCount ?? 0}
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#C63623] font-heading tabular-nums">
+                {stats?.totalAnomaliesCount ?? 0} Outliers
               </div>
-              <div className="text-[11px] text-[#1B1B1B]/50">
-                Outliers, formula errors & 3σ deviations
+              <div className="text-[11px] text-[#7A7870]">
+                IQR &amp; 3&sigma; statistical deviations
               </div>
             </div>
 
-            <div className="p-5 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-xs text-[#1B1B1B]/60 font-medium">
+            <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
                 <span>Numeric Columns</span>
-                <BarChart3 className="w-4 h-4 text-[#9D92F4]" />
+                <BarChart3 className="w-4 h-4 text-[#6355D8]" />
               </div>
-              <div className="text-2xl font-bold tracking-tight text-[#1B1B1B] font-display">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1B1B] font-heading tabular-nums">
                 {currentSheet?.columns.filter((c) => c.inferredType === 'numeric').length ?? 0}
               </div>
-              <div className="text-[11px] text-[#1B1B1B]/50">
-                Out of {currentSheet?.columnCount ?? 0} total columns in sheet
+              <div className="text-[11px] text-[#7A7870]">
+                Of {currentSheet?.columnCount ?? 0} sheet columns
               </div>
             </div>
 
-            <div className="p-5 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-1">
-              <div className="flex items-center justify-between text-xs text-[#1B1B1B]/60 font-medium">
+            <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
                 <span>Duplicate Rows</span>
-                <Layers className="w-4 h-4 text-[#85CDAE]" />
+                <span className="px-2 py-0.5 rounded-full bg-[#F0EFEB] text-[#5C5B56] text-[10px] font-semibold lowercase">
+                  detected
+                </span>
               </div>
-              <div className="text-2xl font-bold tracking-tight text-[#1B1B1B] font-display">
-                {currentSheet?.duplicateRowsCount ?? 0}
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1B1B] font-heading tabular-nums">
+                {currentSheet?.duplicateRowsCount ?? 0} Matches
               </div>
-              <div className="text-[11px] text-[#1B1B1B]/50">
-                Exact row duplicates detected
+              <div className="text-[11px] text-[#7A7870]">
+                Deterministic row verification
               </div>
             </div>
           </div>
 
           {/* Sheet Selector Tabs */}
           {stats?.sheets && stats.sheets.length > 1 && (
-            <div className="flex items-center gap-2 border-b border-black/10 pb-2 overflow-x-auto">
-              <span className="text-xs font-semibold text-[#1B1B1B]/60 uppercase tracking-wider mr-2">Sheets:</span>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {stats.sheets.map((s, idx) => (
                 <button
                   key={s.sheetName}
+                  type="button"
                   onClick={() => setSelectedSheetIndex(idx)}
-                  className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                     selectedSheetIndex === idx
-                      ? 'bg-[#1B1B1B] text-white shadow-sm'
-                      : 'bg-white text-[#1B1B1B]/70 hover:bg-[#F0EFEB]'
+                      ? 'bg-[#1B1B1B] text-white'
+                      : 'bg-white border border-[#E6E4DF] text-[#5C5B56] hover:text-[#1B1B1B]'
                   }`}
                 >
                   {s.sheetName} ({s.rowCount.toLocaleString()} rows)
@@ -454,123 +421,231 @@ export const ExcelClient: React.FC = () => {
             </div>
           )}
 
-          {/* Grounded AI Explanation Banner */}
-          {activeAnalysis.ai_explanation && (
-            <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
+          {/* Middle 2-Column Interactive Layout matching DocxCheck — Document Studio (Excel Intelligence).png */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left (7 cols): Interactive Data Grid Preview + Filter + Inline Highlighted Anomalies */}
+            <div className="lg:col-span-7 rounded-[24px] bg-white border border-[#E6E4DF] p-5 shadow-2xs space-y-4 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-[#9D92F4]/20 text-[#1B1B1B]">
-                    <ShieldCheck className="w-4 h-4 text-[#9D92F4]" />
-                  </span>
-                  <h3 className="text-base font-bold text-[#1B1B1B] font-display">
-                    Grounded Tabular Insights & Commentary
+                  <FileSpreadsheet className="w-4 h-4 text-[#C63623]" />
+                  <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">
+                    Interactive Data Grid Preview &mdash; {currentSheet?.sheetName || 'Sheet1'}
                   </h3>
                 </div>
-                <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-[#85CDAE]/20 text-[#1B1B1B]">
-                  100% Deterministic Math Grounding
+                <span className="text-[11px] font-mono text-[#7A7870]">
+                  {filteredPreviewRows.length} rows shown
                 </span>
               </div>
-              <p className="text-sm text-[#1B1B1B]/80 leading-relaxed whitespace-pre-line">
-                {activeAnalysis.ai_explanation.summaryText}
-              </p>
+
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-[#7A7870] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={rowFilter}
+                  onChange={(e) => setRowFilter(e.target.value)}
+                  placeholder="Filter rows or formulas..."
+                  className="w-full pl-9 pr-4 py-2 rounded-full bg-[#F6F5F0] border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none focus:border-[#1B1B1B]"
+                />
+              </div>
+
+              {currentSheet?.previewRows && currentSheet.previewRows.length > 0 ? (
+                <div className="overflow-x-auto max-h-[430px] border border-[#ECEAE2] rounded-2xl">
+                  <table className="w-full min-w-[640px] text-left text-xs">
+                    <thead className="sticky top-0 bg-[#FAF9F5] border-b border-[#E6E4DF] z-10">
+                      <tr>
+                        <th className="py-2.5 px-3 font-mono text-[#7A7870]">#</th>
+                        {currentSheet.headers.map((h, i) => {
+                          const colMeta = currentSheet.columns[i];
+                          return (
+                            <th key={i} className="py-2.5 px-3 font-semibold text-[#1B1B1B] whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[10px] font-mono text-[#7A7870]">
+                                  [{colMeta?.columnLetter || i + 1}]
+                                </span>
+                                <span>{h || `Col ${i + 1}`}</span>
+                                {colMeta?.inferredType && (
+                                  <span className="px-1.5 py-0.2 rounded bg-[#ECEAE2] text-[9px] font-mono font-normal text-[#5C5B56]">
+                                    {colMeta.inferredType}
+                                  </span>
+                                )}
+                              </div>
+                            </th>
+                          );
+                        })}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECEAE2] font-mono">
+                      {filteredPreviewRows.map(({ row, originalIndex }) => {
+                        const rowAnomalies = anomaliesForCurrentSheet.filter((a) =>
+                          row.some((_, cIdx) => {
+                            const colLetter = currentSheet.columns[cIdx]?.columnLetter || '';
+                            return a.cell === `${colLetter}${originalIndex + 2}`;
+                          })
+                        );
+                        return (
+                          <React.Fragment key={originalIndex}>
+                            <tr className={rowAnomalies.length > 0 ? 'bg-[#FFF0ED]/65' : 'hover:bg-[#FAF9F5]'}>
+                              <td className="py-2.5 px-3 text-[#7A7870] font-semibold">{originalIndex + 1}</td>
+                              {row.map((cellVal, colIdx) => {
+                                const colLetter = currentSheet.columns[colIdx]?.columnLetter || '';
+                                const cellRef = `${colLetter}${originalIndex + 2}`;
+                                const cellAnomaly = anomaliesForCurrentSheet.find((a) => a.cell === cellRef);
+                                return (
+                                  <td key={colIdx} className="py-2.5 px-3 text-[#1B1B1B] whitespace-nowrap">
+                                    {cellAnomaly ? (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-[#D9381E] text-white font-bold">
+                                        <span>{cellVal !== null && cellVal !== undefined ? String(cellVal) : ''}</span>
+                                        {cellAnomaly.zScore !== undefined && (
+                                          <span className="px-1.5 py-0.2 rounded-full bg-white text-[#D9381E] text-[9px]">
+                                            Z: {cellAnomaly.zScore.toFixed(1)}
+                                          </span>
+                                        )}
+                                      </span>
+                                    ) : (
+                                      <span>{cellVal !== null && cellVal !== undefined ? String(cellVal) : ''}</span>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                            {rowAnomalies.length > 0 && (
+                              <tr className="bg-[#FAF9F5]">
+                                <td colSpan={currentSheet.headers.length + 1} className="px-4 py-2.5 font-sans">
+                                  <div className="p-2.5 rounded-xl bg-white border border-[#FAC6BE] text-[11px] flex items-start gap-2">
+                                    <AlertTriangle className="w-3.5 h-3.5 text-[#C63623] shrink-0 mt-0.5" />
+                                    <div>
+                                      <span className="font-bold text-[#C63623] font-mono">{rowAnomalies[0].cell}</span>
+                                      <span className="text-[#5C5B56]">
+                                        {' '}&middot; {rowAnomalies[0].type} (Expected {rowAnomalies[0].expectedRange || 'normal distribution'})
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="p-8 text-center text-xs text-[#7A7870]">No preview rows available for this sheet.</div>
+              )}
             </div>
-          )}
 
-          {/* Interactive Charts Section (Recharts) */}
-          {activeAnalysis.chart_specs && activeAnalysis.chart_specs.length > 0 && isMounted && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="w-5 h-5 text-[#FF5A45]" />
-                  <h3 className="text-lg font-bold text-[#1B1B1B] font-display">
-                    Interactive Data Visualizations
-                  </h3>
-                </div>
-                <span className="text-xs text-[#1B1B1B]/50 font-mono">
-                  {activeAnalysis.chart_specs.length} Auto-Generated Chart Spec{activeAnalysis.chart_specs.length > 1 ? 's' : ''}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {activeAnalysis.chart_specs.map((spec) => (
-                  <div
-                    key={spec.id}
-                    className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-sm font-bold text-[#1B1B1B]">{spec.title}</h4>
-                        <span className="text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F0EFEB] font-mono text-[#1B1B1B]/70">
-                          {spec.type}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#1B1B1B]/50 mt-0.5">
-                        Range: {spec.sheetRange} · Units: {spec.units || 'value'}
-                      </p>
-                    </div>
-
-                    <div className="h-64 w-full pt-2">
-                      <ResponsiveContainer width="100%" height="100%">
-                        {spec.type === 'line' ? (
-                          <LineChart data={spec.data}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                            <XAxis dataKey="x" stroke="#1B1B1B" fontSize={11} />
-                            <YAxis stroke="#1B1B1B" fontSize={11} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                            <Legend wrapperStyle={{ fontSize: '11px' }} />
-                            <Line type="monotone" dataKey="y" stroke="#FF5A45" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
-                          </LineChart>
-                        ) : spec.type === 'bar' ? (
-                          <BarChart data={spec.data}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                            <XAxis dataKey="x" stroke="#1B1B1B" fontSize={11} />
-                            <YAxis stroke="#1B1B1B" fontSize={11} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                            <Legend wrapperStyle={{ fontSize: '11px' }} />
-                            <Bar dataKey="y" fill="#9D92F4" radius={[6, 6, 0, 0]} />
-                          </BarChart>
-                        ) : spec.type === 'donut' ? (
-                          <PieChart>
-                            <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                            <Legend wrapperStyle={{ fontSize: '11px' }} />
-                            <Pie
-                              data={spec.data}
-                              dataKey="y"
-                              nameKey="x"
-                              innerRadius={50}
-                              outerRadius={80}
-                              paddingAngle={4}
-                            >
-                              {spec.data.map((_, index) => (
-                                <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                              ))}
-                            </Pie>
-                          </PieChart>
-                        ) : spec.type === 'scatter' ? (
-                          <ScatterChart>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                            <XAxis type="number" dataKey="x" name={spec.xAxisLabel} stroke="#1B1B1B" fontSize={11} />
-                            <YAxis type="number" dataKey="y" name={spec.yAxisLabel} stroke="#1B1B1B" fontSize={11} />
-                            <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                            <Scatter name={spec.title} data={spec.data} fill="#85CDAE" />
-                          </ScatterChart>
-                        ) : (
-                          /* histogram */
-                          <BarChart data={spec.data}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                            <XAxis dataKey="x" stroke="#1B1B1B" fontSize={11} />
-                            <YAxis stroke="#1B1B1B" fontSize={11} />
-                            <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                            <Bar dataKey="y" fill="#1B1B1B" radius={[4, 4, 0, 0]} />
-                          </BarChart>
-                        )}
-                      </ResponsiveContainer>
-                    </div>
+            {/* Right (5 cols): Multi-Series Plot + AI Explanation Card */}
+            <div className="lg:col-span-5 space-y-5 min-w-0">
+              {/* Plot Card */}
+              <div className="rounded-[24px] bg-white border border-[#E6E4DF] p-5 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4 text-[#C63623]" />
+                    <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">
+                      {primaryChartSpec?.title || 'Multi-Series Trend & Anomaly Plot'}
+                    </h3>
                   </div>
-                ))}
+                </div>
+
+                <div className="flex items-center gap-1 p-1 rounded-full bg-[#F0EFEB] border border-[#E6E4DF] overflow-x-auto max-w-full">
+                  {(['auto', 'line', 'bar', 'donut', 'scatter', 'histogram'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setChartTypeOverride(t)}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-semibold capitalize whitespace-nowrap transition-colors ${
+                        chartTypeOverride === t ? 'bg-[#1B1B1B] text-white' : 'text-[#5C5B56] hover:text-[#1B1B1B]'
+                      }`}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+
+                {primaryChartSpec && isMounted ? (
+                  <div className="h-56 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      {activeChartType === 'line' ? (
+                        <LineChart data={primaryChartSpec.data}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
+                          <XAxis dataKey="x" stroke="#5C5B56" fontSize={10} />
+                          <YAxis stroke="#5C5B56" fontSize={10} />
+                          <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
+                          <Line type="monotone" dataKey="y" stroke="#D9381E" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+                        </LineChart>
+                      ) : activeChartType === 'bar' || activeChartType === 'histogram' ? (
+                        <BarChart data={primaryChartSpec.data}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
+                          <XAxis dataKey="x" stroke="#5C5B56" fontSize={10} />
+                          <YAxis stroke="#5C5B56" fontSize={10} />
+                          <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
+                          <Bar dataKey="y" fill={activeChartType === 'bar' ? '#9D92F4' : '#1B1B1B'} radius={[5, 5, 0, 0]} />
+                        </BarChart>
+                      ) : activeChartType === 'donut' ? (
+                        <PieChart>
+                          <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
+                          <Pie data={primaryChartSpec.data} dataKey="y" nameKey="x" innerRadius={42} outerRadius={72} paddingAngle={3}>
+                            {primaryChartSpec.data.map((_, index) => (
+                              <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                            ))}
+                          </Pie>
+                        </PieChart>
+                      ) : (
+                        <ScatterChart>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
+                          <XAxis type="number" dataKey="x" stroke="#5C5B56" fontSize={10} />
+                          <YAxis type="number" dataKey="y" stroke="#5C5B56" fontSize={10} />
+                          <Tooltip cursor={{ strokeDasharray: '3 3' }} contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
+                          <Scatter name={primaryChartSpec.title} data={primaryChartSpec.data} fill="#85CDAE" />
+                        </ScatterChart>
+                      )}
+                    </ResponsiveContainer>
+                  </div>
+                ) : (
+                  <div className="h-44 flex items-center justify-center text-xs text-[#7A7870]">
+                    No numeric series available for charting.
+                  </div>
+                )}
+              </div>
+
+              {/* AI Explanation of Verified Metrics Card */}
+              <div className="rounded-[24px] bg-white border border-[#E6E4DF] p-5 shadow-2xs space-y-3.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#1F7A54]" />
+                    <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">
+                      AI Explanation of Verified Metrics
+                    </h3>
+                  </div>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] font-semibold">
+                    Zero LLM Math
+                  </span>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs leading-relaxed text-[#1B1B1B] whitespace-pre-line">
+                  {activeAnalysis.ai_explanation?.summaryText ||
+                    'Deterministic math stats computed cleanly across sheet columns.'}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    href="/workspace"
+                    className="text-xs font-semibold text-[#C63623] hover:text-[#FF5A45] inline-flex items-center gap-1"
+                  >
+                    <span>Ask AI about this sheet</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                  <Link
+                    href="/workspace/reports"
+                    className="ml-auto inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F0EFEB] hover:bg-[#ECEAE2] text-xs font-semibold text-[#1B1B1B] transition-colors"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    <span>Generate Excel Audit Report</span>
+                  </Link>
+                </div>
               </div>
             </div>
-          )}
+          </div>
 
           {/* Deterministic Column Statistics Table */}
           {currentSheet && (
@@ -693,7 +768,7 @@ export const ExcelClient: React.FC = () => {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs font-mono">
+                <table className="w-full min-w-[680px] text-left text-xs font-mono">
                   <thead>
                     <tr className="border-b border-black/10 text-[#1B1B1B]/60 uppercase tracking-wider font-semibold font-sans">
                       <th className="pb-3 pr-4">Location</th>
@@ -793,7 +868,7 @@ export const ExcelClient: React.FC = () => {
               </div>
 
               <div className="overflow-x-auto max-h-96 border border-black/5 rounded-xl">
-                <table className="w-full text-left text-xs font-mono">
+                <table className="w-full min-w-[680px] text-left text-xs font-mono">
                   <thead className="sticky top-0 bg-[#F0EFEB] border-b border-black/10">
                     <tr>
                       <th className="py-2 px-3 text-[#1B1B1B]/50">#</th>

@@ -245,19 +245,11 @@ class EditorService {
         );
         providerUsed = aiRes.provider || 'ai_adapter';
         fallbackUsed = Boolean(aiRes.fallbackUsed);
-        const raw = (aiRes.text || '').trim();
-
-        const jsonMatch = raw.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          try {
-            const parsed = JSON.parse(jsonMatch[0]);
-            if (parsed.proposedText) {
-              proposedText = String(parsed.proposedText).trim();
-              diffSummary = String(parsed.diffSummary || `${cleanAction} applied cleanly.`);
-            }
-          } catch {
-            // fallback to plain-text parsing below
-          }
+        const raw = String(aiRes.content || aiRes.text || '').trim();
+        const parsed = aiAdapter.parseLlmJson(raw);
+        if (parsed && parsed.proposedText) {
+          proposedText = String(parsed.proposedText).trim();
+          diffSummary = String(parsed.diffSummary || `${cleanAction} applied cleanly.`);
         }
       } catch {
         // graceful fallback below

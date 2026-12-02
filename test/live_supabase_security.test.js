@@ -56,12 +56,12 @@ if (!isLiveTest) {
       supabase = getSupabase();
       assert.ok(supabase, 'Supabase client must be initialized with SUPABASE_URL and service key');
 
-      // Purge any orphaned jobs from earlier aborted runs (retry once on cold pool handshake)
+      // Purge only stale orphaned jobs from earlier aborted runs (safe during concurrent test files)
       try {
-        await pool.query('DELETE FROM processing_jobs;');
+        await pool.query("DELETE FROM processing_jobs WHERE created_at < NOW() - INTERVAL '5 minutes';");
       } catch (purgeErr) {
         console.warn('[LIVE TEST SETUP] Retrying processing_jobs purge after error:', purgeErr.message);
-        await pool.query('DELETE FROM processing_jobs;');
+        await pool.query("DELETE FROM processing_jobs WHERE created_at < NOW() - INTERVAL '5 minutes';");
       }
 
       // Boot express server
@@ -236,18 +236,27 @@ if (!isLiveTest) {
       // Verify processing job row in PostgreSQL
       const jobDb = await pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
       assert.equal(jobDb.rows.length, 1);
-      assert.equal(jobDb.rows[0].status, 'queued');
+      assert.ok(
+        ['queued', 'leased', 'succeeded'].includes(jobDb.rows[0].status),
+        `Unexpected initial job status: ${jobDb.rows[0].status}`
+      );
 
-      // 3. Worker claims and processes the job
-      const worker = new BackgroundWorker('live_test_worker');
-      const claimedJob = await jobQueue.claimNextJob(worker.workerId, 60);
-      assert.ok(claimedJob);
-      assert.equal(claimedJob.id, jobId);
+      // 3. Worker claims and processes the job (or wait if an external live worker claimed it first)
+      if (jobDb.rows[0].status === 'queued') {
+        const worker = new BackgroundWorker('live_test_worker');
+        const claimedJob = await jobQueue.claimNextJob(worker.workerId, 60);
+        if (claimedJob && claimedJob.id === jobId) {
+          await worker.executeJobWithHeartbeat(claimedJob);
+        }
+      }
 
-      await worker.executeJobWithHeartbeat(claimedJob);
-
-      // 4. Verify job marked succeeded in PostgreSQL
-      const completedJobDb = await pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
+      // 4. Verify job marked succeeded in PostgreSQL (wait briefly if external worker leased it)
+      let completedJobDb = await pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
+      for (let waitAttempt = 0; waitAttempt < 40 && completedJobDb.rows[0].status !== 'succeeded'; waitAttempt++) {
+        assert.notEqual(completedJobDb.rows[0].status, 'failed', completedJobDb.rows[0].error_message || 'Job failed');
+        await new Promise((r) => setTimeout(r, 250));
+        completedJobDb = await pool.query('SELECT * FROM processing_jobs WHERE id = $1;', [jobId]);
+      }
       assert.equal(completedJobDb.rows[0].status, 'succeeded');
 
       // 5. Verify document_pages rows in PostgreSQL
