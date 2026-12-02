@@ -36,6 +36,8 @@ import { useWorkspace } from '@/context/WorkspaceContext';
 
 interface InteractivePanelProps {
   initialPrompt?: string;
+  pendingAutoSubmit?: { text: string; key: number } | null;
+  onBackToHero?: () => void;
   activeDocumentId: string | null;
   onSelectCitation: (citation: VerifiedCitation) => void;
   onUploadFiles: (files: FileList) => void;
@@ -53,6 +55,8 @@ const LANGUAGES = [
 
 export const InteractivePanel: React.FC<InteractivePanelProps> = ({
   initialPrompt = '',
+  pendingAutoSubmit = null,
+  onBackToHero,
   activeDocumentId,
   onSelectCitation,
   onUploadFiles,
@@ -67,6 +71,7 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
     initOrRefreshSession,
     refreshQuotas,
     linkAccount,
+    openUpgradeModal,
   } = useWorkspace();
 
   const [activeTab, setActiveTab] = useState<'chat' | 'ai-signals' | 'source-trace'>('chat');
@@ -106,9 +111,24 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const lastAutoKeyRef = useRef<number | null>(null);
+
   useEffect(() => {
     if (initialPrompt) setInput(initialPrompt);
   }, [initialPrompt]);
+
+  useEffect(() => {
+    if (
+      pendingAutoSubmit &&
+      pendingAutoSubmit.text.trim() &&
+      pendingAutoSubmit.key !== lastAutoKeyRef.current &&
+      authStatus === 'ready'
+    ) {
+      lastAutoKeyRef.current = pendingAutoSubmit.key;
+      handleSend(pendingAutoSubmit.text);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAutoSubmit, authStatus]);
 
   // Default scope includes all uploaded documents until user narrows selection
   useEffect(() => {
@@ -341,7 +361,7 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
         {user?.isAnonymous && (
           <button
             type="button"
-            onClick={() => setShowUpgradeForm((prev) => !prev)}
+            onClick={() => openUpgradeModal()}
             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
               nearQuota
                 ? 'bg-primary text-white hover:bg-primary-hover'
@@ -350,6 +370,15 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
           >
             <UserPlus className="w-3 h-3" />
             <span>Save Work / Create Account</span>
+          </button>
+        )}
+        {onBackToHero && (
+          <button
+            type="button"
+            onClick={onBackToHero}
+            className="text-[11px] font-semibold text-text-muted hover:text-text-main underline ml-2"
+          >
+            Hero View
           </button>
         )}
       </div>

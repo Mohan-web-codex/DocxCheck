@@ -1,9 +1,11 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { MotionConfig } from 'framer-motion';
 import { api, ApiError, DocumentRecord, QuotaStatus, WorkspaceSettings, getAuthToken, clearAuthToken } from '@/lib/api';
 
 export type AuthStatus = 'loading' | 'ready' | 'unauthorized' | 'expired' | 'error';
+export type InterfaceDensity = 'comfortable' | 'compact';
 
 export interface WorkspaceUser {
   id: string;
@@ -17,6 +19,14 @@ export interface WorkspaceInfo {
   name: string;
   isGuestWorkspace?: boolean;
   expiresAt?: string | null;
+}
+
+export interface UpgradeReason {
+  code?: string;
+  message?: string;
+  resource?: string;
+  limit?: number;
+  used?: number;
 }
 
 interface WorkspaceContextType {
@@ -34,6 +44,15 @@ interface WorkspaceContextType {
   refreshSettings: () => Promise<void>;
   refreshDocuments: () => Promise<DocumentRecord[]>;
   linkAccount: (email: string) => Promise<boolean>;
+  // Shared Conversion, Upgrade Modal & Display State
+  isUpgradeModalOpen: boolean;
+  upgradeReason: UpgradeReason | null;
+  openUpgradeModal: (reason?: UpgradeReason) => void;
+  closeUpgradeModal: () => void;
+  density: InterfaceDensity;
+  setDensity: (density: InterfaceDensity) => void;
+  isShortcutsModalOpen: boolean;
+  setIsShortcutsModalOpen: (open: boolean) => void;
   // Backward-compatible compare state
   sourceFiles: File[];
   targetFiles: File[];
@@ -66,10 +85,65 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState<boolean>(false);
 
+  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState<boolean>(false);
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason | null>(null);
+  const [density, setDensityState] = useState<InterfaceDensity>('comfortable');
+  const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState<boolean>(false);
+
   const [sourceFiles, setSourceFiles] = useState<File[]>([]);
   const [targetFiles, setTargetFiles] = useState<File[]>([]);
 
   const isReady = sourceFiles.length > 0 && targetFiles.length > 0;
+
+  const openUpgradeModal = useCallback((reason?: UpgradeReason) => {
+    setUpgradeReason(reason || null);
+    setIsUpgradeModalOpen(true);
+  }, []);
+
+  const closeUpgradeModal = useCallback(() => {
+    setIsUpgradeModalOpen(false);
+    setUpgradeReason(null);
+  }, []);
+
+  const setDensity = useCallback((next: InterfaceDensity) => {
+    setDensityState(next);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('docxcheck_density', next);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedDensity = localStorage.getItem('docxcheck_density');
+      if (savedDensity === 'compact' || savedDensity === 'comfortable') {
+        setDensityState(savedDensity);
+      }
+    }
+  }, []);
+
+  // Sync reduced_motion & density attributes on <html>
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.reducedMotion = workspaceSettings?.reduced_motion ? 'true' : 'false';
+      document.documentElement.dataset.density = density;
+    }
+  }, [workspaceSettings?.reduced_motion, density]);
+
+  // Listen globally for 429 QUOTA_EXCEEDED / 403 TIER_LIMIT_EXCEEDED events from api.ts
+  useEffect(() => {
+    const onQuotaEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ code?: string; message?: string; quotaInfo?: UpgradeReason }>;
+      openUpgradeModal({
+        code: custom.detail?.code,
+        message: custom.detail?.message,
+        resource: custom.detail?.quotaInfo?.resource,
+        limit: custom.detail?.quotaInfo?.limit,
+        used: custom.detail?.quotaInfo?.used,
+      });
+    };
+    window.addEventListener('docxcheck:quota-limit', onQuotaEvent);
+    return () => window.removeEventListener('docxcheck:quota-limit', onQuotaEvent);
+  }, [openUpgradeModal]);
 
   const refreshQuotas = useCallback(async () => {
     try {
@@ -180,7 +254,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         setAuthError(err instanceof Error ? err.message : 'Unable to connect to workspace service.');
       }
     }
-  }, [refreshDocuments, refreshQuotas]);
+  }, [refreshDocuments, refreshQuotas, refreshSettings]);
 
   const linkAccount = useCallback(async (email: string): Promise<boolean> => {
     const res = await api.auth.linkAccount({ email, provider: 'email_magic_link' });
@@ -220,6 +294,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         refreshSettings,
         refreshDocuments,
         linkAccount,
+        isUpgradeModalOpen,
+        upgradeReason,
+        openUpgradeModal,
+        closeUpgradeModal,
+        density,
+        setDensity,
+        isShortcutsModalOpen,
+        setIsShortcutsModalOpen,
         sourceFiles,
         targetFiles,
         setSourceFiles,
@@ -227,7 +309,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         isReady,
       }}
     >
-      {children}
+      <MotionConfig reducedMotion={workspaceSettings?.reduced_motion ? 'always' : 'user'}>
+        {children}
+      </MotionConfig>
     </WorkspaceContext.Provider>
   );
 }

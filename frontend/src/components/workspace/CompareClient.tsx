@@ -519,7 +519,7 @@ export const CompareClient: React.FC = () => {
                   <span>{p.rawText.slice(0, idx)}</span>
                   <div
                     ref={isMatchPage ? highlightRef : undefined}
-                    className={`my-2 p-2.5 rounded-xl border ${style.box} text-text-main`}
+                    className={`my-2 p-2.5 rounded-xl border ${style.box} text-text-main pulse-highlight`}
                   >
                     <span className="text-[10px] font-mono font-bold uppercase tracking-wider block mb-1">
                       [{style.label} • Page {p.pageNumber}]
@@ -777,7 +777,7 @@ export const CompareClient: React.FC = () => {
                     onClick={handleSwapSides}
                     title="Swap Source and Destination documents"
                     aria-label="Swap Source and Destination documents"
-                    className="w-10 h-10 rounded-full bg-[#1B1B1B] hover:bg-black text-white flex items-center justify-center shadow-sm transition-transform active:scale-95"
+                    className="w-10 h-10 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[#1B1B1B] flex items-center justify-center shadow-editorial transition-transform duration-300 hover:rotate-180 active:scale-95"
                   >
                     <ArrowLeftRight className="w-4 h-4" />
                   </button>
@@ -853,10 +853,22 @@ export const CompareClient: React.FC = () => {
                   </div>
 
                   {/* Web & Academic Origin Search Switch (OpenAlex/Crossref/Wikipedia) */}
-                  <div className="pt-2 border-t border-black/5 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[11px] text-text-main">
+                  <div className="pt-2.5 border-t border-black/5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-text-main">
                       <Globe className="w-3.5 h-3.5 text-[#85CDAE]" />
-                      <span className="font-semibold">Web &amp; Academic Origin Search</span>
+                      <span className="font-semibold">Web Search</span>
+                      {['Web', 'Crossref', 'OpenAlex', 'Wikipedia'].map((src) => (
+                        <span
+                          key={src}
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors ${
+                            includeWebOriginSearch
+                              ? 'bg-[#1B1B1B] text-white'
+                              : 'bg-[#F0EFEB] text-[#5C5B56]'
+                          }`}
+                        >
+                          {src}
+                        </span>
+                      ))}
                     </div>
                     <button
                       type="button"

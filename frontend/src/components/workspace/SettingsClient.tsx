@@ -49,6 +49,10 @@ export const SettingsClient: React.FC = () => {
     refreshQuotas,
     refreshDocuments,
     linkAccount,
+    openUpgradeModal,
+    density,
+    setDensity,
+    setIsShortcutsModalOpen,
   } = useWorkspace();
 
   const [form, setForm] = useState<WorkspaceSettings | null>(workspaceSettings);
@@ -247,37 +251,52 @@ export const SettingsClient: React.FC = () => {
 
       {/* Guest-to-Account Upgrade Banner */}
       {isGuest ? (
-        <div className="p-6 rounded-[22px] bg-[#1B1B1B] text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-[#85CDAE]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Guest Workspace (24h Ephemeral Retention)</span>
+        <div className="p-6 rounded-[24px] bg-[#FFF8F5] border border-[#FF5A45]/25 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#FFE9E5] text-[#C63623] flex items-center justify-center shrink-0">
+              <Shield className="w-5 h-5" />
             </div>
-            <h2 className="text-base font-bold font-display">
-              Link an Email to Unlock Full Quotas &amp; Keep Your Files Indefinitely
-            </h2>
-            <p className="text-xs text-white/70">
-              Preserve every uploaded file, revision history, and evidence report when upgrading from guest mode.
-            </p>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold font-heading text-[#1B1B1B]">
+                  Guest Mode Active &mdash; Session Expires in {quotas?.policy?.retentionHours ?? 24} Hours
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-[#FFE9E5] text-[#C63623] text-[10px] font-mono font-bold uppercase">
+                  Ephemeral
+                </span>
+              </div>
+              <p className="text-xs text-[#5C5B56] max-w-xl leading-relaxed">
+                Link your email to keep your documents, preserve OCR extractions, sync across visits, and unlock higher daily limits. Strict workspace isolation · Private encrypted storage · 24-hour automated guest purge.
+              </p>
+            </div>
           </div>
 
-          <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
-            <input
-              type="email"
-              required
-              value={upgradeEmail}
-              onChange={(e) => setUpgradeEmail(e.target.value)}
-              placeholder="you@company.com"
-              className="px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-xs text-white placeholder:text-white/50 w-52"
-            />
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              type="submit"
-              disabled={upgrading}
-              className="px-4 py-2 rounded-xl bg-[#FF5A45] hover:bg-[#e84b37] text-white text-xs font-semibold disabled:opacity-50"
+              type="button"
+              onClick={() => openUpgradeModal()}
+              className="px-4 py-2.5 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold transition-colors"
             >
-              {upgrading ? 'Linking...' : 'Link Account'}
+              Continue with Google / Modal
             </button>
-          </form>
+            <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2">
+              <input
+                type="email"
+                required
+                value={upgradeEmail}
+                onChange={(e) => setUpgradeEmail(e.target.value)}
+                placeholder="you@company.com"
+                className="px-3.5 py-2 rounded-full bg-white border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] w-48"
+              />
+              <button
+                type="submit"
+                disabled={upgrading}
+                className="px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {upgrading ? 'Linking...' : 'Link Email'}
+              </button>
+            </form>
+          </div>
         </div>
       ) : (
         <div className="p-4 rounded-[22px] bg-[#85CDAE]/15 border border-[#85CDAE]/40 flex items-center gap-3 text-xs text-[#1B1B1B]">
@@ -293,12 +312,16 @@ export const SettingsClient: React.FC = () => {
       {quotaBars.length > 0 && (
         <div className="p-6 rounded-[22px] bg-white border border-black/5 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-[#1B1B1B] font-display">
-              Live Daily Quota Consumption
+            <h2 className="text-sm font-bold text-[#1B1B1B] font-heading">
+              Usage &amp; Daily Quotas
             </h2>
-            <span className="text-[11px] font-mono text-[#1B1B1B]/50">
-              Tier: {quotas?.tier}
-            </span>
+            <button
+              type="button"
+              onClick={() => openUpgradeModal()}
+              className="text-xs font-semibold text-[#C63623] hover:text-[#FF5A45] transition-colors"
+            >
+              View Higher Limits &rarr;
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -437,6 +460,32 @@ export const SettingsClient: React.FC = () => {
               </label>
 
               <div>
+                <div className="font-semibold text-[#1B1B1B]/80 mb-1.5">Default OCR Script Priority</div>
+                <div className="flex flex-wrap gap-1.5 mb-2.5">
+                  {[
+                    { label: 'English + Tamil', langs: ['eng', 'tam'] },
+                    { label: 'Hindi + English', langs: ['hin', 'eng'] },
+                    { label: 'Multi-Script Indic', langs: ['eng', 'tam', 'hin', 'tel', 'mal', 'kan'] },
+                  ].map((preset) => {
+                    const active =
+                      preset.langs.length === (form.ocr_languages || []).length &&
+                      preset.langs.every((l) => (form.ocr_languages || []).includes(l));
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setForm({ ...form, ocr_languages: preset.langs })}
+                        className={`px-3 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                          active
+                            ? 'bg-[#1B1B1B] text-white'
+                            : 'bg-[#F0EFEB] text-[#5C5B56] hover:text-[#1B1B1B]'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
                 <div className="font-semibold text-[#1B1B1B]/80 mb-1.5">OCR Recognition Languages</div>
                 <div className="flex flex-wrap gap-1.5">
                   {OCR_LANGUAGE_CHOICES.map((lang) => {
@@ -491,7 +540,7 @@ export const SettingsClient: React.FC = () => {
                   <div>
                     <div className="font-semibold text-[#1B1B1B]">Reduced Motion</div>
                     <div className="text-[11px] text-[#1B1B1B]/60">
-                      Minimizes UI transitions and loading animations across workspace tabs.
+                      Disables smooth scroll transitions, diff pulse animations, and drawer springs.
                     </div>
                   </div>
                 </div>
@@ -502,6 +551,47 @@ export const SettingsClient: React.FC = () => {
                   className="rounded border-black/20"
                 />
               </label>
+
+              {/* Interface Density Control */}
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5">
+                <div>
+                  <div className="font-semibold text-[#1B1B1B]">Interface Density</div>
+                  <div className="text-[11px] text-[#1B1B1B]/60">
+                    Adjust table spacing and split-pane padding for contract inspection.
+                  </div>
+                </div>
+                <div className="inline-flex p-0.5 rounded-full bg-[#ECEAE2]">
+                  {(['comfortable', 'compact'] as const).map((modeOpt) => (
+                    <button
+                      key={modeOpt}
+                      type="button"
+                      onClick={() => setDensity(modeOpt)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-semibold capitalize transition-colors ${
+                        density === modeOpt ? 'bg-white text-[#1B1B1B] shadow-2xs' : 'text-[#5C5B56]'
+                      }`}
+                    >
+                      {modeOpt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Keyboard Shortcuts Reference Trigger */}
+              <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF9F5] border border-black/5">
+                <div>
+                  <div className="font-semibold text-[#1B1B1B]">Keyboard Shortcuts Quick Reference</div>
+                  <div className="text-[11px] text-[#1B1B1B]/60">
+                    Navigation keybindings for sidebar, inspector, and shortcuts (press ?).
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsShortcutsModalOpen(true)}
+                  className="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-[11px] font-semibold text-[#1B1B1B]"
+                >
+                  View Bindings
+                </button>
+              </div>
             </div>
           </div>
 

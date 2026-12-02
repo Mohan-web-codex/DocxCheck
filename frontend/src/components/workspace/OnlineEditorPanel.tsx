@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
@@ -420,62 +421,77 @@ export const OnlineEditorPanel: React.FC = () => {
             )}
           </div>
 
-          {/* Inline AI Proposed Revision Diff Card (Coral vs Mint) */}
-          {proposal && (
-            <div className="p-5 rounded-[22px] bg-white border-2 border-[#9D92F4]/40 shadow-md space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#9D92F4]" />
-                  <h4 className="text-sm font-bold text-[#1B1B1B] font-display">
-                    AI Proposed Revision Diff ({proposal.action.toUpperCase()})
-                  </h4>
-                </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#F0EFEB] text-[#1B1B1B]/70">
-                  Original v1 Untouched · {proposal.diffSummary}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div className="p-3.5 rounded-xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 space-y-1">
-                  <div className="text-[10px] font-mono font-bold uppercase text-[#FF5A45]">
-                    - Current Passage (Before)
+          {/* Inline AI Clause Optimization Diff Card (Coral vs Mint) */}
+          <AnimatePresence>
+            {proposal && (
+              <motion.div
+                initial={{ opacity: 0, y: 10, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.99 }}
+                transition={{ duration: 0.22 }}
+                className="p-6 rounded-[24px] bg-[#FAF9F5] border-2 border-[#9D92F4]/40 shadow-editorial space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-7 h-7 rounded-lg bg-[#FF5A45] text-white flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <div>
+                      <h4 className="text-sm font-bold text-[#1B1B1B] font-heading">
+                        AI Clause Optimization &middot; {proposal.action.toUpperCase()}
+                      </h4>
+                      <p className="text-[11px] text-[#5C5B56]">{proposal.diffSummary}</p>
+                    </div>
                   </div>
-                  <p className="text-[#1B1B1B]/80 whitespace-pre-wrap leading-relaxed">
-                    {proposal.originalText}
-                  </p>
+                  <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] font-semibold">
+                    Original v1 Untouched
+                  </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#85CDAE]/15 border border-[#85CDAE]/50 space-y-1">
-                  <div className="text-[10px] font-mono font-bold uppercase text-[#1B1B1B]">
-                    + Proposed Revision (After)
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div className="p-4 rounded-2xl bg-[#FFE9E5] border border-[#FAC6BE] space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#C63623]">
+                      <span>ORIGINAL (BEFORE)</span>
+                      <span>Current Clause</span>
+                    </div>
+                    <p className="text-[#1B1B1B]/80 whitespace-pre-wrap leading-relaxed line-through decoration-[#C63623]/40">
+                      {proposal.originalText}
+                    </p>
                   </div>
-                  <p className="text-[#1B1B1B] whitespace-pre-wrap leading-relaxed font-medium">
-                    {proposal.proposedText}
-                  </p>
-                </div>
-              </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-black/5">
-                <button
-                  type="button"
-                  onClick={handleRejectProposal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#F0EFEB] hover:bg-[#FF5A45]/10 text-xs font-semibold text-[#FF5A45]"
-                >
-                  <X className="w-3.5 h-3.5" />
-                  <span>Reject</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleAcceptProposal}
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold"
-                >
-                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5 text-[#85CDAE]" />}
-                  <span>Accept Revision</span>
-                </button>
-              </div>
-            </div>
-          )}
+                  <div className="p-4 rounded-2xl bg-[#E7F5EE] border border-[#85CDAE] space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#1F7A54]">
+                      <span>PROPOSED REWRITE</span>
+                      <span>Recommended</span>
+                    </div>
+                    <p className="text-[#1B1B1B] whitespace-pre-wrap leading-relaxed font-medium">
+                      {proposal.proposedText}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E6E4DF]">
+                  <button
+                    type="button"
+                    onClick={handleRejectProposal}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F0EFEB] hover:bg-[#FFF0ED] text-xs font-semibold text-[#C63623] transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Reject</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleAcceptProposal}
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold transition-colors"
+                  >
+                    {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5 text-[#85CDAE]" />}
+                    <span>Accept Revision</span>
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Right Column: AI Copilot & Version History Rail */}
@@ -589,6 +605,25 @@ export const OnlineEditorPanel: React.FC = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Quick Studio Switch */}
+          <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-3">
+            <div className="text-xs font-heading font-bold text-[#1B1B1B]">Quick Studio Tools</div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/workspace/studio?tab=converter"
+                className="flex-1 text-center px-3 py-2 rounded-xl bg-[#F6F5F0] hover:bg-[#ECEAE2] text-xs font-semibold text-[#1B1B1B] transition-colors"
+              >
+                Convert Format &rarr;
+              </Link>
+              <Link
+                href="/workspace/studio?tab=excel"
+                className="flex-1 text-center px-3 py-2 rounded-xl bg-[#F6F5F0] hover:bg-[#ECEAE2] text-xs font-semibold text-[#1B1B1B] transition-colors"
+              >
+                Excel Audit &rarr;
+              </Link>
             </div>
           </div>
         </div>

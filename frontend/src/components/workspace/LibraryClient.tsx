@@ -1,24 +1,43 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  UploadCloud,
+  AlertCircle,
+  ArrowRight,
+  Download,
+  FileSpreadsheet,
   FileText,
+  GitCompareArrows,
+  Languages,
+  Loader2,
+  MessageSquare,
+  PenTool,
+  ScanText,
+  Search,
   ShieldCheck,
   Trash2,
-  Download,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-  MessageSquare,
+  UploadCloud,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
 export const LibraryClient: React.FC = () => {
-  const { documents, documentsLoading, authStatus, quotas, refreshDocuments, refreshQuotas } = useWorkspace();
-  const [uploadingFiles, setUploadingFiles] = useState<Array<{ name: string; progress: number; stage: string; error?: string }>>([]);
+  const {
+    documents,
+    documentsLoading,
+    authStatus,
+    quotas,
+    refreshDocuments,
+    refreshQuotas,
+    openUpgradeModal,
+  } = useWorkspace();
+
+  const [uploadingFiles, setUploadingFiles] = useState<
+    Array<{ name: string; progress: number; stage: string; error?: string }>
+  >([]);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [typeFilter, setTypeFilter] = useState<string>('all');
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -54,7 +73,9 @@ export const LibraryClient: React.FC = () => {
       } catch (err) {
         setUploadingFiles((prev) =>
           prev.map((item, idx) =>
-            idx === i ? { ...item, error: err instanceof Error ? err.message : 'Upload failed', stage: 'failed' } : item
+            idx === i
+              ? { ...item, error: err instanceof Error ? err.message : 'Upload failed', stage: 'failed' }
+              : item
           )
         );
       }
@@ -66,8 +87,7 @@ export const LibraryClient: React.FC = () => {
     setActionError(null);
     try {
       await api.documents.delete(docId);
-      await refreshDocuments();
-      await refreshQuotas();
+      await Promise.all([refreshDocuments(), refreshQuotas()]);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to delete document.');
     } finally {
@@ -85,163 +105,279 @@ export const LibraryClient: React.FC = () => {
     }
   };
 
+  const filteredDocuments = useMemo(() => {
+    return documents.filter((doc) => {
+      const matchesSearch =
+        !searchQuery.trim() ||
+        doc.title.toLowerCase().includes(searchQuery.trim().toLowerCase());
+      const ft = (doc.fileType || '').toLowerCase();
+      const matchesType =
+        typeFilter === 'all' ||
+        (typeFilter === 'pdf' && ft.includes('pdf')) ||
+        (typeFilter === 'docx' && ft.includes('doc')) ||
+        (typeFilter === 'tabular' && (ft.includes('xls') || ft.includes('csv'))) ||
+        (typeFilter === 'other' && !ft.includes('pdf') && !ft.includes('doc') && !ft.includes('xls') && !ft.includes('csv'));
+      return matchesSearch && matchesType;
+    });
+  }, [documents, searchQuery, typeFilter]);
+
+  const maxMb = Math.round((quotas?.policy?.maxBytesPerFile || 10 * 1024 * 1024) / (1024 * 1024));
+  const uploadsUsed = quotas?.usage?.uploadsToday ?? documents.length;
+  const uploadsLimit = quotas?.policy?.maxUploadsPerDay ?? 3;
+
   return (
-    <div className="flex-1 flex flex-col bg-canvas">
-      {/* Header */}
-      <div className="bg-surface border-b border-border-default px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+    <div className="p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6 pb-12">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-lg font-heading font-bold text-text-main tracking-tight">
-              Document Library &amp; Quarantine
+            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#1B1B1B] tracking-tight">
+              My Documents
             </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-mint/30 text-text-main font-medium border border-mint tabular-nums">
-              {documents.length} {documents.length === 1 ? 'Document' : 'Documents'}
+            <span className="px-2.5 py-0.5 rounded-full bg-[#85CDAE]/25 border border-[#85CDAE]/60 text-xs font-semibold text-[#1B1B1B] tabular-nums">
+              {documents.length} {documents.length === 1 ? 'File' : 'Files'}
             </span>
           </div>
-          <p className="text-xs text-text-muted mt-0.5">
-            Workspace-isolated documents verified by magic bytes, SHA-256 fingerprint, and chunk index.
+          <p className="text-xs text-[#5C5B56] mt-1">
+            Isolated workspace storage with magic-byte validation, SHA-256 verification, and Auto-OCR indexing.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
+          {quotas?.isAnonymous && (
+            <button
+              type="button"
+              onClick={() => openUpgradeModal()}
+              className="px-4 py-2 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] tabular-nums"
+            >
+              Uploads: {uploadsUsed}/{uploadsLimit}
+            </button>
+          )}
           <Link
             href="/workspace"
-            className="flex items-center gap-1.5 px-4 py-2 bg-primary text-white hover:bg-primary-hover text-xs font-semibold rounded-xl shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold rounded-full shadow-2xs transition-colors"
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Open in Ask Doc</span>
+            <span>Open Ask Doc</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 p-6 space-y-6 max-w-6xl w-full mx-auto">
-        {actionError && (
-          <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-danger shrink-0" />
-            <span>{actionError}</span>
-          </div>
-        )}
+      {actionError && (
+        <div className="p-3.5 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 text-xs text-[#C63623] flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
 
-        {/* Live Dropzone */}
-        <div
-          onClick={() => fileInputRef.current?.click()}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
+      {/* Drag & Drop Intake Strip */}
+      <div
+        onClick={() => fileInputRef.current?.click()}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          if (e.dataTransfer.files?.length) handleUpload(e.dataTransfer.files);
+        }}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            if (e.dataTransfer.files?.length) handleUpload(e.dataTransfer.files);
-          }}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              fileInputRef.current?.click();
+            fileInputRef.current?.click();
+          }
+        }}
+        className="editorial-card border-2 border-dashed border-[#D6D3CB] hover:border-[#FF5A45] transition-colors p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer"
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept=".pdf,.docx,.txt,.xlsx,.csv,.md,.png,.jpg,.jpeg,.webp"
+          className="hidden"
+          onChange={(e) => {
+            if (e.target.files?.length) {
+              handleUpload(e.target.files);
+              e.target.value = '';
             }
           }}
-          className="bg-surface border-2 border-dashed border-border-default hover:border-primary/60 transition-colors rounded-[22px] p-8 text-center space-y-3 cursor-pointer"
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
-            className="hidden"
-            onChange={(e) => {
-              if (e.target.files?.length) {
-                handleUpload(e.target.files);
-                e.target.value = '';
-              }
-            }}
-          />
-          <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto">
-            <UploadCloud className="w-6 h-6" />
+        />
+        <div className="flex items-center gap-4 text-left">
+          <div className="w-11 h-11 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+            <UploadCloud className="w-5 h-5" />
           </div>
-          <div className="space-y-1">
-            <h2 className="text-sm font-heading font-semibold text-text-main">
-              Drag &amp; Drop PDF, DOCX, or TXT files
+          <div>
+            <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">
+              Drop PDF, DOCX, XLSX, CSV, TXT, or scanned images to index
             </h2>
-            <p className="text-xs text-text-muted max-w-md mx-auto">
-              Remaining today: {quotas?.remaining?.uploads ?? '-'} / {quotas?.policy?.maxUploadsPerDay ?? '-'} uploads
+            <p className="text-xs text-[#5C5B56] mt-0.5 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1F7A54]" /> Max {maxMb} MB per file
+              </span>
+              <span>&middot;</span>
+              <span>
+                Remaining today: {quotas?.remaining?.uploads ?? '-'} / {uploadsLimit}
+              </span>
             </p>
           </div>
-          <div className="flex items-center justify-center gap-4 text-[11px] text-text-muted pt-1">
-            <span className="flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-success" />
-              Max {Math.round((quotas?.policy?.maxBytesPerFile || 10 * 1024 * 1024) / (1024 * 1024))} MB / File
-            </span>
-            <span>&bull;</span>
-            <span>RLS Tenant Isolation</span>
-          </div>
+        </div>
+        <span className="px-4 py-2 rounded-full bg-[#FF5A45] text-white text-xs font-semibold shrink-0">
+          Browse Files
+        </span>
+      </div>
+
+      {/* Active Upload Progress Bars */}
+      {uploadingFiles.length > 0 && (
+        <div className="space-y-2">
+          {uploadingFiles.map((u, idx) => (
+            <div
+              key={idx}
+              className="p-3.5 bg-white border border-[#E6E4DF] rounded-2xl flex items-center justify-between gap-4 text-xs"
+            >
+              <span className="font-semibold text-[#1B1B1B] truncate">{u.name}</span>
+              {u.error ? (
+                <span className="text-[#C63623] font-medium">{u.error}</span>
+              ) : (
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="font-mono text-[#5C5B56]">{u.stage}</span>
+                  <span className="font-mono font-bold text-[#FF5A45] tabular-nums">{u.progress}%</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Search & Filter Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            { id: 'all', label: 'All Types' },
+            { id: 'pdf', label: 'PDF' },
+            { id: 'docx', label: 'DOCX' },
+            { id: 'tabular', label: 'Excel / CSV' },
+            { id: 'other', label: 'Text / Images' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setTypeFilter(f.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                typeFilter === f.id
+                  ? 'bg-[#1B1B1B] text-white'
+                  : 'bg-white border border-[#E6E4DF] text-[#5C5B56] hover:text-[#1B1B1B]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
 
-        {/* Active Uploads */}
-        {uploadingFiles.length > 0 && (
-          <div className="space-y-2">
-            {uploadingFiles.map((u, idx) => (
-              <div key={idx} className="p-3 bg-surface border border-border-default rounded-xl flex items-center justify-between text-xs">
-                <span className="font-medium text-text-main truncate max-w-xs">{u.name}</span>
-                {u.error ? (
-                  <span className="text-danger">{u.error}</span>
-                ) : (
-                  <span className="font-mono text-primary tabular-nums">
-                    {u.stage} ({u.progress}%)
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="relative w-full sm:w-64">
+          <Search className="w-3.5 h-3.5 text-[#7A7870] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter documents..."
+            className="w-full pl-9 pr-3.5 py-2 rounded-full bg-white border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none focus:border-[#1B1B1B]"
+          />
+        </div>
+      </div>
 
-        {/* Documents Table / List */}
-        {authStatus === 'loading' || documentsLoading ? (
-          <div className="space-y-3" aria-label="Loading library documents">
-            <div className="h-16 rounded-xl bg-surface-subtle animate-pulse" />
-            <div className="h-16 rounded-xl bg-surface-subtle animate-pulse" />
-          </div>
-        ) : documents.length === 0 ? (
-          <div className="p-10 text-center bg-surface border border-border-default rounded-[22px] text-xs text-text-muted">
-            No documents in this workspace yet. Upload a PDF, DOCX, or TXT file above to get started.
-          </div>
-        ) : (
-          <div className="bg-surface border border-border-default rounded-[22px] overflow-hidden shadow-xs">
-            <div className="divide-y divide-border-subtle">
-              {documents.map((doc) => (
-                <div key={doc.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="p-2 rounded-xl bg-surface-subtle text-primary shrink-0">
-                      <FileText className="w-4 h-4" />
+      {/* Documents List */}
+      {authStatus === 'loading' || documentsLoading ? (
+        <div className="space-y-3" aria-label="Loading library documents">
+          <div className="h-16 rounded-[20px] bg-white border border-[#E6E4DF] animate-pulse" />
+          <div className="h-16 rounded-[20px] bg-white border border-[#E6E4DF] animate-pulse" />
+        </div>
+      ) : filteredDocuments.length === 0 ? (
+        <div className="editorial-card p-12 text-center text-xs text-[#5C5B56]">
+          {documents.length === 0
+            ? 'No documents in this workspace yet. Drop a file above to get started.'
+            : 'No documents match your current search or filter.'}
+        </div>
+      ) : (
+        <div className="editorial-card overflow-hidden">
+          <div className="divide-y divide-[#ECEAE2]">
+            {filteredDocuments.map((doc) => {
+              const isTabular = ['xlsx', 'xls', 'csv'].includes((doc.fileType || '').toLowerCase());
+              const hasOcr = Boolean((doc.currentVersion as any)?.ocrApplied);
+              return (
+                <div
+                  key={doc.id}
+                  className="p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#FAF9F5]/70 transition-colors"
+                >
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div
+                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                        isTabular ? 'bg-[#85CDAE]/25 text-[#1F7A54]' : 'bg-[#FFF0ED] text-[#FF5A45]'
+                      }`}
+                    >
+                      {isTabular ? <FileSpreadsheet className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                     </div>
+
                     <div className="min-w-0">
-                      <div className="text-sm font-heading font-semibold text-text-main truncate">
-                        {doc.title}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-heading font-bold text-[#1B1B1B] truncate max-w-md">
+                          {doc.title}
+                        </span>
+                        {hasOcr && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#85CDAE]/25 text-[#1F7A54] text-[10px] font-semibold">
+                            <ScanText className="w-3 h-3" />
+                            <span>OCR Indexed</span>
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] text-text-muted font-mono flex flex-wrap items-center gap-2 mt-0.5">
-                        <span className="uppercase">{doc.fileType}</span>
+                      <div className="text-[11px] text-[#5C5B56] font-mono flex flex-wrap items-center gap-2 mt-0.5">
+                        <span className="uppercase font-semibold">{doc.fileType}</span>
                         <span>&middot;</span>
                         <span>{doc.currentVersion?.pageCount || 1} pages</span>
                         {doc.currentVersion?.sha256 && (
                           <>
                             <span>&middot;</span>
-                            <span>SHA256: {doc.currentVersion.sha256.slice(0, 10)}...</span>
+                            <span>sha256: {doc.currentVersion.sha256.slice(0, 10)}</span>
                           </>
                         )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  {/* Direct Cross-Tool Deep Links */}
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <Link
                       href={`/workspace?doc=${doc.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-primary-soft text-primary hover:bg-primary hover:text-white text-xs font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-[11px] font-semibold transition-colors"
                     >
-                      Ask Doc
+                      <MessageSquare className="w-3 h-3" />
+                      <span>Ask Doc</span>
                     </Link>
+                    <Link
+                      href="/workspace/compare"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] text-[#1B1B1B] text-[11px] font-semibold transition-colors"
+                    >
+                      <GitCompareArrows className="w-3 h-3" />
+                      <span>Compare</span>
+                    </Link>
+                    <Link
+                      href="/workspace/summarize-translate"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] text-[#1B1B1B] text-[11px] font-semibold transition-colors"
+                    >
+                      <Languages className="w-3 h-3" />
+                      <span>Summarize</span>
+                    </Link>
+                    <Link
+                      href={isTabular ? '/workspace/studio?tab=excel' : '/workspace/studio?tab=editor'}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] text-[#1B1B1B] text-[11px] font-semibold transition-colors"
+                    >
+                      <PenTool className="w-3 h-3" />
+                      <span>Studio</span>
+                    </Link>
+
                     <button
                       type="button"
                       onClick={() => handleDownload(doc.id)}
-                      className="p-2 rounded-lg border border-border-default text-text-muted hover:text-text-main hover:bg-surface-subtle"
+                      className="p-2 rounded-full border border-[#E6E4DF] text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#F6F5F0]"
                       title="Download Original"
                       aria-label={`Download ${doc.title}`}
                     >
@@ -251,19 +387,23 @@ export const LibraryClient: React.FC = () => {
                       type="button"
                       disabled={deletingId === doc.id}
                       onClick={() => handleDelete(doc.id)}
-                      className="p-2 rounded-lg border border-border-default text-text-muted hover:text-danger hover:bg-red-50 disabled:opacity-50"
+                      className="p-2 rounded-full border border-[#E6E4DF] text-[#5C5B56] hover:text-[#C63623] hover:bg-[#FFF0ED] disabled:opacity-50"
                       title="Delete Document"
                       aria-label={`Delete ${doc.title}`}
                     >
-                      {deletingId === doc.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+                      {deletingId === doc.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-3.5 h-3.5" />
+                      )}
                     </button>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

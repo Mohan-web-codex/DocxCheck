@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   Download,
@@ -191,47 +192,47 @@ export const SummarizeTranslateClient: React.FC = () => {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1.5 bg-[#F0EFEB] p-1 rounded-2xl border border-black/5">
-          <button
-            type="button"
-            onClick={() => handleSelectTab('summarize')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              activeTab === 'summarize'
-                ? 'bg-[#1B1B1B] text-white shadow-xs'
-                : 'text-text-muted hover:text-text-main'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Summarize</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectTab('translate')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              activeTab === 'translate'
-                ? 'bg-[#1B1B1B] text-white shadow-xs'
-                : 'text-text-muted hover:text-text-main'
-            }`}
-          >
-            <Languages className="w-3.5 h-3.5" />
-            <span>Translate Directly</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleSelectTab('summarize_and_translate')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
-              activeTab === 'summarize_and_translate'
-                ? 'bg-[#1B1B1B] text-white shadow-xs'
-                : 'text-text-muted hover:text-text-main'
-            }`}
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-            <span>Summarize &amp; Translate</span>
-          </button>
+        <div className="inline-flex flex-wrap items-center gap-1 bg-[#F0EFEB] p-1.5 rounded-full border border-[#E6E4DF]">
+          {[
+            { id: 'summarize' as const, label: 'Summarize', icon: Sparkles },
+            { id: 'translate' as const, label: 'Translate Directly', icon: Languages },
+            { id: 'summarize_and_translate' as const, label: 'Summarize & Translate', icon: ArrowRight },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleSelectTab(tab.id)}
+                className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                  active ? 'text-white' : 'text-[#5C5B56] hover:text-[#1B1B1B]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sum-trans-active-tab"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#1B1B1B] shadow-xs z-0"
+                  />
+                )}
+                <Icon className="relative z-10 w-3.5 h-3.5" />
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18 }}
+          className="flex-1 flex flex-col"
+        >
 
       {/* Mode 1: Summarize */}
       {activeTab === 'summarize' && (
@@ -370,6 +371,8 @@ export const SummarizeTranslateClient: React.FC = () => {
           )}
         </div>
       )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };

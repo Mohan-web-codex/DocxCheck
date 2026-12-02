@@ -52,6 +52,7 @@ export const ReportsClient: React.FC = () => {
   const [reportsLoading, setReportsLoading] = useState<boolean>(true);
   const [selectedReport, setSelectedReport] = useState<EvidenceReport | null>(null);
   const [activeTypeFilter, setActiveTypeFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
 
   // New Report Modal / Form
   const [showBuilderModal, setShowBuilderModal] = useState<boolean>(false);
@@ -170,10 +171,20 @@ export const ReportsClient: React.FC = () => {
     }
   };
 
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return reports;
+    return reports.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        String(r.report_type || '').toLowerCase().includes(q)
+    );
+  }, [reports, searchQuery]);
+
   const p = selectedReport?.report_payload;
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto pb-16">
+    <div className="p-6 max-w-7xl w-full mx-auto space-y-6 pb-12">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -240,7 +251,18 @@ export const ReportsClient: React.FC = () => {
               </button>
             </div>
 
-            {/* Filter Pills */}
+            {/* Filter Pills + Search */}
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-[#7A7870] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search archived reports..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none focus:border-[#1B1B1B]"
+              />
+            </div>
+
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
               {['all', 'full_dossier', 'comparison_audit', 'financial_spreadsheet'].map((tf) => (
                 <button
@@ -265,7 +287,7 @@ export const ReportsClient: React.FC = () => {
 
             {/* List */}
             <div className="divide-y divide-black/5 max-h-[600px] overflow-y-auto pt-2">
-              {reports.map((rep) => {
+              {filteredReports.map((rep) => {
                 const isSelected = selectedReport?.id === rep.id;
                 return (
                   <div
@@ -292,9 +314,9 @@ export const ReportsClient: React.FC = () => {
                 );
               })}
 
-              {reports.length === 0 && !reportsLoading && (
+              {filteredReports.length === 0 && !reportsLoading && (
                 <div className="p-6 text-center text-xs text-[#1B1B1B]/50">
-                  No evidence reports found for this filter.
+                  No evidence reports found matching your filter.
                 </div>
               )}
             </div>
@@ -358,8 +380,9 @@ export const ReportsClient: React.FC = () => {
 
                 {/* Executive Summary */}
                 <div className="space-y-2">
-                  <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono">
-                    1.0 Executive Summary
+                  <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono flex items-center gap-2">
+                    <span className="w-1 h-4 rounded-full bg-[#FF5A45] inline-block" />
+                    <span>1.0 Executive Summary</span>
                   </h3>
                   <div className="p-4 rounded-xl bg-[#FAF9F5] border border-black/5 text-sm text-[#1B1B1B]/80 leading-relaxed whitespace-pre-line">
                     {p.executiveSummary}
@@ -406,8 +429,9 @@ export const ReportsClient: React.FC = () => {
                 {/* Key Findings */}
                 {p.findings && p.findings.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono">
-                      4.0 Key Findings & Evidence Citations ({p.findings.length})
+                    <h3 className="text-xs font-bold text-[#1B1B1B] uppercase tracking-wider font-mono flex items-center gap-2">
+                      <span className="w-1 h-4 rounded-full bg-[#FF5A45] inline-block" />
+                      <span>4.0 Key Findings &amp; Evidence Citations ({p.findings.length})</span>
                     </h3>
                     <div className="space-y-3">
                       {p.findings.map((f, idx) => (

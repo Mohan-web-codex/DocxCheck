@@ -868,6 +868,17 @@ async function request<T>(
               upgradePrompt: Boolean(errorObj.upgradePrompt ?? errorObj.upgradeRequired),
             }
           : undefined;
+      if (
+        typeof window !== 'undefined' &&
+        (response.status === 429 ||
+          (response.status === 403 && (errorCode === 'TIER_LIMIT_EXCEEDED' || Boolean(errorObj.upgradePrompt))))
+      ) {
+        window.dispatchEvent(
+          new CustomEvent('docxcheck:quota-limit', {
+            detail: { code: errorCode, message: errorMsg, quotaInfo },
+          })
+        );
+      }
       throw new ApiError(errorMsg, response.status, errorCode, errorObj.details, quotaInfo);
     }
 

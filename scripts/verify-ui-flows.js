@@ -1,0 +1,185 @@
+/**
+ * DocxCheck - Automated UI/UX Route & API Proxy Smoke Verifier
+ * Boots authoritative Express backend + compiled Next.js production server,
+ * verifies every Sprint 1-7 route & legacy redirect, exercises end-to-end API
+ * proxy calls (/auth/guest -> /quotas -> /settings -> /documents),
+ * and terminates all spawned child processes cleanly on exit.
+ */
+
+const { spawn, execSync } = require('child_process');
+const path = require('path');
+const net = require('net');
+
+const ROOT_DIR = path.resolve(__dirname, '..');
+const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend');
+
+function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+function killChildTree(child) {
+  if (!child || !child.pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execSync(`taskkill /PID ${child.pid} /T /F`, { stdio: 'ignore' });
+    } else {
+      child.kill('SIGTERM');
+    }
+  } catch {
+    // Process may have already exited
+  }
+}
+
+async function waitForHttp(url, timeoutMs = 30000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.status > 0) return;
+    } catch {
+      // keep polling
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Timed out waiting for ${url}`);
+}
+
+async function main() {
+  // Match next.config.mjs built rewrite default (http://localhost:5000) unless busy
+  let backendPort = 5000;
+  try {
+    await new Promise((resolve, reject) => {
+      const probe = net.createServer();
+      probe.once('error', reject);
+      probe.listen(5000, '127.0.0.1', () => probe.close(resolve));
+    });
+  } catch {
+    backendPort = await getFreePort();
+  }
+  const frontendPort = await getFreePort();
+  const backendUrl = `http://127.0.0.1:${backendPort}`;
+  const frontendUrl = `http://127.0.0.1:${frontendPort}`;
+
+  let backendProc = null;
+  let frontendProc = null;
+
+  try {
+    console.log(`[UI Verify] Starting Express backend on ${backendUrl}...`);
+    backendProc = spawn(process.execPath, ['server.js'], {
+      cwd: ROOT_DIR,
+      env: {
+        ...process.env,
+        PORT: String(backendPort),
+        NODE_ENV: 'test',
+        RUN_LIVE_DB_TESTS: 'false',
+        EMBEDDED_WORKER: 'false',
+        FRONTEND_URL: frontendUrl,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    await waitForHttp(`${backendUrl}/healthz`, 20000);
+    console.log('[UI Verify] Backend /healthz ready.');
+
+    console.log(`[UI Verify] Starting Next.js server on ${frontendUrl}...`);
+    const nextCli = path.join(FRONTEND_DIR, 'node_modules', 'next', 'dist', 'bin', 'next');
+    frontendProc = spawn(process.execPath, [nextCli, 'start', '-H', '127.0.0.1', '-p', String(frontendPort)], {
+      cwd: FRONTEND_DIR,
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        PORT: String(frontendPort),
+        NEXT_PUBLIC_BACKEND_URL: backendUrl,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+
+    await waitForHttp(`${frontendUrl}/`, 25000);
+    console.log('[UI Verify] Next.js server ready.');
+
+    // 1. Verify all primary routes return HTTP 200 without Next error boundaries
+    const primaryRoutes = [
+      '/',
+      '/workspace',
+      '/workspace/library',
+      '/workspace/activity',
+      '/workspace/compare',
+      '/workspace/summarize-translate',
+      '/workspace/studio',
+      '/workspace/reports',
+      '/workspace/settings',
+    ];
+
+    for (const route of primaryRoutes) {
+      const res = await fetch(`${frontendUrl}${route}`, { redirect: 'manual' });
+      const html = await res.text();
+      if (res.status !== 200) {
+        throw new Error(`Expected HTTP 200 for ${route}, got ${res.status}`);
+      }
+      if (html.includes('Application error:') || html.includes('__next_error__')) {
+        throw new Error(`Next.js error boundary rendered on ${route}`);
+      }
+      console.log(`  ✓ ${route} -> 200 OK`);
+    }
+
+    // 2. Verify legacy compatibility routes return 200 or 307/308 cleanly
+    const legacyRoutes = [
+      '/workspace/summarize',
+      '/workspace/translate',
+      '/workspace/tools',
+      '/workspace/converter',
+      '/workspace/excel',
+    ];
+
+    for (const route of legacyRoutes) {
+      const res = await fetch(`${frontendUrl}${route}`, { redirect: 'manual' });
+      if (![200, 307, 308].includes(res.status)) {
+        throw new Error(`Expected 200/307/308 for legacy route ${route}, got ${res.status}`);
+      }
+      console.log(`  ✓ ${route} (legacy) -> ${res.status}`);
+    }
+
+    // 3. Verify live API proxy flow through Next.js rewrites
+    const guestRes = await fetch(`${frontendUrl}/api/v1/auth/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    if (guestRes.status !== 201) {
+      throw new Error(`POST /api/v1/auth/guest failed with ${guestRes.status}`);
+    }
+    const guestJson = await guestRes.json();
+    const token = guestJson?.data?.token;
+    if (!token) {
+      throw new Error('Guest bootstrap response missing JWT token');
+    }
+    console.log('  ✓ Proxy POST /api/v1/auth/guest -> 201 + JWT');
+
+    const authHeaders = { Authorization: `Bearer ${token}` };
+    for (const apiPath of ['/api/v1/quotas', '/api/v1/settings', '/api/v1/documents']) {
+      const apiRes = await fetch(`${frontendUrl}${apiPath}`, { headers: authHeaders });
+      if (apiRes.status !== 200) {
+        throw new Error(`GET ${apiPath} via proxy failed with ${apiRes.status}`);
+      }
+      console.log(`  ✓ Proxy GET ${apiPath} -> 200 OK`);
+    }
+
+    console.log('\n✓ All UI routes and API proxy smoke checks passed cleanly!');
+  } finally {
+    killChildTree(frontendProc);
+    killChildTree(backendProc);
+  }
+}
+
+main().catch((err) => {
+  console.error(`\n✖ UI Verification Failed: ${err.message}`);
+  process.exit(1);
+});
