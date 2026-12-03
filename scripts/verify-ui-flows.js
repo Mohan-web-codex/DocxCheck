@@ -147,7 +147,49 @@ async function main() {
       console.log(`  ✓ ${route} (legacy) -> ${res.status}`);
     }
 
-    // 3. Verify live API proxy flow through Next.js rewrites
+    // 3. Verify proxied /healthz & /readyz plus direct CORS preflight (http://localhost:3001)
+    const healthRes = await fetch(`${frontendUrl}/healthz`);
+    if (healthRes.status !== 200) {
+      throw new Error(`GET /healthz via proxy failed with ${healthRes.status}`);
+    }
+    const healthJson = await healthRes.json();
+    if (healthJson?.status !== 'ok') {
+      throw new Error(`Unexpected /healthz payload: ${JSON.stringify(healthJson)}`);
+    }
+    console.log('  ✓ Proxy GET /healthz -> 200 OK');
+
+    const readyRes = await fetch(`${frontendUrl}/readyz`);
+    if (readyRes.status !== 200) {
+      throw new Error(`GET /readyz via proxy failed with ${readyRes.status}`);
+    }
+    const readyJson = await readyRes.json();
+    if (readyJson?.status !== 'ready') {
+      throw new Error(`Unexpected /readyz payload: ${JSON.stringify(readyJson)}`);
+    }
+    console.log('  ✓ Proxy GET /readyz -> 200 Ready');
+
+    const corsRes = await fetch(`${backendUrl}/api/v1/auth/guest`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'http://localhost:3001',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'Content-Type, Authorization',
+      },
+    });
+    if (![200, 204].includes(corsRes.status)) {
+      throw new Error(`CORS preflight returned HTTP ${corsRes.status}`);
+    }
+    const allowOrigin = corsRes.headers.get('access-control-allow-origin');
+    const exposeHeaders = (corsRes.headers.get('access-control-expose-headers') || '').toLowerCase();
+    if (allowOrigin !== 'http://localhost:3001') {
+      throw new Error(`Expected Access-Control-Allow-Origin http://localhost:3001, got ${allowOrigin}`);
+    }
+    if (!exposeHeaders.includes('content-disposition') || !exposeHeaders.includes('x-request-id')) {
+      throw new Error(`Missing expected Access-Control-Expose-Headers: ${exposeHeaders}`);
+    }
+    console.log('  ✓ CORS OPTIONS preflight (http://localhost:3001) -> 204 + headers verified');
+
+    // 4. Verify live API proxy flow through Next.js rewrites
     const guestRes = await fetch(`${frontendUrl}/api/v1/auth/guest`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
