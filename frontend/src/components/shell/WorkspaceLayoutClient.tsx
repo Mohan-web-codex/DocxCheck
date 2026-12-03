@@ -93,7 +93,7 @@ const WorkspaceInnerLayout: React.FC<{ children: React.ReactNode }> = ({ childre
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 360, damping: 34 }}
+              transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
               onClick={(e) => e.stopPropagation()}
               className="relative h-full flex shadow-2xl"
             >

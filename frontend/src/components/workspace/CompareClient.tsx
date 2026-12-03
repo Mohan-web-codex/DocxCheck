@@ -69,8 +69,8 @@ const MATCH_STYLE: Record<ComparisonMatchType, { badge: string; box: string; lab
     label: 'Exact Overlap',
   },
   near_exact: {
-    badge: 'bg-[#F5F3FF] text-[#7C3AED] border-[#DDD6FE]',
-    box: 'bg-[#F5F3FF] border-[#DDD6FE]',
+    badge: 'bg-[#FDF6E9] text-[#A15C07] border-[#F0D29C]',
+    box: 'bg-[#FDF6E9] border-[#F0D29C]',
     label: 'Near-Exact',
   },
   semantic: {
@@ -890,8 +890,8 @@ export const CompareClient: React.FC = () => {
               e.preventDefault();
               handleSideDropUpload('target', e.dataTransfer.files);
             }}
-            className={`lg:col-span-5 rounded-[22px] bg-white border p-5 flex flex-col justify-between gap-4 shadow-2xs transition-colors ${
-              dragOverSide === 'target' ? 'border-[#9D92F4] ring-2 ring-[#9D92F4]/20' : 'border-[#E6E4DF]'
+            className={`lg:col-span-5 rounded-2xl bg-white border p-5 flex flex-col justify-between gap-4 transition-colors ${
+              dragOverSide === 'target' ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/20' : 'border-[#E2DFD6]'
             }`}
           >
             <div className="space-y-3">
@@ -918,7 +918,7 @@ export const CompareClient: React.FC = () => {
                       onChange={(e) => handleSideDropUpload('target', e.target.files)}
                     />
                   </label>
-                  {uploadingSide === 'target' && <span className="ml-2 font-mono text-[#6355D8]">Uploading...</span>}
+                  {uploadingSide === 'target' && <span className="ml-2 font-mono text-[#1D4ED8]">Uploading...</span>}
                 </div>
                 <button
                   type="button"
@@ -1112,10 +1112,10 @@ export const CompareClient: React.FC = () => {
                         outerRadius={76}
                         paddingAngle={2}
                       >
-                        <Cell fill="#FF5A45" />
-                        <Cell fill="#F4A938" />
-                        <Cell fill="#9D92F4" />
-                        <Cell fill="#85CDAE" />
+                        <Cell fill="#C93B26" />
+                        <Cell fill="#A15C07" />
+                        <Cell fill="#1D4ED8" />
+                        <Cell fill="#1A6B4A" />
                       </Pie>
                     </PieChart>
                   </ResponsiveContainer>
@@ -1151,7 +1151,7 @@ export const CompareClient: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5 text-[#5C5B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#9D92F4]" /> Semantic
+                      <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" /> Semantic
                     </span>
                     <span className="font-mono font-bold text-[#1B1B1B]">{summary.semanticSimilarityPct}%</span>
                   </div>
@@ -1170,7 +1170,7 @@ export const CompareClient: React.FC = () => {
                       <span className="w-2 h-2 rounded-full bg-[#FF5A45]" /> Exact
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#9D92F4]" /> Semantic
+                      <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" /> Semantic
                     </span>
                   </div>
                 </div>
@@ -1182,8 +1182,8 @@ export const CompareClient: React.FC = () => {
                       <XAxis dataKey="page" fontSize={10} stroke="#5C5B56" />
                       <YAxis fontSize={10} stroke="#5C5B56" />
                       <Tooltip />
-                      <Bar dataKey="exact" name="Exact" fill="#FF5A45" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="semantic" name="Semantic" fill="#9D92F4" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="exact" name="Exact" fill="#C93B26" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="semantic" name="Semantic" fill="#1D4ED8" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1220,7 +1220,7 @@ export const CompareClient: React.FC = () => {
                       {
                         label: 'Cross-Concept Semantic Overlap',
                         pct: Math.min(100, Math.round(summary.semanticSimilarityPct)),
-                        bar: 'bg-[#9D92F4]',
+                        bar: 'bg-[#1D4ED8]',
                       },
                     ].map((row) => (
                       <div key={row.label} className="space-y-1 text-xs">

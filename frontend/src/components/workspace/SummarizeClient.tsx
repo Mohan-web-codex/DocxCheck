@@ -628,7 +628,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                   <button
                     type="button"
                     onClick={() => onTranslateHandoff(activeSummary, selectedDocIds)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#F3F2FE] hover:bg-[#E7E4FC] border border-[#DDD6FE] text-[#6355D8] text-xs font-semibold transition-colors"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#FCEEED] hover:bg-[#F9D8D4] border border-[#C93B26]/25 text-[#A92E1C] text-xs font-semibold transition-colors"
                   >
                     Translate This Summary &rarr;
                   </button>

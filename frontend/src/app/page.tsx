@@ -287,55 +287,52 @@ export default function LandingPage() {
 
           {/* Floating Hero Preview Shell */}
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.16 }}
+            transition={{ duration: 0.28, delay: 0.1, ease: [0.2, 0.8, 0.2, 1] }}
             className="relative max-w-4xl mx-auto pt-8"
           >
-            {/* Ambient Pastel Warm Glow Behind Frame */}
-            <div className="pointer-events-none absolute -inset-x-6 -top-2 -bottom-6 rounded-[40px] bg-gradient-to-tr from-[#FFE5DB]/55 via-[#FAF9F5]/20 to-[#E8E5FD]/55 blur-2xl -z-10" />
-
-            {/* Floating Callout Top-Left */}
-            <div className="hidden lg:flex animate-float-slow absolute -left-8 top-12 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center">
+            {/* Callout Top-Left */}
+            <div className="hidden lg:flex absolute -left-8 top-12 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#FCEEED] text-[#C93B26] flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">AI Analysis Report</div>
-                <div className="text-[10px] text-[#5C5B56]">Executive Synthesis &middot; 14 citations</div>
+                <div className="text-[11px] font-bold text-[#171614]">AI Analysis Report</div>
+                <div className="text-[10px] text-[#525049]">Executive Synthesis &middot; 14 citations</div>
               </div>
             </div>
 
-            {/* Floating Callout Top-Right */}
-            <div className="hidden lg:flex animate-float-slow absolute -right-8 top-20 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center">
+            {/* Callout Top-Right */}
+            <div className="hidden lg:flex absolute -right-8 top-20 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#FCEEED] text-[#C93B26] flex items-center justify-center">
                 <GitCompareArrows className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">Differences Detected</div>
-                <div className="text-[10px] text-[#5C5B56]">Clause discrepancies flagged</div>
+                <div className="text-[11px] font-bold text-[#171614]">Differences Detected</div>
+                <div className="text-[10px] text-[#525049]">Clause discrepancies flagged</div>
               </div>
             </div>
 
-            {/* Floating Callout Bottom-Left */}
-            <div className="hidden lg:flex animate-float-slow absolute -left-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#F3F2FE] text-[#6355D8] flex items-center justify-center">
+            {/* Callout Bottom-Left */}
+            <div className="hidden lg:flex absolute -left-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
                 <Database className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">Isolated Vector Store</div>
-                <div className="text-[10px] text-[#5C5B56]">384-dim pgvector &middot; Tenant RLS</div>
+                <div className="text-[11px] font-bold text-[#171614]">Isolated Vector Store</div>
+                <div className="text-[10px] text-[#525049]">384-dim pgvector &middot; Tenant RLS</div>
               </div>
             </div>
 
-            {/* Floating Callout Bottom-Right */}
-            <div className="hidden lg:flex animate-float-slow absolute -right-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E4DF] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#85CDAE]/25 text-[#1F7A54] flex items-center justify-center">
+            {/* Callout Bottom-Right */}
+            <div className="hidden lg:flex absolute -right-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
+              <div className="w-7 h-7 rounded-lg bg-[#EBF6F1] text-[#1A6B4A] flex items-center justify-center">
                 <ScanText className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-[11px] font-bold text-[#1B1B1B]">Multilingual OCR</div>
-                <div className="text-[10px] text-[#5C5B56]">OCR Engine Active &middot; 40+ languages</div>
+                <div className="text-[11px] font-bold text-[#171614]">Multilingual OCR</div>
+                <div className="text-[10px] text-[#525049]">OCR Engine Active &middot; 40+ languages</div>
               </div>
             </div>
 
@@ -450,7 +447,7 @@ export default function LandingPage() {
                       </div>
                       <div className="p-3 rounded-2xl bg-white border border-[#E6E4DF] flex items-center justify-between">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <UploadCloud className="w-4 h-4 text-[#6355D8] shrink-0" />
+                          <UploadCloud className="w-4 h-4 text-[#1D4ED8] shrink-0" />
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-[#1B1B1B] truncate">Trial.pdf</div>
                             <div className="text-[10px] text-[#5C5B56]">42 Pages &middot; German</div>
@@ -586,8 +583,8 @@ export default function LandingPage() {
                     onClick={() => setUnderstandIdx(idx)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all ${
                       selected
-                        ? 'bg-white border-[#1B1B1B]/20 shadow-editorial border-l-4 border-l-[#FF5A45]'
-                        : 'bg-[#F6F5F0]/60 border-[#E6E4DF] hover:bg-white'
+                        ? 'bg-white border-[#C93B26] ring-1 ring-[#C93B26]/20'
+                        : 'bg-[#F4F2EC]/70 border-[#E2DFD6] hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -625,8 +622,8 @@ export default function LandingPage() {
                     onClick={() => setOutcomeIdx(idx)}
                     className={`w-full text-left p-4 rounded-2xl border transition-all ${
                       selected
-                        ? 'bg-white border-[#1B1B1B]/20 shadow-editorial border-l-4 border-l-[#FF5A45]'
-                        : 'bg-[#F6F5F0]/60 border-[#E6E4DF] hover:bg-white'
+                        ? 'bg-white border-[#C93B26] ring-1 ring-[#C93B26]/20'
+                        : 'bg-[#F4F2EC]/70 border-[#E2DFD6] hover:bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -948,7 +945,7 @@ export default function LandingPage() {
               title: '2. Human control over AI changes',
               body: 'DocxCheck never mutates documents silently. AI Clause Optimization renders side-by-side diffs requiring explicit acceptance.',
               icon: Cpu,
-              accent: 'bg-[#F3F2FE] text-[#6355D8]',
+              accent: 'bg-[#EFF6FF] text-[#1D4ED8]',
             },
             {
               title: '3. Strict workspace isolation',

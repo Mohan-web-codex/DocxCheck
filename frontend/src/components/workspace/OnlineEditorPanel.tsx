@@ -486,7 +486,7 @@ export const OnlineEditorPanel: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.99 }}
                 transition={{ duration: 0.22 }}
-                className="p-6 rounded-[24px] bg-[#FAF9F5] border-2 border-[#9D92F4]/40 shadow-editorial space-y-4"
+                className="p-6 rounded-2xl bg-[#FAF9F5] border border-[#C93B26]/35 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -671,7 +671,7 @@ export const OnlineEditorPanel: React.FC = () => {
                       type="button"
                       onClick={() => handleRestoreRevision(rev.id)}
                       disabled={restoringId === rev.id}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#6355D8] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>{restoringId === rev.id ? 'Restoring...' : 'Restore'}</span>

@@ -67,7 +67,7 @@ For each task:
 
 ## Frontend boundary
 
-Until approved Figma designs are supplied, limit frontend changes to API integration required for backend verification, accessibility/security defects, and explicitly requested fixes. Preserve existing visual behavior. No speculative dashboard redesign, placeholder interactions, or decorative fake metrics.
+Always load the verified `impeccable` (`C:\Users\MOHAN\.gemini\config\skills\impeccable\SKILL.md` + `reference/craft-floor.md`) and `design-taste-frontend` (`C:\Users\MOHAN\.gemini\config\skills\design-taste-frontend\SKILL.md`) skills alongside `.agents/skills/design-taste/SKILL.md` and `.agents/skills/ui-ux-pro/SKILL.md` before any UI/UX changes. Preserve existing visual identity and all `/api/v1/*` contracts; avoid decorative bloat, hardcoded mock metrics, low-contrast gray copy, and violet/lavender AI-slop clichés.
 
 ## Definition of done
 

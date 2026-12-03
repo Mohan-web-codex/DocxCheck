@@ -143,7 +143,7 @@ export const ActivityClient: React.FC = () => {
   const getJobTypeBadge = (jobType: string) => {
     switch (jobType) {
       case 'spreadsheet_analyze':
-        return { label: 'Spreadsheet Analysis', color: 'bg-[#9D92F4]/20 text-[#1B1B1B]', icon: FileSpreadsheet };
+        return { label: 'Spreadsheet Analysis', color: 'bg-[#EFF6FF] text-[#171614]', icon: FileSpreadsheet };
       case 'file_convert':
         return { label: 'File Conversion', color: 'bg-[#85CDAE]/25 text-[#1B1B1B]', icon: FileCode };
       case 'report_generate':
@@ -292,10 +292,10 @@ export const ActivityClient: React.FC = () => {
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                         done
-                          ? 'bg-[#85CDAE]/30 text-[#1F7A54]'
+                          ? 'bg-[#EBF6F1] text-[#1A6B4A]'
                           : current
-                          ? 'bg-[#9D92F4] text-white ring-4 ring-[#9D92F4]/25'
-                          : 'bg-[#ECEAE2] text-[#7A7870]'
+                          ? 'bg-[#1D4ED8] text-white ring-4 ring-[#1D4ED8]/20'
+                          : 'bg-[#EFECE4] text-[#525049]'
                       }`}
                     >
                       {done ? <Check className="w-4 h-4" /> : current ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : idx + 1}
@@ -307,9 +307,9 @@ export const ActivityClient: React.FC = () => {
               })}
             </div>
 
-            <div className="relative h-2 w-full rounded-full bg-[#ECEAE2] overflow-hidden">
+            <div className="relative h-2 w-full rounded-full bg-[#EFECE4] overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#85CDAE] via-[#FF5A45] to-[#9D92F4] transition-all duration-500 relative"
+                className="h-full rounded-full bg-[#C93B26] transition-all duration-300 relative"
                 style={{ width: `${Math.max(12, featuredPct)}%` }}
               >
                 <span className="absolute inset-0 shimmer-bar" />
@@ -344,22 +344,22 @@ export const ActivityClient: React.FC = () => {
                     <Loader2 className="w-4 h-4 animate-spin" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#6355D8]">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#1D4ED8]">
                       ACTIVE {secBadge.label.toUpperCase()} &middot; #{secJob.id.slice(0, 8)}
                     </div>
-                    <div className="text-xs font-semibold text-[#1B1B1B] truncate">
+                    <div className="text-xs font-semibold text-[#171614] truncate">
                       {secJob.targetResource?.title || secJob.stage || 'Processing'} &middot; {secPct}%
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 w-full sm:w-56 shrink-0">
-                  <div className="flex-1 h-1.5 rounded-full bg-[#ECEAE2] overflow-hidden">
+                  <div className="flex-1 h-1.5 rounded-full bg-[#EFECE4] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#9D92F4] transition-all duration-300"
+                      className="h-full rounded-full bg-[#1D4ED8] transition-all duration-300"
                       style={{ width: `${Math.max(10, secPct)}%` }}
                     />
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#6355D8] tabular-nums">{secPct}%</span>
+                  <span className="text-xs font-mono font-bold text-[#1D4ED8] tabular-nums">{secPct}%</span>
                   <button
                     type="button"
                     onClick={() => handleCancelJob(secJob.id)}
@@ -427,8 +427,8 @@ export const ActivityClient: React.FC = () => {
                             </span>
 
                             {isRunning ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#9D92F4]/20 text-[#1B1B1B] text-[10px] font-semibold">
-                                <Loader2 className="w-3 h-3 animate-spin text-[#6355D8]" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#171614] text-[10px] font-semibold">
+                                <Loader2 className="w-3 h-3 animate-spin text-[#1D4ED8]" />
                                 <span className="capitalize">{job.status}</span>
                               </span>
                             ) : isDone ? (

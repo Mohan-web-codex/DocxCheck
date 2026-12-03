@@ -87,7 +87,7 @@ export const GuestUpgradeModal: React.FC = () => {
             initial={{ opacity: 0, scale: 0.95, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
             onClick={(e) => e.stopPropagation()}
             className="relative w-full max-w-[440px] max-h-[90vh] overflow-y-auto bg-white rounded-[26px] border border-[#E6E4DF] shadow-[0_24px_60px_rgba(27,27,27,0.16)] p-6 sm:p-8"
           >

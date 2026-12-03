@@ -583,8 +583,8 @@ export const ConverterClient: React.FC = () => {
                             <Check className="w-3 h-3 text-[#85CDAE]" /> Completed
                           </span>
                         ) : isPending ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#9D92F4]/20 text-[#1B1B1B] font-semibold text-[11px]">
-                            <Loader2 className="w-3 h-3 animate-spin text-[#9D92F4]" /> {conv.status}
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#171614] font-semibold text-[11px]">
+                            <Loader2 className="w-3 h-3 animate-spin text-[#1D4ED8]" /> {conv.status}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF5A45]/20 text-[#FF5A45] font-semibold text-[11px]">

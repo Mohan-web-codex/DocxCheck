@@ -3,45 +3,44 @@
 @tailwind utilities;
 
 :root {
-  /* DocxCheck Warm Ivory Editorial Design Tokens */
+  /* DocxCheck Archival Legal & Research Press Design Tokens */
   --color-canvas: #FAF9F5;
-  --color-sidebar: #F6F5F0;
+  --color-sidebar: #F4F2EC;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #F0EFEB;
-  --color-border: #E6E4DF;
-  --color-border-subtle: #ECEAE2;
-  --color-text: #1B1B1B;
-  --color-text-muted: #5C5B56;
-  --color-primary: #FF5A45;
-  --color-primary-hover: #E54D35;
-  --color-primary-soft: #FFF0ED;
-  --color-violet: #9D92F4;
-  --color-mint: #85CDAE;
-  --color-amber: #F4A938;
-  --color-success: #1F7A54;
-  --color-warning: #D97706;
-  --color-danger: #DC2626;
-  --color-info: #6355D8;
+  --color-surface-subtle: #EFECE4;
+  --color-border: #E2DFD6;
+  --color-border-subtle: #ECE9E0;
+  --color-text: #171614;
+  --color-text-muted: #525049;
+  --color-primary: #C93B26;
+  --color-primary-hover: #A92E1C;
+  --color-primary-soft: #FCEEED;
+  --color-mint: #1A6B4A;
+  --color-amber: #A15C07;
+  --color-success: #1A6B4A;
+  --color-warning: #A15C07;
+  --color-danger: #B91C1C;
+  --color-info: #1D4ED8;
 
-  /* Document Comparison Tokens */
-  --color-match-exact: #FF5A45;
-  --color-match-exact-bg: #FFF1EE;
-  --color-match-exact-border: #FAC6BE;
+  /* Document Comparison Semantic Tokens (Zero Violet) */
+  --color-match-exact: #C93B26;
+  --color-match-exact-bg: #FCEEED;
+  --color-match-exact-border: #F5C2BA;
 
-  --color-match-near: #D97706;
-  --color-match-near-bg: #FEF7E8;
-  --color-match-near-border: #F5D598;
+  --color-match-near: #A15C07;
+  --color-match-near-bg: #FDF6E9;
+  --color-match-near-border: #F0D29C;
 
-  --color-match-semantic: #6355D8;
-  --color-match-semantic-bg: #F3F2FE;
-  --color-match-semantic-border: #D5D1FC;
+  --color-match-semantic: #1D4ED8;
+  --color-match-semantic-bg: #EFF6FF;
+  --color-match-semantic-border: #BFDBFE;
 
-  /* Radii & Shadows */
+  /* Disciplined Radii & Hairline Elevation */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
-  --shadow-editorial: 0 8px 30px rgba(27, 27, 27, 0.045);
-  --shadow-editorial-hover: 0 14px 36px rgba(27, 27, 27, 0.075);
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-editorial: 0 2px 8px rgba(23, 22, 20, 0.04);
+  --shadow-editorial-hover: 0 6px 16px rgba(23, 22, 20, 0.07);
 }
 
 html,
@@ -49,13 +48,23 @@ body {
   height: 100%;
   background-color: var(--color-canvas);
   color: var(--color-text);
-  font-family: var(--font-inter), 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans), 'Plus Jakarta Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, .font-heading, .font-display {
-  font-family: var(--font-manrope), 'Manrope', ui-sans-serif, system-ui, sans-serif;
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-sans), 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: var(--font-display), 'Newsreader', Georgia, serif;
+  letter-spacing: -0.025em;
+}
+
+.font-mono {
+  font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
 .num-tabular,
@@ -63,20 +72,19 @@ h1, h2, h3, h4, .font-heading, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Warm Editorial Card Surface */
+/* Archival Paper Surface (Single 1px border elevation) */
 .editorial-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-editorial);
 }
 
+/* Clean warm top surface without radial blur gimmicks */
 .hero-peach-glow {
-  background-image:
-    radial-gradient(62% 58% at 50% 0%, rgba(255, 90, 69, 0.11) 0%, rgba(244, 169, 56, 0.07) 42%, transparent 100%);
+  background-color: var(--color-canvas);
 }
 
-/* Subtle landing ticker marquee */
+/* Optional subtle marquee kept strictly linear and pausable on hover */
 @keyframes marqueeScroll {
   0% {
     transform: translateX(0);
@@ -89,24 +97,11 @@ h1, h2, h3, h4, .font-heading, .font-display {
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marqueeScroll 32s linear infinite;
+  animation: marqueeScroll 34s linear infinite;
 }
 
 .animate-marquee:hover {
   animation-play-state: paused;
-}
-
-@keyframes floatSlow {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.animate-float-slow {
-  animation: floatSlow 6s ease-in-out infinite;
 }
 
 @keyframes shimmerSweep {
@@ -129,17 +124,8 @@ h1, h2, h3, h4, .font-heading, .font-display {
   animation: shimmerSweep 1.8s infinite linear;
 }
 
-@keyframes highlightPulse {
-  0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 90, 69, 0.35);
-  }
-  50% {
-    box-shadow: 0 0 0 6px rgba(255, 90, 69, 0.12);
-  }
-}
-
 .pulse-highlight {
-  animation: highlightPulse 1.4s ease-out 2;
+  transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 :focus-visible {

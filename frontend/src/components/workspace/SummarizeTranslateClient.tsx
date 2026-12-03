@@ -212,7 +212,7 @@ export const SummarizeTranslateClient: React.FC = () => {
                 {active && (
                   <motion.span
                     layoutId="sum-trans-active-tab"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
                     className="absolute inset-0 rounded-full bg-[#1B1B1B] shadow-xs z-0"
                   />
                 )}
@@ -305,11 +305,11 @@ export const SummarizeTranslateClient: React.FC = () => {
                     }
                     className={`p-3 rounded-xl border text-left text-xs flex items-center gap-2 transition-colors ${
                       selected
-                        ? 'bg-[#9D92F4]/15 border-[#9D92F4] text-[#1B1B1B] font-semibold'
-                        : 'bg-[#FAF9F5] border-black/5 text-[#1B1B1B]/70'
+                        ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#171614] font-semibold'
+                        : 'bg-[#FAF9F5] border-[#E2DFD6] text-[#525049]'
                     }`}
                   >
-                    <FileText className="w-3.5 h-3.5 shrink-0 text-[#9D92F4]" />
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
                     <span className="truncate">{doc.title}</span>
                   </button>
                 );

@@ -215,7 +215,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   {isActive && (
                     <motion.span
                       layoutId="sidebar-active-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
                       className="absolute inset-0 rounded-xl bg-[#1B1B1B] shadow-xs z-0"
                     />
                   )}

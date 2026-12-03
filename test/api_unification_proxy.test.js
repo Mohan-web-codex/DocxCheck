@@ -110,4 +110,53 @@ describe('API Unification & Proxy Configuration Suite', () => {
       assert.ok(sourceMap.get('/readyz')?.includes('/readyz'));
     });
   });
+
+  describe('4. Hardened CORS & Preflight Policy Regression', () => {
+    it('allows any localhost / 127.0.0.1 port in non-production and exposes expected headers', async () => {
+      const res3001 = await fetch(`${baseUrl}/healthz`, {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'http://localhost:3001',
+          'Access-Control-Request-Method': 'POST',
+        },
+      });
+      assert.equal(res3001.status, 204);
+      assert.equal(res3001.headers.get('access-control-allow-origin'), 'http://localhost:3001');
+      assert.equal(res3001.headers.get('access-control-allow-credentials'), 'true');
+      const exposed = (res3001.headers.get('access-control-expose-headers') || '').toLowerCase();
+      assert.ok(exposed.includes('content-disposition'));
+      assert.ok(exposed.includes('x-request-id'));
+
+      const resLoopback = await fetch(`${baseUrl}/healthz`, {
+        headers: { Origin: 'http://127.0.0.1:4199/' },
+      });
+      assert.equal(resLoopback.status, 200);
+      assert.equal(resLoopback.headers.get('access-control-allow-origin'), 'http://127.0.0.1:4199/');
+    });
+
+    it('rejects arbitrary localhost port when NODE_ENV=production unless explicitly allowlisted', async () => {
+      const prevEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        const resBlocked = await fetch(`${baseUrl}/healthz`, {
+          headers: { Origin: 'https://untrusted-attacker.example.com' },
+        });
+        assert.equal(resBlocked.status, 500);
+        assert.equal(resBlocked.headers.get('access-control-allow-origin'), null);
+
+        const resPort = await fetch(`${baseUrl}/healthz`, {
+          headers: { Origin: 'http://localhost:3999' },
+        });
+        assert.equal(resPort.status, 500);
+
+        const resDefault = await fetch(`${baseUrl}/healthz`, {
+          headers: { Origin: 'http://localhost:3000' },
+        });
+        assert.equal(resDefault.status, 200);
+        assert.equal(resDefault.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
+    });
+  });
 });

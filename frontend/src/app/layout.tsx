@@ -1,16 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Manrope, Inter } from 'next/font/google';
+import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import '../styles/globals.css';
 
-const manrope = Manrope({
+const newsreader = Newsreader({
   subsets: ['latin'],
-  variable: '--font-manrope',
+  variable: '--font-display',
   display: 'swap',
 });
 
-const inter = Inter({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  variable: '--font-mono',
   display: 'swap',
 });
 
@@ -61,8 +67,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`h-full antialiased ${manrope.variable} ${inter.variable}`}>
-      <body className="min-h-full flex flex-col bg-[#FAF9F5] text-[#1B1B1B] font-sans selection:bg-[#FFE5DB] selection:text-[#1B1B1B]">
+    <html
+      lang="en"
+      className={`h-full antialiased ${plusJakartaSans.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-full flex flex-col bg-[#FAF9F5] text-[#171614] font-sans selection:bg-[#FCEEED] selection:text-[#171614]">
         {children}
       </body>
     </html>

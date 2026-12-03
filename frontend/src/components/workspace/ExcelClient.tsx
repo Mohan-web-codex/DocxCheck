@@ -52,7 +52,7 @@ import {
 import { api, ApiError, ChartSpec, SpreadsheetAnalysis, SpreadsheetAnomaly } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
-const PIE_COLORS = ['#1B1B1B', '#FF5A45', '#9D92F4', '#85CDAE', '#EAB308', '#06B6D4'];
+const PIE_COLORS = ['#171614', '#C93B26', '#1D4ED8', '#1A6B4A', '#A15C07', '#0F766E'];
 
 export const ExcelClient: React.FC = () => {
   const {
@@ -373,9 +373,9 @@ export const ExcelClient: React.FC = () => {
             </div>
 
             <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
+              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#525049]">
                 <span>Numeric Columns</span>
-                <BarChart3 className="w-4 h-4 text-[#6355D8]" />
+                <BarChart3 className="w-4 h-4 text-[#1D4ED8]" />
               </div>
               <div className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1B1B1B] font-heading tabular-nums">
                 {currentSheet?.columns.filter((c) => c.inferredType === 'numeric').length ?? 0}
@@ -579,7 +579,7 @@ export const ExcelClient: React.FC = () => {
                           <XAxis dataKey="x" stroke="#5C5B56" fontSize={10} />
                           <YAxis stroke="#5C5B56" fontSize={10} />
                           <Tooltip contentStyle={{ backgroundColor: '#1B1B1B', color: '#fff', borderRadius: '12px' }} />
-                          <Bar dataKey="y" fill={activeChartType === 'bar' ? '#9D92F4' : '#1B1B1B'} radius={[5, 5, 0, 0]} />
+                          <Bar dataKey="y" fill={activeChartType === 'bar' ? '#1D4ED8' : '#171614'} radius={[5, 5, 0, 0]} />
                         </BarChart>
                       ) : activeChartType === 'donut' ? (
                         <PieChart>
@@ -694,7 +694,7 @@ export const ExcelClient: React.FC = () => {
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
                                 col.inferredType === 'numeric'
-                                  ? 'bg-[#9D92F4]/20 text-[#1B1B1B]'
+                                  ? 'bg-[#EFF6FF] text-[#1D4ED8]'
                                   : col.inferredType === 'date'
                                   ? 'bg-[#85CDAE]/20 text-[#1B1B1B]'
                                   : 'bg-[#F0EFEB] text-[#1B1B1B]/70'

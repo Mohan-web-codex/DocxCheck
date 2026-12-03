@@ -217,7 +217,7 @@ export const ContextualInspector: React.FC<ContextualInspectorProps> = ({
 
               <label className="flex items-center justify-between p-2.5 bg-surface-subtle border border-border-subtle rounded-md cursor-pointer hover:bg-surface transition-colors">
                 <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-[#7C3AED] shrink-0" />
+                  <span className="w-3 h-3 rounded-full bg-[#A15C07] shrink-0" />
                   <div>
                     <div className="text-xs font-medium text-text-main">Near-Exact / Lexical</div>
                     <div className="text-[10px] text-text-muted">Light edits, punctuation variations</div>

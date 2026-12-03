@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -8,9 +9,28 @@ import {
   PenTool,
   RefreshCw,
 } from 'lucide-react';
-import { OnlineEditorPanel } from '@/components/workspace/OnlineEditorPanel';
-import { ConverterClient } from '@/components/workspace/ConverterClient';
-import { ExcelClient } from '@/components/workspace/ExcelClient';
+
+const StudioTabSkeleton = () => (
+  <div className="rounded-2xl bg-white border border-[#E2DFD6] p-8 space-y-4">
+    <div className="h-5 w-48 rounded bg-[#EFECE4] animate-pulse" />
+    <div className="h-64 w-full rounded-xl bg-[#FAF9F5] border border-[#ECE9E0] animate-pulse" />
+  </div>
+);
+
+const OnlineEditorPanel = dynamic(
+  () => import('@/components/workspace/OnlineEditorPanel').then((m) => m.OnlineEditorPanel),
+  { ssr: false, loading: StudioTabSkeleton }
+);
+
+const ConverterClient = dynamic(
+  () => import('@/components/workspace/ConverterClient').then((m) => m.ConverterClient),
+  { ssr: false, loading: StudioTabSkeleton }
+);
+
+const ExcelClient = dynamic(
+  () => import('@/components/workspace/ExcelClient').then((m) => m.ExcelClient),
+  { ssr: false, loading: StudioTabSkeleton }
+);
 
 type StudioTab = 'editor' | 'converter' | 'excel';
 
@@ -64,8 +84,8 @@ export const StudioClient: React.FC<{ initialTab?: StudioTab }> = ({ initialTab 
                 {active && (
                   <motion.span
                     layoutId="studio-active-tab"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[#1B1B1B] shadow-sm z-0"
+                    transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+                    className="absolute inset-0 rounded-full bg-[#171614] z-0"
                   />
                 )}
                 <Icon className="relative z-10 w-3.5 h-3.5" />

@@ -205,7 +205,7 @@ export const ReportsClient: React.FC = () => {
               { id: 'comparison_audit', label: 'Comparison', count: categoryCounts.comparison_audit, dot: 'bg-[#FF5A45]' },
               { id: 'executive_brief', label: 'Executive Brief', count: categoryCounts.executive_brief, dot: 'bg-[#F4A938]' },
               { id: 'financial_spreadsheet', label: 'Excel Analysis', count: categoryCounts.financial_spreadsheet, dot: 'bg-[#85CDAE]' },
-              { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#9D92F4]' },
+              { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#1D4ED8]' },
             ].map((tab) => {
               const active = activeTypeFilter === tab.id;
               return (
@@ -315,10 +315,10 @@ export const ReportsClient: React.FC = () => {
                   key={rep.id}
                   type="button"
                   onClick={() => setSelectedReport(rep)}
-                  className={`w-full text-left p-4 rounded-2xl bg-white border transition-all space-y-2 ${
+                  className={`w-full text-left p-4 rounded-2xl bg-white border transition-colors space-y-2 ${
                     isSelected
-                      ? 'border-[#E6E4DF] border-l-[3px] border-l-[#C63623] shadow-editorial'
-                      : 'border-[#E6E4DF] hover:border-[#1B1B1B]/30'
+                      ? 'border-[#C93B26] ring-1 ring-[#C93B26]/20 bg-[#FAF9F5]'
+                      : 'border-[#E2DFD6] hover:border-[#171614]/35'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[10px]">
