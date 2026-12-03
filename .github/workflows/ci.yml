@@ -33,18 +33,17 @@ jobs:
           cache: 'npm'
           cache-dependency-path: backend/package-lock.json
 
-      - name: Install Backend Dependencies
-        run: npm ci
-
-      - name: Execute Automated Test Runner
-        run: npm test
+      - name: Install Backend Dependencies & Run Tests
+        run: npm ci && npm test
         env:
           NODE_ENV: test
-          JWT_SECRET: test_jwt_secret_must_be_at_least_32_characters_long_for_security
-          PORT: 5001
+          JWT_SECRET: ci-test-secret-key-1234567890
+          PORT: '5001'
+          SUPABASE_URL: https://example.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ci-dummy-service-role-key
 
   frontend-validation:
-    name: Frontend TypeScript & Next.js Build
+    name: Frontend TypeScript & Next.js Build (Node.js 20)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,11 +59,11 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install Frontend Dependencies
-        run: npm ci
-
-      - name: Run TypeScript Type Check
-        run: npm run type-check
-
-      - name: Run Production Build
-        run: npm run build
+      - name: Install Frontend Dependencies, Type-Check & Build
+        run: npm ci && npm run type-check && npm run build
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          NEXT_PUBLIC_API_URL: /api/v1
+          NEXT_PUBLIC_BACKEND_URL: http://localhost:5000
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-dummy-anon-key
