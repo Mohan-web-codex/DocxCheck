@@ -2,10 +2,11 @@ services:
   - type: web
     name: docxcheck-api
     runtime: node
+    rootDir: backend
     plan: free
     region: singapore
-    buildCommand: npm install --omit=dev
-    startCommand: node server.js
+    buildCommand: npm ci
+    startCommand: npm start
     healthCheckPath: /healthz
     envVars:
       - key: NODE_ENV

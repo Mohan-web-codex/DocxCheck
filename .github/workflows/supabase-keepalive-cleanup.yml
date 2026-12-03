@@ -19,7 +19,7 @@ jobs:
           node-version: '20'
 
       - name: Install minimal PostgreSQL client
-        run: npm install --no-save pg dotenv
+        run: npm install --no-save --no-package-lock pg dotenv
 
       - name: Execute keepalive query & purge expired 24h guest workspaces
         env:

@@ -1,7 +1,13 @@
 # Environment files — keep local secrets out of Git
 .env
 .env.*
+backend/.env
+backend/.env.*
+frontend/.env.local
+frontend/.env*.local
 !.env.example
+!backend/.env.example
+!frontend/.env.example
 !.env.*.example
 !.env.template
 

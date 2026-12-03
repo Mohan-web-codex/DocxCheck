@@ -1,31 +1,14 @@
 {
-  "name": "docxcheck-backend",
+  "name": "docxcheck",
   "version": "1.0.0",
-  "description": "Production-grade, AI-powered Document Intelligence Workspace backend",
-  "main": "server.js",
+  "private": true,
+  "description": "DocxCheck — Evidence-First Document Intelligence Workspace",
   "scripts": {
-    "test": "node --test --test-timeout=30000 test/**/*.test.js",
-    "start": "node server.js",
-    "worker": "node worker/index.js"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "dependencies": {
-    "@google/generative-ai": "^0.24.1",
-    "@supabase/supabase-js": "^2.119.2",
-    "adm-zip": "^0.6.1",
-    "cors": "^2.8.6",
-    "docx": "^9.16.2",
-    "dotenv": "^17.3.1",
-    "exceljs": "^4.4.0",
-    "express": "^5.2.1",
-    "jsonwebtoken": "^9.0.3",
-    "multer": "^2.1.0",
-    "pdf-lib": "^1.17.1",
-    "pdf-parse": "^2.4.5",
-    "pg": "^8.23.1",
-    "tesseract.js": "^7.0.0"
+    "dev:backend": "npm --prefix backend run start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend run start",
+    "test": "npm --prefix backend test",
+    "build:frontend": "npm --prefix frontend run type-check && npm --prefix frontend run build",
+    "verify:ui": "node backend/scripts/verify-ui-flows.js"
   }
 }
