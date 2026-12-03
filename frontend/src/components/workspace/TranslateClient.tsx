@@ -622,13 +622,13 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
               </div>
 
               {/* Action Bar */}
-              <div className="pt-2 border-t border-border-subtle flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+              <div className="pt-2 border-t border-[#ECE9E0] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={handleTranslate}
                     disabled={isStarting || isPolling || !selectedDocId}
-                    className="px-4 py-2 rounded-xl bg-primary text-white text-xs font-semibold hover:bg-primary-hover disabled:opacity-50 flex items-center gap-2"
+                    className="px-4 py-2 rounded-xl bg-[#C93B26] text-white text-xs font-semibold hover:bg-[#A92E1C] disabled:opacity-45 flex items-center gap-2 transition-colors"
                   >
                     {isStarting || isPolling ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -637,6 +637,11 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
                     )}
                     <span>{isPolling ? `Translating (${jobStage || 'processing'})` : 'Translate Document'}</span>
                   </button>
+                  {!selectedDocId && (
+                    <span className="text-[11px] text-[#525049]">
+                      Select or upload a source document above to enable translation.
+                    </span>
+                  )}
 
                   {isPolling && activeJobId && (
                     <button

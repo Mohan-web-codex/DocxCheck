@@ -267,25 +267,32 @@ export const ConverterClient: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 ml-auto">
-          {quotas && (
-            <span className="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DF] text-xs font-mono text-[#1B1B1B] tabular-nums">
-              <strong className="text-[#C63623]">
-                {Math.max(0, (quotas.policy.dailyConversionLimit ?? 3) - (quotas.usage.conversions ?? 0))} of{' '}
-                {quotas.policy.dailyConversionLimit ?? 3}
-              </strong>{' '}
-              conversions left
+        <div className="flex flex-col sm:items-end gap-1 ml-auto">
+          <div className="flex flex-wrap items-center gap-2.5">
+            {quotas && (
+              <span className="px-3 py-1.5 rounded-full bg-white border border-[#E2DFD6] text-xs font-mono text-[#171614] tabular-nums">
+                <strong className="text-[#C93B26]">
+                  {Math.max(0, (quotas.policy.dailyConversionLimit ?? 3) - (quotas.usage.conversions ?? 0))} of{' '}
+                  {quotas.policy.dailyConversionLimit ?? 3}
+                </strong>{' '}
+                conversions left
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleRunBatch}
+              disabled={submitting || queue.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
+            >
+              {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 fill-current" />}
+              <span>{submitting ? 'Converting...' : `Convert Batch (${queue.length})`}</span>
+            </button>
+          </div>
+          {queue.length === 0 && (
+            <span className="text-[11px] text-[#525049]">
+              Add a document below to queue a deterministic conversion.
             </span>
           )}
-          <button
-            type="button"
-            onClick={handleRunBatch}
-            disabled={submitting || queue.length === 0}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C63623] hover:bg-[#FF5A45] disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-colors"
-          >
-            {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 fill-current" />}
-            <span>{submitting ? 'Converting...' : `Convert Batch (${queue.length})`}</span>
-          </button>
         </div>
       </div>
 

@@ -1,42 +1,74 @@
 'use client';
 
-import React from 'react';
-import { ArrowRight, Timer } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { ArrowRight, Timer, X } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
+
+const DISMISS_KEY = 'docxcheck_guest_bar_dismissed';
 
 export const GuestRetentionBanner: React.FC = () => {
   const { user, workspace, openUpgradeModal, quotas } = useWorkspace();
   const isGuest = user ? user.isAnonymous : workspace?.isGuestWorkspace !== false;
+  const [dismissed, setDismissed] = useState<boolean>(false);
 
-  if (!isGuest) return null;
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(DISMISS_KEY) === '1') {
+        setDismissed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  if (!isGuest || dismissed) return null;
 
   const retentionHours = quotas?.policy?.retentionHours ?? 24;
 
-  return (
-    <div className="px-6 pb-6 pt-2 max-w-7xl w-full mx-auto shrink-0">
-      <div className="rounded-[20px] bg-[#F6F5F0] border border-[#E6E4DF] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-[#ECEAE2] flex items-center justify-center shrink-0">
-            <Timer className="w-4 h-4 text-[#C63623]" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-[#1B1B1B] leading-snug">
-              Guest workspace activity and temporary artifacts expire after{' '}
-              <span className="font-bold text-[#C63623]">{retentionHours} hours</span>.
-            </p>
-            <p className="text-xs text-[#5C5B56] mt-0.5 leading-relaxed">
-              Strict workspace isolation &middot; Private encrypted storage &middot; {retentionHours}-hour automated guest purge.
-            </p>
-          </div>
-        </div>
+  const handleDismiss = () => {
+    setDismissed(true);
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
 
+  return (
+    <div
+      role="status"
+      aria-label="Guest retention notice"
+      className="h-9 sm:h-10 bg-[#F4F2EC] border-t border-[#E2DFD6] px-3 sm:px-6 flex items-center justify-between gap-3 text-[11px] text-[#525049] shrink-0 z-10"
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <Timer className="w-3.5 h-3.5 text-[#C93B26] shrink-0" />
+        <p className="truncate">
+          <span className="font-semibold text-[#171614]">Guest workspace:</span>{' '}
+          temporary files &amp; runs purge after{' '}
+          <span className="font-mono font-semibold text-[#C93B26] tabular-nums">{retentionHours}h</span>
+          <span className="hidden md:inline"> &middot; Tenant-isolated private storage</span>
+        </p>
+      </div>
+
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={() => openUpgradeModal()}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C63623] hover:text-[#FF5A45] transition-colors shrink-0 self-start sm:self-center group"
+          className="inline-flex items-center gap-1 font-semibold text-[#C93B26] hover:text-[#A92E1C] transition-colors whitespace-nowrap group"
         >
-          <span>Link account to keep persistent history</span>
-          <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+          <span className="hidden sm:inline">Link email to keep history</span>
+          <span className="sm:hidden">Save workspace</span>
+          <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleDismiss}
+          aria-label="Dismiss guest retention bar"
+          title="Dismiss notice"
+          className="p-1 rounded-md text-[#525049] hover:text-[#171614] hover:bg-[#E2DFD6]/60 transition-colors"
+        >
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

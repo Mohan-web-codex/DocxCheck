@@ -171,7 +171,7 @@ export const ActivityClient: React.FC = () => {
       {/* Header & Filter Pills */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <h1 className="text-2xl sm:text-3xl font-heading font-bold tracking-tight text-[#1B1B1B]">
+          <h1 className="text-2xl sm:text-3xl font-display font-semibold tracking-tight text-[#171614]">
             Recent Activity
           </h1>
 
@@ -179,7 +179,7 @@ export const ActivityClient: React.FC = () => {
             type="button"
             onClick={fetchJobs}
             disabled={loading}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#F0EFEB] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] transition-colors self-start sm:self-auto"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white hover:bg-[#EFECE4] border border-[#E2DFD6] text-xs font-semibold text-[#171614] transition-colors self-start sm:self-auto"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh Queue</span>
@@ -201,15 +201,15 @@ export const ActivityClient: React.FC = () => {
                 onClick={() => setStatusFilter(tab.id)}
                 className={`relative inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
                   active
-                    ? 'text-white border-[#1B1B1B]'
-                    : 'bg-white text-[#5C5B56] border-[#E6E4DF] hover:text-[#1B1B1B]'
+                    ? 'text-white border-[#171614]'
+                    : 'bg-white text-[#525049] border-[#E2DFD6] hover:text-[#171614]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="activity-filter-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[#1B1B1B] z-0"
+                    transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
+                    className="absolute inset-0 rounded-full bg-[#171614] z-0"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>

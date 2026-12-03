@@ -31,49 +31,92 @@ class BackgroundWorker {
     this.heartbeatIntervalMs = 15000; // renew lease every 15s during execution
     this.activeJob = null;
     this.heartbeatTimer = null;
+    this.idleTimer = null;
+    this.idleResolve = null;
+    this.loopPromise = null;
+    this.keepPoolOnStop = false;
     this.retentionCheckIntervalMs = 60 * 60 * 1000; // hourly retention purge check
     this.lastRetentionSweep = 0;
+  }
+
+  _sleep(ms) {
+    return new Promise((resolve) => {
+      if (!this.isRunning) return resolve();
+      this.idleResolve = resolve;
+      this.idleTimer = setTimeout(() => {
+        this.idleTimer = null;
+        this.idleResolve = null;
+        resolve();
+      }, ms);
+      if (typeof this.idleTimer.unref === 'function') {
+        this.idleTimer.unref();
+      }
+    });
   }
 
   async start() {
     this.isRunning = true;
     console.log(`[WORKER] Daemon started (${this.workerId}). Listening for PostgreSQL queue jobs...`);
 
-    while (this.isRunning) {
-      try {
-        // Run scheduled guest retention purge if due
-        const now = Date.now();
-        if (now - this.lastRetentionSweep > this.retentionCheckIntervalMs) {
-          this.lastRetentionSweep = now;
-          await this.handleRetentionPurge({ id: 'scheduled_retention_sweep', jobType: 'guest_retention_purge' });
-        }
+    const runLoop = async () => {
+      while (this.isRunning) {
+        try {
+          // Run scheduled guest retention purge if due
+          const now = Date.now();
+          if (now - this.lastRetentionSweep > this.retentionCheckIntervalMs) {
+            this.lastRetentionSweep = now;
+            await this.handleRetentionPurge({ id: 'scheduled_retention_sweep', jobType: 'guest_retention_purge' });
+          }
 
-        const job = await jobQueue.claimNextJob(this.workerId, 60);
+          const job = await jobQueue.claimNextJob(this.workerId, 60);
 
-        if (job) {
-          this.activeJob = job;
-          await this.executeJobWithHeartbeat(job);
-          this.activeJob = null;
-        } else {
-          // Idle backoff sleep
-          await new Promise((resolve) => setTimeout(resolve, this.pollIntervalMs));
+          if (job) {
+            this.activeJob = job;
+            await this.executeJobWithHeartbeat(job);
+            this.activeJob = null;
+          } else if (this.isRunning) {
+            await this._sleep(this.pollIntervalMs);
+          }
+        } catch (err) {
+          console.error(`[WORKER ERROR] Main loop failure: ${err.message}`);
+          if (this.isRunning) {
+            await this._sleep(2000);
+          }
         }
-      } catch (err) {
-        console.error(`[WORKER ERROR] Main loop failure: ${err.message}`);
-        await new Promise((resolve) => setTimeout(resolve, 2000));
       }
-    }
 
-    console.log(`[WORKER] Daemon stopped gracefully (${this.workerId}).`);
-    await jobQueue.close();
+      console.log(`[WORKER] Daemon stopped gracefully (${this.workerId}).`);
+      if (!this.keepPoolOnStop) {
+        await jobQueue.close();
+      }
+    };
+
+    this.loopPromise = runLoop();
+    await this.loopPromise;
   }
 
-  async stop() {
+  async stop(options = {}) {
     console.log(`[WORKER] Stop requested. Finishing active job if in flight...`);
+    this.keepPoolOnStop = Boolean(options.keepPoolOpen);
     this.isRunning = false;
     if (this.heartbeatTimer) {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
+    }
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    if (this.idleResolve) {
+      const resolveIdle = this.idleResolve;
+      this.idleResolve = null;
+      resolveIdle();
+    }
+    if (this.loopPromise) {
+      await Promise.race([
+        this.loopPromise.catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, 5000)),
+      ]);
     }
   }
 

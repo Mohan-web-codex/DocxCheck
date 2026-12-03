@@ -487,8 +487,18 @@ export const CompareClient: React.FC = () => {
   ) => {
     if (!doc) {
       return (
-        <div className="flex-1 flex items-center justify-center p-6 text-xs text-text-muted">
-          Select a {sideLabel.toLowerCase()} document to preview its extracted pages.
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center bg-[#FAF9F5]/60">
+          <div className="max-w-xs space-y-2">
+            <div className="w-8 h-8 rounded-lg bg-[#EFECE4] border border-[#E2DFD6] text-[#525049] flex items-center justify-center mx-auto font-mono text-xs font-bold">
+              {sideLabel === 'Source' ? '01' : '02'}
+            </div>
+            <div className="text-xs font-semibold text-[#171614]">
+              {sideLabel} pane waiting
+            </div>
+            <p className="text-[11px] text-[#525049] leading-relaxed">
+              Drop a file or pick from My Documents above to load {sideLabel.toLowerCase()} pages for synchronized inspection.
+            </p>
+          </div>
         </div>
       );
     }
@@ -571,20 +581,20 @@ export const CompareClient: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col bg-canvas">
       {/* Top Header */}
-      <div className="bg-surface border-b border-border-default px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
+      <div className="bg-white border-b border-[#E2DFD6] px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <GitCompareArrows className="w-5 h-5 text-primary" />
-            <h1 className="text-lg font-heading font-bold text-text-main tracking-tight">
+            <GitCompareArrows className="w-5 h-5 text-[#C93B26]" />
+            <h1 className="text-xl font-display font-semibold text-[#171614] tracking-tight">
               Hybrid Document Comparison &amp; Diff
             </h1>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface-subtle text-text-main font-medium border border-border-default tabular-nums">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F4F2EC] text-[#171614] font-mono font-medium border border-[#E2DFD6] tabular-nums">
               {isGuest
-                ? `Guest limit: max ${maxDocsAllowed} docs • ${quotas?.remaining?.comparisons ?? 2}/${quotas?.policy?.maxComparisonsPerDay ?? 2} runs left`
-                : `Registered: up to ${maxDocsAllowed} docs • ${quotas?.remaining?.comparisons ?? 25}/${quotas?.policy?.maxComparisonsPerDay ?? 25} runs left`}
+                ? `Guest limit: max ${maxDocsAllowed} docs · ${quotas?.remaining?.comparisons ?? 2}/${quotas?.policy?.maxComparisonsPerDay ?? 2} runs left`
+                : `Registered: up to ${maxDocsAllowed} docs · ${quotas?.remaining?.comparisons ?? 25}/${quotas?.policy?.maxComparisonsPerDay ?? 25} runs left`}
             </span>
           </div>
-          <p className="text-xs text-text-muted mt-0.5">
+          <p className="text-xs text-[#525049] mt-0.5">
             N-gram shingling, pgvector semantic alignment, structural section diff, and human-review discrepancy flags.
           </p>
         </div>
@@ -848,19 +858,31 @@ export const CompareClient: React.FC = () => {
                     <span>Cancel</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={handleRunComparison}
-                  disabled={isStarting || isPolling || sourceDocIds.length === 0 || targetDocIds.length === 0}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-colors"
-                >
-                  {isStarting || isPolling ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Zap className="w-3.5 h-3.5 fill-current" />
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={handleRunComparison}
+                    disabled={isStarting || isPolling || sourceDocIds.length === 0 || targetDocIds.length === 0}
+                    title={
+                      sourceDocIds.length === 0 || targetDocIds.length === 0
+                        ? 'Select at least one Source and one Destination document'
+                        : 'Run Hybrid Comparison'
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
+                  >
+                    {isStarting || isPolling ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="w-3.5 h-3.5 fill-current" />
+                    )}
+                    <span>{isPolling ? `Running (${jobStage || 'processing'})` : 'Run Comparison'}</span>
+                  </button>
+                  {(sourceDocIds.length === 0 || targetDocIds.length === 0) && (
+                    <span className="text-[11px] text-[#525049]">
+                      Select both Source &amp; Destination files to run
+                    </span>
                   )}
-                  <span>{isPolling ? `Running (${jobStage || 'processing'})` : 'Run Comparison'}</span>
-                </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1351,16 +1373,16 @@ export const CompareClient: React.FC = () => {
           </div>
         )}
 
-        {/* Unified Bottom Synchronized Clause Comparator + Right Evidence Drawer (matching Html -> Body-3.png) */}
-        <div className="rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs overflow-hidden">
+        {/* Unified Bottom Synchronized Clause Comparator + Right Evidence Drawer */}
+        <div className="rounded-2xl bg-white border border-[#E2DFD6] overflow-hidden">
           {/* Comparator Shared Header Bar */}
-          <div className="px-5 py-3.5 bg-[#FAF9F5] border-b border-[#ECEAE2] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-3.5 bg-[#FAF9F5] border-b border-[#ECE9E0] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 text-sm font-heading font-bold text-[#1B1B1B]">
-                <ArrowLeftRight className="w-4 h-4 text-[#FF5A45]" />
+              <span className="inline-flex items-center gap-1.5 text-base font-display font-semibold text-[#171614]">
+                <ArrowLeftRight className="w-4 h-4 text-[#C93B26]" />
                 <span>Synchronized Clause Comparator</span>
               </span>
-              <span className="hidden sm:inline text-xs text-[#7A7870]">Sync Scroll</span>
+              <span className="hidden sm:inline text-xs text-[#525049]">Sync Scroll</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -1372,7 +1394,7 @@ export const CompareClient: React.FC = () => {
                     const next = filteredMatches[(idx + 1) % filteredMatches.length];
                     if (next) setSelectedMatchId(next.id);
                   }}
-                  className="px-3.5 py-1.5 rounded-xl bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-xs font-semibold text-[#1B1B1B] shadow-2xs transition-colors tabular-nums"
+                  className="px-3.5 py-1.5 rounded-xl bg-white border border-[#E2DFD6] hover:border-[#171614] text-xs font-semibold text-[#171614] transition-colors tabular-nums"
                 >
                   Jump to next match ({Math.max(1, filteredMatches.findIndex((m) => m.id === selectedMatch?.id) + 1)}/{filteredMatches.length})
                 </button>
@@ -1380,153 +1402,205 @@ export const CompareClient: React.FC = () => {
             </div>
           </div>
 
-          {/* Mobile Clause Pane Toggle (< lg) */}
-          <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#ECEAE2] flex items-center gap-1.5">
-            {([
-              { id: 'source', label: 'Source Pane' },
-              { id: 'target', label: 'Destination Pane' },
-              { id: 'both', label: 'Both Stacked' },
-            ] as const).map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setMobileClausePane(p.id)}
-                className={`flex-1 py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-colors ${
-                  mobileClausePane === p.id ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          {/* 3-Column Unified Comparator & Evidence Drawer */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:h-[500px] divide-y lg:divide-y-0 lg:divide-x divide-[#ECEAE2]">
-            {/* Col 1: Source Document Pane */}
-            <div
-              className={`lg:col-span-4 flex-col overflow-hidden ${
-                mobileClausePane === 'target' ? 'hidden lg:flex' : 'flex'
-              }`}
-            >
-              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-[#1B1B1B] shrink-0" />
-                  <span className="text-xs font-semibold text-[#1B1B1B] truncate">
-                    {sourceDocDetail?.title || 'Source Document'}
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#7A7870] font-mono shrink-0">
-                  {selectedMatch ? `Page ${selectedMatch.sourcePage}` : `${sourceDocDetail?.currentVersion?.pageCount || 0} pages`}
-                </span>
-              </div>
-              {renderDocumentPages(
-                sourceDocDetail,
-                selectedMatch?.sourceExcerpt,
-                selectedMatch?.sourcePage,
-                selectedMatch?.matchType,
-                sourceHighlightRef,
-                'Source'
-              )}
-            </div>
-
-            {/* Col 2: Target Document Pane */}
-            <div
-              className={`lg:col-span-5 flex-col overflow-hidden ${
-                mobileClausePane === 'source' ? 'hidden lg:flex' : 'flex'
-              }`}
-            >
-              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] flex items-center justify-between shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-[#FF5A45] shrink-0" />
-                  <span className="text-xs font-semibold text-[#1B1B1B] truncate">
-                    {targetDocDetail?.title || 'Destination Document'}
-                  </span>
-                </div>
-                <span className="text-[11px] text-[#7A7870] font-mono shrink-0">
-                  {selectedMatch ? `Page ${selectedMatch.targetPage}` : `${targetDocDetail?.currentVersion?.pageCount || 0} pages`}
-                </span>
-              </div>
-              {renderDocumentPages(
-                targetDocDetail,
-                selectedMatch?.targetExcerpt,
-                selectedMatch?.targetPage,
-                selectedMatch?.matchType,
-                targetHighlightRef,
-                'Target'
-              )}
-            </div>
-
-            {/* Col 3: Integrated Evidence Drawer */}
-            <div className="lg:col-span-3 flex flex-col bg-[#FAF9F5]/60 overflow-hidden">
-              <div className="px-4 py-3 bg-white border-b border-[#ECEAE2] space-y-2.5 shrink-0">
-                <div className="text-xs font-heading font-bold text-[#1B1B1B]">Evidence Drawer</div>
-                <div className="flex items-center gap-1 overflow-x-auto pb-0.5 text-[11px]">
-                  {(['all', 'exact', 'near_exact', 'semantic', 'modified'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setMatchFilter(cat)}
-                      className={`px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-colors ${
-                        matchFilter === cat
-                          ? 'bg-[#1B1B1B] text-white'
-                          : 'bg-[#F0EFEB] text-[#5C5B56] hover:text-[#1B1B1B]'
-                      }`}
-                    >
-                      {cat === 'all' ? `All (${matches.length})` : MATCH_STYLE[cat].label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
-                {filteredMatches.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-[#7A7870]">
-                    {activeRun?.status === 'completed'
-                      ? `No ${matchFilter === 'all' ? '' : matchFilter} passages flagged.`
-                      : 'Select Source & Destination documents and run a comparison to inspect clause-level evidence.'}
-                  </div>
-                ) : (
-                  filteredMatches.map((m, idx) => {
-                    const st = MATCH_STYLE[m.matchType];
-                    const active = (selectedMatch?.id || '') === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setSelectedMatchId(m.id)}
-                        className={`w-full text-left p-3 rounded-2xl border transition-all space-y-1.5 ${
-                          active
-                            ? 'bg-white border-[#FF5A45] shadow-2xs ring-1 ring-[#FF5A45]/20'
-                            : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
+          {!activeRun && !sourceDocDetail && !targetDocDetail ? (
+            <div className="p-8 sm:p-10 bg-[#FAF9F5]/40">
+              <div className="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                  {
+                    step: '1',
+                    title: 'Add Source',
+                    desc: 'Drop a reference contract, draft, or manuscript in the Source panel above.',
+                    done: sourceDocIds.length > 0,
+                  },
+                  {
+                    step: '2',
+                    title: 'Add Destination',
+                    desc: 'Pick the target document or revised draft to align side-by-side.',
+                    done: targetDocIds.length > 0,
+                  },
+                  {
+                    step: '3',
+                    title: 'Run Hybrid Comparison',
+                    desc: 'Inspect exact overlap, near-exact edits, semantic matches, and contradiction alerts.',
+                    done: false,
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.step}
+                    className={`rounded-xl border p-4 space-y-1.5 ${
+                      item.done
+                        ? 'bg-[#EEF7F2] border-[#B8DFCA]'
+                        : 'bg-white border-[#E2DFD6]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center ${
+                          item.done
+                            ? 'bg-[#1A6B4A] text-white'
+                            : 'bg-[#F4F2EC] text-[#171614] border border-[#E2DFD6]'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[10px]">
-                          <span className={`px-2 py-0.5 rounded-full border font-bold uppercase ${st.badge}`}>
-                            {st.label} #{idx + 1}
-                          </span>
-                          <span className="font-mono font-bold text-[#1B1B1B]">
-                            {(m.confidence * 100).toFixed(0)}%
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#1B1B1B] line-clamp-2 font-serif leading-relaxed">
-                          {m.sourceExcerpt}
-                        </p>
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[#7A7870]">
-                          <span>Src p.{m.sourcePage} &rarr; Tgt p.{m.targetPage}</span>
-                          <span className="font-sans font-semibold text-[#C63623]">Inspect &rarr;</span>
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-
-                <div className="p-3 rounded-2xl bg-[#F0EFEB]/80 border border-[#E6E4DF] text-[11px] text-[#5C5B56] leading-relaxed">
-                  <strong className="text-[#1B1B1B] block mb-0.5">Legal &amp; Academic Notice</strong>
-                  Semantic matches and web origin hits provide evidence for human review and attorney inspection, not definitive proof of infringement.
-                </div>
+                        {item.step}
+                      </span>
+                      <span className="text-xs font-semibold text-[#171614]">{item.title}</span>
+                    </div>
+                    <p className="text-[11px] text-[#525049] leading-relaxed">{item.desc}</p>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
+          ) : (
+            <>
+              {/* Mobile Clause Pane Toggle (< lg) */}
+              <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#ECE9E0] flex items-center gap-1.5">
+                {([
+                  { id: 'source', label: 'Source Pane' },
+                  { id: 'target', label: 'Destination Pane' },
+                  { id: 'both', label: 'Both Stacked' },
+                ] as const).map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setMobileClausePane(p.id)}
+                    className={`flex-1 py-1.5 px-2.5 rounded-full text-[11px] font-semibold transition-colors ${
+                      mobileClausePane === p.id ? 'bg-[#171614] text-white' : 'bg-[#EFECE4] text-[#525049]'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* 3-Column Unified Comparator & Evidence Drawer */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[380px] lg:h-[500px] divide-y lg:divide-y-0 lg:divide-x divide-[#ECE9E0]">
+                {/* Col 1: Source Document Pane */}
+                <div
+                  className={`lg:col-span-4 flex-col overflow-hidden ${
+                    mobileClausePane === 'target' ? 'hidden lg:flex' : 'flex'
+                  }`}
+                >
+                  <div className="px-4 py-3 bg-white border-b border-[#ECE9E0] flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[#171614] shrink-0" />
+                      <span className="text-xs font-semibold text-[#171614] truncate">
+                        {sourceDocDetail?.title || 'Source Document'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[#525049] font-mono shrink-0 tabular-nums">
+                      {selectedMatch ? `Page ${selectedMatch.sourcePage}` : `${sourceDocDetail?.currentVersion?.pageCount || 0} pages`}
+                    </span>
+                  </div>
+                  {renderDocumentPages(
+                    sourceDocDetail,
+                    selectedMatch?.sourceExcerpt,
+                    selectedMatch?.sourcePage,
+                    selectedMatch?.matchType,
+                    sourceHighlightRef,
+                    'Source'
+                  )}
+                </div>
+
+                {/* Col 2: Target Document Pane */}
+                <div
+                  className={`lg:col-span-4 flex-col overflow-hidden ${
+                    mobileClausePane === 'source' ? 'hidden lg:flex' : 'flex'
+                  }`}
+                >
+                  <div className="px-4 py-3 bg-white border-b border-[#ECE9E0] flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[#C93B26] shrink-0" />
+                      <span className="text-xs font-semibold text-[#171614] truncate">
+                        {targetDocDetail?.title || 'Destination Document'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-[#525049] font-mono shrink-0 tabular-nums">
+                      {selectedMatch ? `Page ${selectedMatch.targetPage}` : `${targetDocDetail?.currentVersion?.pageCount || 0} pages`}
+                    </span>
+                  </div>
+                  {renderDocumentPages(
+                    targetDocDetail,
+                    selectedMatch?.targetExcerpt,
+                    selectedMatch?.targetPage,
+                    selectedMatch?.matchType,
+                    targetHighlightRef,
+                    'Target'
+                  )}
+                </div>
+
+                {/* Col 3: Integrated Evidence Drawer (Clean Wrapping Pills, Zero Clipping) */}
+                <div className="lg:col-span-4 flex flex-col bg-[#FAF9F5]/60 overflow-hidden">
+                  <div className="px-4 py-3 bg-white border-b border-[#ECE9E0] space-y-2.5 shrink-0">
+                    <div className="text-sm font-display font-semibold text-[#171614]">Evidence Drawer</div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                      {(['all', 'exact', 'near_exact', 'semantic', 'modified'] as const).map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setMatchFilter(cat)}
+                          className={`px-2.5 py-1 rounded-full font-semibold whitespace-nowrap transition-colors ${
+                            matchFilter === cat
+                              ? 'bg-[#171614] text-white'
+                              : 'bg-[#EFECE4] text-[#525049] hover:text-[#171614]'
+                          }`}
+                        >
+                          {cat === 'all' ? `All (${matches.length})` : MATCH_STYLE[cat].label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                    {filteredMatches.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-[#525049]">
+                        {activeRun?.status === 'completed'
+                          ? `No ${matchFilter === 'all' ? '' : matchFilter} passages flagged.`
+                          : 'Click Run Comparison above to inspect clause-level evidence and citations.'}
+                      </div>
+                    ) : (
+                      filteredMatches.map((m, idx) => {
+                        const st = MATCH_STYLE[m.matchType];
+                        const active = (selectedMatch?.id || '') === m.id;
+                        return (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedMatchId(m.id)}
+                            className={`w-full text-left p-3 rounded-xl border transition-all space-y-1.5 ${
+                              active
+                                ? 'bg-white border-[#C93B26] ring-1 ring-[#C93B26]/20'
+                                : 'bg-white border-[#E2DFD6] hover:border-[#171614]/30'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between text-[10px]">
+                              <span className={`px-2 py-0.5 rounded-full border font-bold uppercase ${st.badge}`}>
+                                {st.label} #{idx + 1}
+                              </span>
+                              <span className="font-mono font-bold text-[#171614] tabular-nums">
+                                {(m.confidence * 100).toFixed(0)}%
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#171614] line-clamp-2 font-display leading-relaxed">
+                              {m.sourceExcerpt}
+                            </p>
+                            <div className="flex items-center justify-between text-[10px] font-mono text-[#525049]">
+                              <span>Src p.{m.sourcePage} &rarr; Tgt p.{m.targetPage}</span>
+                              <span className="font-sans font-semibold text-[#C93B26]">Inspect &rarr;</span>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+
+                    <div className="p-3 rounded-xl bg-[#EFECE4]/80 border border-[#E2DFD6] text-[11px] text-[#525049] leading-relaxed">
+                      <strong className="text-[#171614] block mb-0.5">Legal &amp; Academic Notice</strong>
+                      Semantic matches and web origin hits provide evidence for human review and attorney inspection, not definitive proof of infringement.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         {activeRun?.status === 'failed' && !isPolling && (

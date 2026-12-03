@@ -46,6 +46,7 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Design reference assets (heavy binaries / PNGs)
+# Design reference assets (heavy binaries / PNGs) & Tesseract OCR language caches
 frontend/figma-design/
 *.fig
+*.traineddata

@@ -53,45 +53,45 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const workspaceName = workspace?.name || currentProject.name;
 
   return (
-    <header className="h-[64px] bg-[#FAF9F5]/95 backdrop-blur-sm border-b border-[#E6E4DF] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10">
-      {/* Left: Mobile Drawer Trigger & Clean Figma Breadcrumb */}
+    <header className="h-[64px] bg-[#FAF9F5] border-b border-[#E2DFD6] px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10">
+      {/* Left: Mobile Drawer Trigger & Archival Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         {onOpenMobileMenu && (
           <button
             type="button"
             onClick={onOpenMobileMenu}
             aria-label="Open workspace navigation"
-            className="lg:hidden p-2 rounded-xl text-[#1B1B1B] bg-white border border-[#E6E4DF] hover:bg-[#F0EFEB] transition-colors shrink-0"
+            className="lg:hidden p-2 rounded-xl text-[#171614] bg-white border border-[#E2DFD6] hover:bg-[#EFECE4] transition-colors shrink-0"
           >
             <Menu className="w-4 h-4" />
           </button>
         )}
-        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-[#5C5B56] min-w-0">
+        <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-[#525049] min-w-0">
           <Link
             href="/"
-            className="hidden sm:inline font-heading font-medium text-[#7A7870] hover:text-[#1B1B1B] transition-colors shrink-0"
+            className="hidden sm:inline font-medium text-[#525049] hover:text-[#171614] transition-colors shrink-0"
           >
             Workspace
           </Link>
-          <span className="hidden sm:inline text-[#C8C5BC] shrink-0">/</span>
-          <span className="font-semibold text-[#1B1B1B] truncate max-w-[160px] sm:max-w-none" title={workspaceName}>
+          <span className="hidden sm:inline text-[#C8C3B6] shrink-0">/</span>
+          <span className="font-display font-semibold text-base text-[#171614] truncate max-w-[165px] sm:max-w-none" title={workspaceName}>
             {activeSubSection}
           </span>
         </nav>
       </div>
 
-      {/* Right: Mint Auto-OCR pill, Live Guest Quota pill, Activity Bell, Inspector & Profile */}
-      <div className="flex items-center gap-2.5">
+      {/* Right: Auto-OCR Pill, Live Guest Quota Pill, Activity Bell, Inspector & Profile */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
         <Link
           href="/workspace/settings"
           title="Configure Language & Backend Auto-OCR pipeline"
           className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] font-semibold transition-colors ${autoOcrEnabled
-            ? 'bg-[#85CDAE]/25 border-[#85CDAE]/60 text-[#1B1B1B] hover:bg-[#85CDAE]/35'
-            : 'bg-[#F0EFEB] border-[#E6E4DF] text-[#5C5B56]'
+            ? 'bg-[#EEF7F2] border-[#B8DFCA] text-[#1A6B4A] hover:bg-[#E1F1E8]'
+            : 'bg-[#EFECE4] border-[#E2DFD6] text-[#525049]'
             }`}
         >
           <span
-            className={`inline-block w-1.5 h-1.5 rounded-full ${autoOcrEnabled ? 'bg-[#1F7A54]' : 'bg-[#8E8C84]'
+            className={`inline-block w-1.5 h-1.5 rounded-full ${autoOcrEnabled ? 'bg-[#1A6B4A]' : 'bg-[#8E8B82]'
               }`}
           />
           <span>{autoOcrEnabled ? 'Auto-OCR Active' : 'Auto-OCR Off'}</span>
@@ -101,21 +101,21 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <button
             type="button"
             onClick={() => openUpgradeModal()}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#F0EFEB] hover:bg-[#ECEAE2] border border-[#E6E4DF] rounded-full text-[11px] font-semibold text-[#1B1B1B] transition-colors tabular-nums"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#EFECE4] hover:bg-[#E5E1D6] border border-[#E2DFD6] rounded-full text-[11px] font-mono font-semibold text-[#171614] transition-colors tabular-nums"
             title="Guest quotas reset daily · Click to link email"
           >
             <span
-              className={`inline-block w-1.5 h-1.5 rounded-full ${authStatus === 'ready' ? 'bg-[#1F7A54]' : authStatus === 'loading' ? 'bg-[#F4A938]' : 'bg-[#DC2626]'
+              className={`inline-block w-1.5 h-1.5 rounded-full ${authStatus === 'ready' ? 'bg-[#1A6B4A]' : authStatus === 'loading' ? 'bg-[#A15C07]' : 'bg-[#B91C1C]'
                 }`}
             />
             <span>
-              Guest Mode ({chatsUsed}/{chatsLimit})
+              Guest ({chatsUsed}/{chatsLimit})
             </span>
           </button>
         ) : (
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#85CDAE]/20 border border-[#85CDAE]/50 rounded-full text-[11px] font-semibold text-[#1B1B1B]">
-            <Sparkles className="w-3 h-3 text-[#1F7A54]" />
-            <span>{user?.email || 'Linked Account'}</span>
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#EEF7F2] border border-[#B8DFCA] rounded-full text-[11px] font-semibold text-[#1A6B4A]">
+            <Sparkles className="w-3 h-3 text-[#1A6B4A]" />
+            <span className="truncate max-w-[160px]">{user?.email || 'Linked Account'}</span>
           </div>
         )}
 
@@ -123,11 +123,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           href="/workspace/activity"
           aria-label="Recent Activity & Queue"
           title="Recent Activity & Live Job Queue"
-          className="relative p-2 rounded-xl text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#F0EFEB] transition-colors"
+          className="relative p-2 rounded-xl text-[#525049] hover:text-[#171614] hover:bg-[#EFECE4] transition-colors"
         >
           <Bell className="w-4 h-4" />
           {activeJobs > 0 && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF5A45] ring-2 ring-[#FAF9F5]" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#C93B26] ring-2 ring-[#FAF9F5]" />
           )}
         </Link>
 
@@ -136,8 +136,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={onToggleInspector}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-xl border transition-colors ${isInspectorOpen
-              ? 'bg-[#1B1B1B] text-white border-[#1B1B1B]'
-              : 'bg-white text-[#5C5B56] hover:text-[#1B1B1B] border-[#E6E4DF] hover:bg-[#F0EFEB]'
+              ? 'bg-[#171614] text-white border-[#171614]'
+              : 'bg-white text-[#525049] hover:text-[#171614] border-[#E2DFD6] hover:bg-[#EFECE4]'
               }`}
             aria-label={isInspectorOpen ? 'Close Inspector aside' : 'Open Inspector aside'}
             aria-expanded={isInspectorOpen}
@@ -152,7 +152,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           type="button"
           onClick={() => openUpgradeModal()}
           title={isGuest ? 'Upgrade & Save Workspace' : 'Workspace Account'}
-          className="w-8 h-8 rounded-full bg-[#1B1B1B] text-white flex items-center justify-center font-heading font-bold text-xs shrink-0 hover:bg-[#FF5A45] transition-colors"
+          className="w-8 h-8 rounded-full bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs shrink-0 hover:bg-[#C93B26] transition-colors"
         >
           {user?.email ? user.email.slice(0, 2).toUpperCase() : 'G'}
         </button>

@@ -283,11 +283,17 @@ export const ExcelClient: React.FC = () => {
             type="button"
             onClick={handleStartAnalysis}
             disabled={!selectedDocId || analyzing}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+            title={!selectedDocId ? 'Upload or pick an XLSX/CSV workbook first' : 'Run deterministic spreadsheet audit'}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#171614] hover:bg-black text-white text-xs font-semibold disabled:opacity-45 transition-colors"
           >
-            {analyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 text-[#FF5A45] fill-current" />}
+            {analyzing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 text-[#C93B26] fill-current" />}
             <span>{analyzing ? 'Analyzing...' : 'Run Analysis'}</span>
           </button>
+          {!selectedDocId && (
+            <span className="text-[11px] text-[#525049]">
+              Choose or upload an XLSX/CSV file to inspect.
+            </span>
+          )}
 
           {quotas && (
             <span className="text-[11px] font-mono text-[#5C5B56] bg-[#F0EFEB] px-3 py-1.5 rounded-full">

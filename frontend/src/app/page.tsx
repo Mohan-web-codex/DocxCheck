@@ -250,14 +250,14 @@ export default function LandingPage() {
         </Link>
       </header>
 
-      {/* Hero Section with Soft Warm Glow & Interactive Workspace Preview */}
-      <section className="hero-peach-glow pt-14 pb-20 px-6 lg:px-12">
+      {/* Hero Section */}
+      <section className="bg-[#FAF9F5] pt-14 pb-20 px-6 lg:px-12">
         <div className="max-w-5xl mx-auto text-center space-y-6">
           <motion.h1
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="text-4xl sm:text-5xl lg:text-[56px] font-heading font-bold tracking-tight text-[#1B1B1B] leading-[1.08]"
+            transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
+            className="text-4xl sm:text-5xl lg:text-[58px] font-display font-semibold tracking-tight text-[#171614] leading-[1.06]"
           >
             Make every document
             <br />
@@ -265,21 +265,21 @@ export default function LandingPage() {
           </motion.h1>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
+            transition={{ duration: 0.28, delay: 0.06, ease: [0.2, 0.8, 0.2, 1] }}
             className="flex flex-wrap items-center justify-center gap-3 pt-1"
           >
             <Link
               href="/workspace"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-sm font-semibold shadow-sm transition-all hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#171614] hover:bg-black text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
             >
               <span>Open Workspace</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a
               href="#capabilities"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-[#F6F5F0] text-[#1B1B1B] border border-[#E6E4DF] text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-[#F4F2EC] text-[#171614] border border-[#E2DFD6] text-sm font-semibold transition-colors"
             >
               <span>Explore Capabilities</span>
             </a>

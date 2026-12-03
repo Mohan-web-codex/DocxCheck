@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import { FileText, UploadCloud, ShieldCheck, ChevronLeft, ChevronRight, BookmarkCheck, X } from 'lucide-react';
+import Link from 'next/link';
+import { FileText, UploadCloud, ShieldCheck, ChevronLeft, ChevronRight, BookmarkCheck, X, ArrowRight } from 'lucide-react';
 import { useTextSelection } from '../../hooks/useTextSelection';
 import { FloatingActionMenu } from './FloatingActionMenu';
 import { DocumentRecord, VerifiedCitation } from '@/lib/api';
@@ -106,14 +107,14 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       )}
 
       {/* Viewer Header */}
-      <div className="h-12 bg-surface border-b border-border-default px-4 flex items-center justify-between shrink-0">
+      <div className="h-12 bg-white border-b border-[#E2DFD6] px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <FileText className="w-4 h-4 text-primary shrink-0" />
-          <span className="text-xs font-heading font-semibold text-text-main truncate max-w-[240px]">
-            {activeDoc ? activeDoc.title : 'No Document Loaded'}
+          <FileText className="w-4 h-4 text-[#C93B26] shrink-0" />
+          <span className="text-sm font-display font-semibold text-[#171614] truncate max-w-[260px]">
+            {activeDoc ? activeDoc.title : 'Document Reader'}
           </span>
           {activeDoc && (
-            <span className="text-[11px] px-2 py-0.5 bg-surface-subtle text-text-muted rounded-md font-mono tabular-nums border border-border-subtle">
+            <span className="text-[11px] px-2 py-0.5 bg-[#F4F2EC] text-[#525049] rounded-md font-mono tabular-nums border border-[#E2DFD6]">
               Page {currentPage} / {totalPages}
             </span>
           )}
@@ -129,7 +130,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 setCurrentPage(next);
                 pageRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="p-1.5 text-text-muted hover:text-text-main hover:bg-surface-subtle rounded disabled:opacity-40"
+              className="p-1.5 text-[#525049] hover:text-[#171614] hover:bg-[#EFECE4] rounded disabled:opacity-40"
               aria-label="Previous page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -142,7 +143,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                 setCurrentPage(next);
                 pageRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="p-1.5 text-text-muted hover:text-text-main hover:bg-surface-subtle rounded disabled:opacity-40"
+              className="p-1.5 text-[#525049] hover:text-[#171614] hover:bg-[#EFECE4] rounded disabled:opacity-40"
               aria-label="Next page"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -153,15 +154,15 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
       {/* Active Citation Highlight Banner */}
       {highlightedCitation && (
-        <div className="bg-violet/10 border-b border-violet/30 px-4 py-2.5 flex items-start justify-between gap-2 text-xs shrink-0">
+        <div className="bg-[#EFF6FF] border-b border-[#BFDBFE] px-4 py-2.5 flex items-start justify-between gap-2 text-xs shrink-0">
           <div className="flex items-start gap-2 min-w-0">
-            <BookmarkCheck className="w-4 h-4 text-info shrink-0 mt-0.5" />
+            <BookmarkCheck className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <div className="font-semibold text-text-main">
-                Citation [{highlightedCitation.index}] · Page {highlightedCitation.page}
+              <div className="font-semibold text-[#171614]">
+                Citation [{highlightedCitation.index}] &middot; Page {highlightedCitation.page}
                 {highlightedCitation.section ? ` · ${highlightedCitation.section}` : ''}
               </div>
-              <p className="text-[11px] text-text-muted line-clamp-2 mt-0.5 italic">
+              <p className="text-[11px] text-[#525049] line-clamp-2 mt-0.5 italic">
                 &ldquo;{highlightedCitation.excerpt}&rdquo;
               </p>
             </div>
@@ -170,7 +171,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
             <button
               type="button"
               onClick={onClearHighlight}
-              className="p-1 text-text-muted hover:text-text-main rounded"
+              className="p-1 text-[#525049] hover:text-[#171614] rounded"
               aria-label="Dismiss citation highlight"
             >
               <X className="w-3.5 h-3.5" />
@@ -182,13 +183,17 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
       {/* Document Viewport */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-auto p-4 flex flex-col items-center relative select-text space-y-4"
+        style={{
+          backgroundImage: 'radial-gradient(#DCD7CA 1px, transparent 1px)',
+          backgroundSize: '20px 20px',
+        }}
+        className="flex-1 overflow-auto p-4 sm:p-6 flex flex-col items-center relative select-text space-y-4 bg-[#F7F6F2]"
       >
         <input
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+          accept=".pdf,.docx,.xlsx,.csv,.txt,.md,.png,.jpg,.jpeg,.webp"
           className="hidden"
           onChange={(e) => {
             if (e.target.files?.length && onUploadFiles) {
@@ -208,17 +213,17 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   ref={(el) => {
                     pageRefs.current[p.pageNumber] = el;
                   }}
-                  className={`bg-surface rounded-xl border p-6 shadow-xs transition-all ${
+                  className={`bg-white rounded-2xl border p-6 transition-colors ${
                     isHighlightedPage
-                      ? 'border-violet ring-2 ring-violet/30'
-                      : 'border-border-default'
+                      ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/20'
+                      : 'border-[#E2DFD6]'
                   }`}
                 >
-                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-border-subtle text-[11px] font-mono text-text-muted">
+                  <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#ECE9E0] text-[11px] font-mono text-[#525049] tabular-nums">
                     <span>PAGE {p.pageNumber}</span>
                     <span>{p.charCount || p.rawText?.length || 0} chars</span>
                   </div>
-                  <div className="text-xs leading-relaxed text-text-main whitespace-pre-wrap font-sans">
+                  <div className="text-xs leading-relaxed text-[#171614] whitespace-pre-wrap font-sans">
                     {p.rawText || '(Empty page)'}
                   </div>
                 </div>
@@ -228,41 +233,64 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
         ) : localPreviewUrl ? (
           <iframe
             src={`${localPreviewUrl}#page=${currentPage}&toolbar=0`}
-            className="w-full h-full bg-white rounded-xl shadow-sm border border-border-default min-h-[540px]"
+            className="w-full h-full bg-white rounded-2xl border border-[#E2DFD6] min-h-[540px]"
             title={activeDoc?.title || 'Document Preview'}
           />
         ) : activeDoc ? (
-          <div className="m-auto text-center p-8 bg-surface border border-border-default rounded-[22px] max-w-sm shadow-xs space-y-2">
-            <FileText className="w-10 h-10 text-primary mx-auto opacity-80" />
-            <div className="text-sm font-heading font-semibold text-text-main">
+          <div className="m-auto text-center p-8 bg-white border border-[#E2DFD6] rounded-2xl max-w-sm space-y-2.5">
+            <FileText className="w-10 h-10 text-[#C93B26] mx-auto opacity-85" />
+            <div className="text-base font-display font-semibold text-[#171614]">
               {activeDoc.title}
             </div>
-            <p className="text-xs text-text-muted">
-              Extracted text pages are not yet populated or extraction is in progress.
+            <p className="text-xs text-[#525049] leading-relaxed">
+              Extracted text pages are still being indexed or queued for Auto-OCR. Check{' '}
+              <Link href="/workspace/activity" className="underline font-semibold text-[#C93B26]">
+                Recent Activity
+              </Link>
+              .
             </p>
           </div>
         ) : (
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            className="m-auto text-center p-8 border-2 border-dashed border-border-default hover:border-primary/60 rounded-[22px] max-w-md bg-surface cursor-pointer transition-colors space-y-3"
-          >
-            <div className="w-12 h-12 rounded-2xl bg-primary-soft text-primary flex items-center justify-center mx-auto">
-              <UploadCloud className="w-6 h-6" />
+          <div className="m-auto w-full max-w-md bg-white border border-[#E2DFD6] rounded-2xl p-6 sm:p-8 text-center space-y-5">
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="rounded-xl border border-dashed border-[#D2CEC2] hover:border-[#C93B26] bg-[#FAF9F5] p-6 cursor-pointer transition-colors space-y-3"
+            >
+              <div className="w-11 h-11 rounded-xl bg-[#FCEEED] border border-[#F5C2BA] text-[#C93B26] flex items-center justify-center mx-auto">
+                <UploadCloud className="w-5 h-5" />
+              </div>
+              <div className="text-base font-display font-semibold text-[#171614]">
+                Drop files here to read &amp; ask
+              </div>
+              <p className="text-[11px] font-mono text-[#525049]">
+                PDF &middot; DOCX &middot; XLSX &middot; CSV &middot; TXT &middot; MD &middot; PNG/JPG (Auto-OCR)
+              </p>
             </div>
-            <div className="text-sm font-heading font-semibold text-text-main">
-              Drop PDF, DOCX, or TXT files here
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="px-3.5 py-1.5 rounded-lg bg-[#C93B26] hover:bg-[#A92E1C] text-white font-semibold transition-colors"
+              >
+                Upload Document
+              </button>
+              <Link
+                href="/workspace/library"
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#F4F2EC] hover:bg-[#EAE6DC] border border-[#E2DFD6] text-[#171614] font-semibold transition-colors"
+              >
+                <span>Open Library</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-            <p className="text-xs text-text-muted">
-              Upload one or multiple files into your isolated workspace to unlock grounded Ask Doc Q&amp;A, AI Signals, and Source Trace.
-            </p>
           </div>
         )}
 

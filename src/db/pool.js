@@ -23,20 +23,31 @@ function dualStackLookup(hostname, options, callback) {
   const cached = hostCache.get(hostname);
   if (cached && (Date.now() - cached.cachedAt) < HOST_CACHE_TTL_MS) {
     if (options && options.all) {
-      return callback(null, [{ address: cached.address, family: cached.family }]);
+      return callback(null, cached.allList || [{ address: cached.address, family: cached.family }]);
     }
     return callback(null, cached.address, cached.family);
   }
 
   const resolveOnce = (attempt) => {
-    dns.lookup(hostname, options, (err, address, family) => {
-      if (!err && address) {
-        if (Array.isArray(address) && address.length > 0) {
-          hostCache.set(hostname, { address: address[0].address, family: address[0].family, cachedAt: Date.now() });
-        } else if (typeof address === 'string') {
-          hostCache.set(hostname, { address, family: family || 4, cachedAt: Date.now() });
+    // Request all records so direct IPv4 is always prioritized over NAT64 (64:ff9b::)
+    const lookupOpts =
+      options && (options.family === 4 || options.family === 6)
+        ? { family: options.family, all: true }
+        : { all: true };
+    dns.lookup(hostname, lookupOpts, (err, records) => {
+      if (!err && Array.isArray(records) && records.length > 0) {
+        const sorted = [...records].sort((a, b) => (a.family === 4 ? -1 : 1) - (b.family === 4 ? -1 : 1));
+        const primary = sorted[0];
+        hostCache.set(hostname, {
+          address: primary.address,
+          family: primary.family,
+          allList: sorted,
+          cachedAt: Date.now(),
+        });
+        if (options && options.all) {
+          return callback(null, sorted);
         }
-        return callback(null, address, family);
+        return callback(null, primary.address, primary.family);
       }
 
       if (attempt < 3) {
@@ -46,12 +57,12 @@ function dualStackLookup(hostname, options, callback) {
       // Fall back to last known good address on transient DNS outage
       if (cached) {
         if (options && options.all) {
-          return callback(null, [{ address: cached.address, family: cached.family }]);
+          return callback(null, cached.allList || [{ address: cached.address, family: cached.family }]);
         }
         return callback(null, cached.address, cached.family);
       }
 
-      return callback(err, address, family);
+      return callback(err, null, undefined);
     });
   };
 
@@ -125,7 +136,7 @@ function getPool() {
       poolInstance = new Pool({
         connectionString: normalizePoolConnectionString(process.env.DATABASE_URL),
         ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
-        max: parseInt(process.env.DB_POOL_MAX || '10', 10),
+        max: parseInt(process.env.DB_POOL_MAX || (process.env.NODE_ENV === 'test' ? '3' : '5'), 10),
         connectionTimeoutMillis: 15000,
         idleTimeoutMillis: 10000,
         statement_timeout: 30000,
@@ -133,6 +144,23 @@ function getPool() {
         keepAlive: true,
         keepAliveInitialDelayMillis: 10000,
       });
+
+      const baseQuery = poolInstance.query.bind(poolInstance);
+      poolInstance.query = async (...args) => {
+        try {
+          return await baseQuery(...args);
+        } catch (err) {
+          const msg = String(err?.message || '');
+          const isTransientDrop =
+            err?.code === 'ECONNRESET' ||
+            err?.code === 'EPIPE' ||
+            /Connection terminated/i.test(msg);
+          if (isTransientDrop) {
+            return await baseQuery(...args);
+          }
+          throw err;
+        }
+      };
 
       poolInstance.on('error', (err) => {
         console.error('[DB POOL ERROR] Unexpected client error:', err.message);

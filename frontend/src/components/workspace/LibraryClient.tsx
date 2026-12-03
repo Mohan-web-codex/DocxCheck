@@ -131,14 +131,14 @@ export const LibraryClient: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl sm:text-3xl font-heading font-bold text-[#1B1B1B] tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-display font-semibold text-[#171614] tracking-tight">
               My Documents
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#85CDAE]/25 border border-[#85CDAE]/60 text-xs font-semibold text-[#1B1B1B] tabular-nums">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#EEF7F2] border border-[#B8DFCA] text-xs font-mono font-semibold text-[#1A6B4A] tabular-nums">
               {documents.length} {documents.length === 1 ? 'File' : 'Files'}
             </span>
           </div>
-          <p className="text-xs text-[#5C5B56] mt-1">
+          <p className="text-xs text-[#525049] mt-1">
             Isolated workspace storage with magic-byte validation, SHA-256 verification, and Auto-OCR indexing.
           </p>
         </div>
@@ -148,14 +148,14 @@ export const LibraryClient: React.FC = () => {
             <button
               type="button"
               onClick={() => openUpgradeModal()}
-              className="px-4 py-2 rounded-full bg-[#F6F5F0] hover:bg-[#ECEAE2] border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] tabular-nums"
+              className="px-4 py-2 rounded-full bg-[#F4F2EC] hover:bg-[#EAE6DC] border border-[#E2DFD6] text-xs font-mono font-semibold text-[#171614] tabular-nums"
             >
               Uploads: {uploadsUsed}/{uploadsLimit}
             </button>
           )}
           <Link
             href="/workspace"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold rounded-full shadow-2xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#171614] hover:bg-black text-white text-xs font-semibold rounded-full transition-colors"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Open Ask Doc</span>

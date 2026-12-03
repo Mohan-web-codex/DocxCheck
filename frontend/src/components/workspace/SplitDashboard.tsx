@@ -11,6 +11,7 @@ import {
   GitCompareArrows,
   Languages,
   Loader2,
+  PanelLeft,
   Paperclip,
   Sparkles,
   UploadCloud,
@@ -138,26 +139,30 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
 
   if (viewMode === 'hero') {
     return (
-      <div className="flex-1 w-full hero-peach-glow px-6 py-10 lg:py-14 flex flex-col items-center">
-        <div className="w-full max-w-4xl mx-auto space-y-10">
+      <div className="flex-1 w-full bg-[#FAF9F5] px-4 sm:px-6 py-8 lg:py-12 flex flex-col items-center">
+        <div className="w-full max-w-4xl mx-auto space-y-8">
           {/* Editorial Prompt Hero */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
+            transition={{ duration: 0.2 }}
             className="text-center space-y-3"
           >
-            <h1 className="text-3xl sm:text-5xl font-heading font-bold tracking-tight text-[#1B1B1B]">
-              Ask your documents <span className="text-[#FF5A45]">anything.</span>
+            <h1 className="text-3xl sm:text-5xl font-display font-semibold tracking-tight text-[#171614]">
+              Ask your documents <span className="text-[#C93B26] italic font-normal">anything.</span>
             </h1>
+            <p className="text-sm text-[#525049] max-w-xl mx-auto">
+              Every answer verifies uploaded sources first, cites exact pages &amp; sections, and refuses clearly when evidence is absent.
+            </p>
             {documents.length > 0 && (
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setViewMode('split')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E4DF] text-xs font-semibold text-[#1B1B1B] hover:border-[#FF5A45] transition-colors shadow-2xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E2DFD6] text-xs font-semibold text-[#171614] hover:border-[#C93B26] transition-colors"
                 >
-                  <span>Open Split Document Reader ({documents.length} indexed)</span>
+                  <PanelLeft className="w-3.5 h-3.5 text-[#C93B26]" />
+                  <span>Open Split Reader ({documents.length} indexed)</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -166,9 +171,9 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
 
           {/* Unified Prompt Composer + Dropzone Card */}
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.06 }}
+            transition={{ duration: 0.22, delay: 0.04 }}
             onDragOver={(e) => {
               e.preventDefault();
               setIsDraggingHero(true);
@@ -179,8 +184,8 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               setIsDraggingHero(false);
               if (e.dataTransfer.files?.length) handleUploadFiles(e.dataTransfer.files);
             }}
-            className={`editorial-card p-3 sm:p-4 max-w-2xl mx-auto transition-all ${
-              isDraggingHero ? 'ring-2 ring-[#FF5A45] border-[#FF5A45]' : ''
+            className={`editorial-card p-3.5 sm:p-4 max-w-2xl mx-auto transition-colors ${
+              isDraggingHero ? 'ring-2 ring-[#C93B26] border-[#C93B26]' : ''
             }`}
           >
             <input
@@ -197,33 +202,33 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               }}
             />
 
-            {/* Attached Document Chips Strip (Aqua/Mint soft tint matching Figma) */}
+            {/* Attached Document Chips Strip */}
             {visibleChips.length > 0 && (
-              <div className="px-3 py-2.5 rounded-2xl bg-[#E3F3F7]/75 border border-[#C6E5EE] mb-3 flex flex-wrap items-center gap-2">
+              <div className="px-3 py-2.5 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] mb-3 flex flex-wrap items-center gap-2">
                 {visibleChips.map((doc) => (
                   <div
                     key={doc.id}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#D4E9EF] text-xs font-medium text-[#1B1B1B] shadow-2xs"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E2DFD6] text-xs font-medium text-[#171614]"
                   >
-                    <FileText className="w-3.5 h-3.5 text-[#FF5A45] shrink-0" />
+                    <FileText className="w-3.5 h-3.5 text-[#C93B26] shrink-0" />
                     <button
                       type="button"
                       onClick={() => {
                         setActiveDocumentId(doc.id);
                         setViewMode('split');
                       }}
-                      className="truncate max-w-[200px] hover:text-[#FF5A45] transition-colors"
+                      className="truncate max-w-[200px] hover:text-[#C93B26] transition-colors"
                     >
                       {doc.title}
                     </button>
-                    <span className="text-[11px] text-[#5C5B56] tabular-nums">
+                    <span className="text-[11px] text-[#525049] font-mono tabular-nums">
                       ({doc.currentVersion?.pageCount || 1} pgs)
                     </span>
                     <button
                       type="button"
                       onClick={() => setExcludedChipIds((prev) => [...prev, doc.id])}
                       aria-label={`Hide ${doc.title}`}
-                      className="text-[#7A7870] hover:text-[#1B1B1B] ml-0.5"
+                      className="text-[#525049] hover:text-[#171614] ml-0.5"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -238,15 +243,15 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
                 {uploadStates.map((u, idx) => (
                   <div
                     key={idx}
-                    className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between text-xs"
+                    className="px-3.5 py-2 rounded-xl bg-[#FAF9F5] border border-[#E2DFD6] flex items-center justify-between text-xs"
                   >
-                    <span className="font-semibold text-[#1B1B1B] truncate">{u.name}</span>
+                    <span className="font-semibold text-[#171614] truncate">{u.name}</span>
                     {u.error ? (
-                      <span className="text-[#C63623]">{u.error}</span>
+                      <span className="text-[#C93B26]">{u.error}</span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[#FF5A45]">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[#C93B26] tabular-nums">
                         {u.stage === 'completed' ? (
-                          <CheckCircle2 className="w-3.5 h-3.5 text-[#1F7A54]" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A]" />
                         ) : (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         )}
@@ -261,12 +266,12 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
             {/* Composer Input Bar */}
             <form
               onSubmit={handleHeroSubmit}
-              className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white border border-[#E6E4DF] rounded-2xl px-3 py-2.5 shadow-2xs"
+              className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white border border-[#E2DFD6] rounded-xl px-3 py-2.5 focus-within:border-[#171614] transition-colors"
             >
               <button
                 type="button"
                 onClick={() => heroFileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F0EFEB] hover:bg-[#ECEAE2] text-xs font-semibold text-[#1B1B1B] transition-colors shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFECE4] hover:bg-[#E5E1D6] text-xs font-semibold text-[#171614] transition-colors shrink-0 self-start sm:self-auto"
               >
                 <Paperclip className="w-3.5 h-3.5" />
                 <span>Attach</span>
@@ -277,13 +282,14 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
                 value={heroPrompt}
                 onChange={(e) => setHeroPrompt(e.target.value)}
                 placeholder="Ask anything about your documents..."
-                className="flex-1 bg-transparent text-sm text-[#1B1B1B] placeholder:text-[#8E8C84] focus:outline-none px-1 py-1"
+                className="flex-1 bg-transparent text-sm text-[#171614] placeholder:text-[#525049]/70 focus:outline-none px-1 py-1"
               />
 
               <button
                 type="submit"
                 disabled={!heroPrompt.trim() || authStatus !== 'ready'}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] disabled:opacity-50 text-white text-xs font-semibold shadow-sm transition-colors shrink-0"
+                title={!heroPrompt.trim() ? 'Type a question first' : 'Ask Doc'}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors shrink-0"
               >
                 <span>Ask Doc</span>
                 <ArrowUp className="w-3.5 h-3.5" />
@@ -291,25 +297,25 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
             </form>
 
             {/* Dropzone Footer inside Composer Card */}
-            <div className="pt-3 pb-1 flex flex-wrap items-center justify-center gap-2 text-xs text-[#5C5B56]">
-              <UploadCloud className="w-4 h-4 text-[#5C5B56]" />
-              <span>Drop your documents here or</span>
+            <div className="pt-3 pb-1 flex flex-wrap items-center justify-center gap-2 text-xs text-[#525049]">
+              <UploadCloud className="w-4 h-4 text-[#525049]" />
+              <span>Drop PDF, DOCX, XLSX, TXT, or scans here or</span>
               <button
                 type="button"
                 onClick={() => heroFileInputRef.current?.click()}
-                className="underline font-semibold text-[#1B1B1B] hover:text-[#FF5A45]"
+                className="underline font-semibold text-[#171614] hover:text-[#C93B26]"
               >
                 browse files
               </button>
-              <span className="text-[11px] text-[#7A7870] tabular-nums">
-                ({quotas?.remaining?.uploads ?? '-'} / {quotas?.policy?.maxUploadsPerDay ?? 3} uploads left today)
+              <span className="text-[11px] font-mono text-[#525049] tabular-nums">
+                ({quotas?.remaining?.uploads ?? '-'} / {quotas?.policy?.maxUploadsPerDay ?? 3} uploads left)
               </span>
             </div>
           </motion.div>
 
-          {/* Explore with Ask Doc — 3 Feature Cards matching Html -> Body.png */}
-          <div className="space-y-4 pt-2">
-            <h2 className="text-[18px] font-heading font-bold text-[#1B1B1B] tracking-tight">
+          {/* Explore with Ask Doc — 3 Crisp Action Cards */}
+          <div className="space-y-4 pt-1">
+            <h2 className="text-xl font-display font-semibold text-[#171614] tracking-tight">
               Explore with Ask Doc
             </h2>
 
@@ -317,40 +323,39 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 1: Compare */}
               <Link
                 href="/workspace/compare"
-                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#FFE5DB]/55" />
-                <div className="relative space-y-4">
+                <div className="space-y-3.5">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]/15 text-[#FF5A45] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#FCEEED] border border-[#F5C2BA] text-[#C93B26] flex items-center justify-center shrink-0">
                       <GitCompareArrows className="w-4 h-4" />
                     </span>
-                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-base font-display font-semibold text-[#171614]">
                       Compare Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2.5">
-                    <div className="text-[11px] font-medium text-[#5C5B56] flex items-center gap-1.5">
-                      <span className="font-mono text-[#7A7870]">⇄</span>
-                      <span>v3 vs v4 Draft</span>
+                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-2">
+                    <div className="text-[11px] font-medium text-[#525049] flex items-center gap-1.5">
+                      <span className="font-mono text-[#525049]">&harr;</span>
+                      <span>Exact, Semantic &amp; Version Diff</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="p-2 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
-                        <div className="h-1.5 w-3/4 rounded bg-[#E6E4DF]" />
-                        <div className="h-2 w-full rounded bg-[#FF5A45]/25" />
-                        <div className="h-1.5 w-2/3 rounded bg-[#E6E4DF]" />
+                      <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1.5">
+                        <div className="h-1.5 w-3/4 rounded bg-[#E2DFD6]" />
+                        <div className="h-2 w-full rounded bg-[#F5C2BA]" />
+                        <div className="h-1.5 w-2/3 rounded bg-[#E2DFD6]" />
                       </div>
-                      <div className="p-2 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
-                        <div className="h-1.5 w-3/4 rounded bg-[#E6E4DF]" />
-                        <div className="h-2 w-full rounded bg-[#D9381E]" />
-                        <div className="h-1.5 w-1/2 rounded bg-[#E6E4DF]" />
+                      <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1.5">
+                        <div className="h-1.5 w-3/4 rounded bg-[#E2DFD6]" />
+                        <div className="h-2 w-full rounded bg-[#C93B26]" />
+                        <div className="h-1.5 w-1/2 rounded bg-[#E2DFD6]" />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="relative text-xs font-semibold text-[#C63623] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#C93B26] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore comparison</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -359,39 +364,38 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 2: Translate */}
               <Link
                 href="/workspace/summarize-translate?mode=translate"
-                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#ECEAE2]/65" />
-                <div className="relative space-y-4">
+                <div className="space-y-3.5">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#EAE8E1] text-[#1B1B1B] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
                       <Languages className="w-4 h-4" />
                     </span>
-                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-base font-display font-semibold text-[#171614]">
                       Translate Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2.5">
-                    <div className="flex items-center justify-between text-[11px] text-[#5C5B56]">
-                      <span>Layout Preserved</span>
+                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-[#525049]">
+                      <span>Glossary &amp; Layout Preserved</span>
                       <span className="inline-flex items-center gap-1 font-mono font-bold">
-                        <span className="px-1.5 py-0.5 rounded bg-white border border-[#E6E4DF] text-[#1B1B1B]">EN</span>
-                        <span>⇄</span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#1B1B1B] text-white">DE</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white border border-[#E2DFD6] text-[#171614]">EN</span>
+                        <span>&harr;</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#171614] text-white">TA</span>
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-white border border-[#ECEAE2] space-y-1.5">
+                    <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#1B1B1B]">Confidentiality Clause</span>
-                        <span className="text-[#1F7A54] font-mono text-[10px]">100% matched</span>
+                        <span className="font-semibold text-[#171614]">Confidentiality Clause</span>
+                        <span className="text-[#1A6B4A] font-mono text-[10px]">100% matched</span>
                       </div>
-                      <div className="h-1.5 w-full rounded bg-[#ECEAE2]" />
+                      <div className="h-1.5 w-full rounded bg-[#E2DFD6]" />
                     </div>
                   </div>
                 </div>
 
-                <div className="relative text-xs font-semibold text-[#1B1B1B] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#1D4ED8] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore translation</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -400,37 +404,35 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 3: Summarize */}
               <Link
                 href="/workspace/summarize-translate?mode=summarize"
-                className="relative overflow-hidden editorial-card p-5 flex flex-col justify-between gap-4 hover:-translate-y-1 hover:shadow-editorial-hover transition-all group"
+                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <span className="pointer-events-none absolute -top-8 -right-8 w-28 h-28 rounded-full bg-[#FEF2E2]/70" />
-                <div className="relative space-y-4">
+                <div className="space-y-3.5">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-[#FDE8D2] text-[#D97706] flex items-center justify-center shrink-0">
+                    <span className="w-9 h-9 rounded-xl bg-[#FDF6E9] border border-[#F0D29C] text-[#A15C07] flex items-center justify-center shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </span>
-                    <span className="text-[15px] font-heading font-bold text-[#1B1B1B]">
+                    <span className="text-base font-display font-semibold text-[#171614]">
                       Summarize Documents
                     </span>
                   </div>
 
-                  <div className="p-3.5 rounded-2xl bg-[#F6F5F0] border border-[#ECEAE2] space-y-2 text-[11px] text-[#1B1B1B]">
-                    <div className="text-[#5C5B56] font-medium">Read time: 2m</div>
+                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-1.5 text-[11px] text-[#171614]">
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
                       <span className="truncate">Grounded page-cited findings</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
-                      <span className="truncate">Extracted key metrics table</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
+                      <span className="truncate">Action items &amp; risk synthesis</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
-                      <span className="truncate">Multi-doc cross synthesis</span>
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
+                      <span className="truncate">1-click Summarize &rarr; Translate</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="relative text-xs font-semibold text-[#D97706] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#A15C07] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore summarization</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -443,14 +445,14 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
   }
 
   return (
-    <div className="flex-1 w-full lg:h-[calc(100vh-64px)] flex flex-col lg:flex-row overflow-hidden">
+    <div className="flex-1 min-h-0 w-full flex flex-col lg:flex-row lg:overflow-hidden">
       {/* Mobile Split Switcher (< lg) */}
-      <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#E6E4DF] flex items-center gap-1.5 shrink-0">
+      <div className="lg:hidden px-4 py-2 bg-[#FAF9F5] border-b border-[#E2DFD6] flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={() => setMobilePane('chat')}
           className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
-            mobilePane === 'chat' ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+            mobilePane === 'chat' ? 'bg-[#171614] text-white' : 'bg-[#EFECE4] text-[#525049]'
           }`}
         >
           Chat &amp; Inspector
@@ -459,7 +461,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
           type="button"
           onClick={() => setMobilePane('document')}
           className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold transition-colors ${
-            mobilePane === 'document' ? 'bg-[#1B1B1B] text-white' : 'bg-[#F0EFEB] text-[#5C5B56]'
+            mobilePane === 'document' ? 'bg-[#171614] text-white' : 'bg-[#EFECE4] text-[#525049]'
           }`}
         >
           Document Reader
@@ -495,7 +497,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
         />
       </div>
 
-      <div className={`${mobilePane === 'chat' ? 'flex' : 'hidden lg:flex'} min-h-0`}>
+      <div className={`${mobilePane === 'chat' ? 'flex' : 'hidden lg:flex'} w-full lg:w-[440px] xl:w-[480px] shrink-0 min-h-0 border-l border-[#E2DFD6]`}>
         <InteractivePanel
           initialPrompt={highlightedPrompt}
           pendingAutoSubmit={pendingAutoSubmit}

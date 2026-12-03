@@ -141,13 +141,15 @@ describe('API Unification & Proxy Configuration Suite', () => {
         const resBlocked = await fetch(`${baseUrl}/healthz`, {
           headers: { Origin: 'https://untrusted-attacker.example.com' },
         });
-        assert.equal(resBlocked.status, 500);
+        assert.equal(resBlocked.status, 403);
         assert.equal(resBlocked.headers.get('access-control-allow-origin'), null);
+        const blockedJson = await resBlocked.json();
+        assert.equal(blockedJson?.error?.code, 'CORS_ORIGIN_DENIED');
 
         const resPort = await fetch(`${baseUrl}/healthz`, {
           headers: { Origin: 'http://localhost:3999' },
         });
-        assert.equal(resPort.status, 500);
+        assert.equal(resPort.status, 403);
 
         const resDefault = await fetch(`${baseUrl}/healthz`, {
           headers: { Origin: 'http://localhost:3000' },

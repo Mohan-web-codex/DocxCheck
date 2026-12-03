@@ -204,15 +204,15 @@ export const SettingsClient: React.FC = () => {
   return (
     <div className="p-6 max-w-5xl mx-auto w-full space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/10 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DFD6] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-[#FF5A45]" />
-            <h1 className="text-2xl font-bold tracking-tight text-[#1B1B1B] font-display">
+            <Settings className="w-5 h-5 text-[#C93B26]" />
+            <h1 className="text-2xl font-semibold tracking-tight text-[#171614] font-display">
               Workspace Settings &amp; Privacy
             </h1>
           </div>
-          <p className="text-xs text-[#1B1B1B]/65 mt-0.5">
+          <p className="text-xs text-[#525049] mt-0.5">
             Configure Default Backend Auto-OCR, language defaults, AI privacy mode, accessibility, and account tier.
           </p>
         </div>
@@ -221,7 +221,7 @@ export const SettingsClient: React.FC = () => {
           type="button"
           onClick={handleSave}
           disabled={saving || loading || !form}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#171614] hover:bg-black text-white text-xs font-semibold disabled:opacity-45"
         >
           {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
           <span>Save Preferences</span>

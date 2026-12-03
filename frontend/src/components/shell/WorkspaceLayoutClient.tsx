@@ -134,14 +134,15 @@ const WorkspaceInnerLayout: React.FC<{ children: React.ReactNode }> = ({ childre
         <div className="flex-1 flex min-h-0 overflow-hidden relative">
           <main
             id="main-content"
-            className="flex-1 flex flex-col bg-[#FAF9F5] overflow-y-auto overflow-x-hidden min-w-0 focus:outline-none"
+            className="flex-1 flex flex-col bg-[#FAF9F5] overflow-y-auto overflow-x-hidden min-w-0 min-h-0 focus:outline-none"
             tabIndex={-1}
             aria-label="Main Work Canvas"
           >
-            <div className="flex-1 flex flex-col min-h-0">{children}</div>
-            <GuestRetentionBanner />
+            <div className="flex-1 flex flex-col min-w-0 min-h-0">{children}</div>
           </main>
         </div>
+
+        <GuestRetentionBanner />
       </div>
 
       <GuestUpgradeModal />

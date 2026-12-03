@@ -268,7 +268,7 @@ export const OnlineEditorPanel: React.FC = () => {
         <div className="w-12 h-12 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
           <PenTool className="w-6 h-6" />
         </div>
-        <h3 className="text-base font-bold text-[#1B1B1B] font-heading">No Documents in Online Editor</h3>
+        <h3 className="text-lg font-semibold text-[#171614] font-display">No Documents in Online Editor</h3>
         <p className="text-xs text-[#5C5B56] max-w-md mx-auto">
           Upload a DOCX, PDF, or text file directly here to begin editing safely—your original v1 file always stays immutable.
         </p>

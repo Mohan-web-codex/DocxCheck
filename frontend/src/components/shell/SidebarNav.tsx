@@ -131,17 +131,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
   return (
     <aside
-      className={`relative flex flex-col bg-[#F6F5F0] border-r border-[#E6E4DF] transition-all duration-200 select-none z-20 shrink-0 ${isCollapsed ? 'w-[68px]' : 'w-[240px]'
+      className={`relative flex flex-col bg-[#F4F2EC] border-r border-[#E2DFD6] transition-all duration-200 select-none z-20 shrink-0 ${isCollapsed ? 'w-[68px]' : 'w-[248px]'
         }`}
       aria-label="Primary Navigation"
     >
       {/* Brand Header */}
-      <div className="flex flex-col border-b border-[#ECEAE2] px-3.5 h-[64px] justify-center">
+      <div className="flex flex-col border-b border-[#ECE9E0] px-3.5 h-[64px] justify-center">
         {isCollapsed ? (
           <div className="flex items-center justify-center">
             <Link
               href="/"
-              className="w-9 h-9 rounded-xl bg-[#1B1B1B] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider hover:bg-[#FF5A45] transition-colors"
+              className="w-9 h-9 rounded-xl bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider hover:bg-[#C93B26] transition-colors"
               title="DocxCheck Home"
             >
               DX
@@ -150,14 +150,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         ) : (
           <div className="flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-              <div className="w-8 h-8 rounded-xl bg-[#1B1B1B] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider shrink-0 shadow-xs group-hover:bg-[#FF5A45] transition-colors">
+              <div className="w-8 h-8 rounded-xl bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider shrink-0 group-hover:bg-[#C93B26] transition-colors">
                 DX
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-heading font-bold text-[#1B1B1B] leading-tight">
+                <div className="text-sm font-heading font-bold text-[#171614] leading-tight">
                   DocxCheck
                 </div>
-                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#5C5B56] truncate">
+                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#525049] truncate">
                   {isGuest ? 'DOC INTELLIGENCE' : workspaceTitle}
                 </div>
               </div>
@@ -166,7 +166,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1 rounded-lg text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#ECEAE2]/70 transition-colors"
+              className="p-1 rounded-lg text-[#525049] hover:text-[#171614] hover:bg-[#E2DFD6]/60 transition-colors shrink-0"
               aria-label="Collapse sidebar"
               title="Collapse sidebar ([)"
             >
@@ -177,11 +177,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       </div>
 
       {/* Navigation Groups */}
-      <nav className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto" aria-label="Main Navigation">
+      <nav className="flex-1 px-2.5 py-3 space-y-4 overflow-y-auto overflow-x-hidden" aria-label="Main Navigation">
         {NAV_GROUPS.map((group) => (
           <div key={group.title} className="space-y-1">
             {!isCollapsed && (
-              <div className="px-2.5 pt-1 pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#7A7870]">
+              <div className="px-2.5 pt-1 pb-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[#525049]">
                 {group.title}
               </div>
             )}
@@ -207,32 +207,32 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   }}
                   className={`relative w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] font-medium transition-colors text-left group ${isActive
                     ? 'text-white font-semibold'
-                    : 'text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#ECEAE2]/65'
+                    : 'text-[#525049] hover:text-[#171614] hover:bg-[#EAE6DC]'
                     }`}
                   aria-current={isActive ? 'page' : undefined}
-                  title={isCollapsed ? `${item.label} — ${item.description}` : undefined}
+                  title={isCollapsed ? `${item.label} — ${item.description}` : item.label}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-                      className="absolute inset-0 rounded-xl bg-[#1B1B1B] shadow-xs z-0"
+                      className="absolute inset-0 rounded-xl bg-[#171614] z-0"
                     />
                   )}
 
                   <Icon
-                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#5C5B56] group-hover:text-[#1B1B1B]'
+                    className={`relative z-10 w-4 h-4 shrink-0 transition-colors ${isActive ? 'text-white' : 'text-[#525049] group-hover:text-[#171614]'
                       }`}
                   />
 
                   {!isCollapsed && (
-                    <div className="relative z-10 flex items-center justify-between flex-1 min-w-0">
-                      <span className="truncate">{item.label}</span>
+                    <div className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0">
+                      <span className="whitespace-nowrap">{item.label}</span>
                       {liveBadge && (
                         <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-semibold tabular-nums ${isActive
+                          className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono font-semibold tabular-nums shrink-0 ${isActive
                             ? 'bg-white/20 text-white'
-                            : 'bg-white text-[#5C5B56] border border-[#E6E4DF]'
+                            : 'bg-white text-[#525049] border border-[#E2DFD6]'
                             }`}
                         >
                           {liveBadge}
@@ -247,13 +247,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         ))}
       </nav>
 
-      {/* Collapsed expand trigger (expanded view matches clean Figma sidebar height) */}
+      {/* Collapsed expand trigger */}
       {isCollapsed && (
-        <div className="p-2 border-t border-[#ECEAE2] flex justify-center">
+        <div className="p-2 border-t border-[#ECE9E0] flex justify-center">
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="p-2 text-[#5C5B56] hover:text-[#1B1B1B] hover:bg-[#ECEAE2]/70 rounded-lg transition-colors"
+            className="p-2 text-[#525049] hover:text-[#171614] hover:bg-[#EAE6DC] rounded-lg transition-colors"
             aria-label="Expand sidebar"
             title="Expand sidebar ([)"
           >

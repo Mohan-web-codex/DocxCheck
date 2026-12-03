@@ -354,14 +354,14 @@ export const ReportsClient: React.FC = () => {
         {/* Right Column: Paper-Style Dossier Preview & 7-Format Export Bar */}
         <div className="lg:col-span-8 min-w-0">
           {selectedReport && p ? (
-            <div className="p-6 sm:p-9 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-7">
+            <div className="p-6 sm:p-9 rounded-2xl bg-white border border-[#E2DFD6] space-y-7">
               {/* Top Dossier Header & 7 Export Buttons */}
-              <div className="space-y-4 pb-5 border-b border-[#ECEAE2]">
+              <div className="space-y-4 pb-5 border-b border-[#ECE9E0]">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-[#FFF0ED] text-[#C63623] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-xl bg-[#FCEEED] text-[#C93B26] flex items-center justify-center shrink-0">
                     <FileCheck className="w-4 h-4" />
                   </span>
-                  <h2 className="text-lg sm:text-xl font-heading font-bold text-[#1B1B1B] tracking-tight">
+                  <h2 className="text-xl sm:text-2xl font-display font-semibold text-[#171614] tracking-tight">
                     {p.title}
                   </h2>
                 </div>

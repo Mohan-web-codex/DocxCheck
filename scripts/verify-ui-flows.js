@@ -38,9 +38,32 @@ function killChildTree(child) {
   }
 }
 
-async function waitForHttp(url, timeoutMs = 30000) {
+async function isPortFreeOnAllInterfaces(port) {
+  const canBind = await new Promise((resolve) => {
+    const probe = net.createServer();
+    probe.once('error', () => resolve(false));
+    probe.listen(port, () => probe.close(() => resolve(true)));
+  });
+  if (!canBind) return false;
+
+  // Also ensure nothing is listening on loopback IPv4/IPv6
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 500);
+    await fetch(`http://127.0.0.1:${port}/healthz`, { signal: controller.signal });
+    clearTimeout(timer);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+async function waitForHttp(url, timeoutMs = 30000, childProc = null, stderrChunks = []) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (childProc && childProc.exitCode !== null) {
+      throw new Error(`Child process exited early (${childProc.exitCode}): ${stderrChunks.join('')}`);
+    }
     try {
       const res = await fetch(url);
       if (res.status > 0) return;
@@ -54,22 +77,16 @@ async function waitForHttp(url, timeoutMs = 30000) {
 
 async function main() {
   // Match next.config.mjs built rewrite default (http://localhost:5000) unless busy
-  let backendPort = 5000;
-  try {
-    await new Promise((resolve, reject) => {
-      const probe = net.createServer();
-      probe.once('error', reject);
-      probe.listen(5000, '127.0.0.1', () => probe.close(resolve));
-    });
-  } catch {
-    backendPort = await getFreePort();
-  }
+  const port5000Free = await isPortFreeOnAllInterfaces(5000);
+  const backendPort = port5000Free ? 5000 : await getFreePort();
   const frontendPort = await getFreePort();
   const backendUrl = `http://127.0.0.1:${backendPort}`;
   const frontendUrl = `http://127.0.0.1:${frontendPort}`;
 
   let backendProc = null;
   let frontendProc = null;
+  const backendStderr = [];
+  const frontendStderr = [];
 
   try {
     console.log(`[UI Verify] Starting Express backend on ${backendUrl}...`);
@@ -85,8 +102,9 @@ async function main() {
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    backendProc.stderr.on('data', (d) => backendStderr.push(d.toString()));
 
-    await waitForHttp(`${backendUrl}/healthz`, 20000);
+    await waitForHttp(`${backendUrl}/healthz`, 20000, backendProc, backendStderr);
     console.log('[UI Verify] Backend /healthz ready.');
 
     console.log(`[UI Verify] Starting Next.js server on ${frontendUrl}...`);
@@ -101,8 +119,9 @@ async function main() {
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    frontendProc.stderr.on('data', (d) => frontendStderr.push(d.toString()));
 
-    await waitForHttp(`${frontendUrl}/`, 25000);
+    await waitForHttp(`${frontendUrl}/`, 25000, frontendProc, frontendStderr);
     console.log('[UI Verify] Next.js server ready.');
 
     // 1. Verify all primary routes return HTTP 200 without Next error boundaries

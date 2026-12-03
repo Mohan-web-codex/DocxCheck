@@ -182,17 +182,17 @@ export const SummarizeTranslateClient: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col bg-canvas">
       {/* Unified Top Bar */}
-      <div className="bg-surface border-b border-border-default px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
+      <div className="bg-white border-b border-[#E2DFD6] px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
         <div>
-          <h1 className="text-lg font-heading font-bold text-text-main tracking-tight">
+          <h1 className="text-xl font-display font-semibold text-[#171614] tracking-tight">
             Summarize &amp; Translate Intelligence
           </h1>
-          <p className="text-xs text-text-muted mt-0.5">
+          <p className="text-xs text-[#525049] mt-0.5">
             Cited synthesis, structure-preserving localization, and one-click multilingual summary handoff.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap items-center gap-1 bg-[#F0EFEB] p-1.5 rounded-full border border-[#E6E4DF]">
+        <div className="inline-flex flex-wrap items-center gap-1 bg-[#EFECE4] p-1 rounded-full border border-[#E2DFD6]">
           {[
             { id: 'summarize' as const, label: 'Summarize', icon: Sparkles },
             { id: 'translate' as const, label: 'Translate Directly', icon: Languages },
@@ -206,14 +206,14 @@ export const SummarizeTranslateClient: React.FC = () => {
                 type="button"
                 onClick={() => handleSelectTab(tab.id)}
                 className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 ${
-                  active ? 'text-white' : 'text-[#5C5B56] hover:text-[#1B1B1B]'
+                  active ? 'text-white' : 'text-[#525049] hover:text-[#171614]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="sum-trans-active-tab"
                     transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-                    className="absolute inset-0 rounded-full bg-[#1B1B1B] shadow-xs z-0"
+                    className="absolute inset-0 rounded-full bg-[#171614] z-0"
                   />
                 )}
                 <Icon className="relative z-10 w-3.5 h-3.5" />
@@ -275,19 +275,26 @@ export const SummarizeTranslateClient: React.FC = () => {
                   ))}
                 </select>
 
-                <button
-                  type="button"
-                  onClick={handleRunSummarizeAndTranslate}
-                  disabled={runningCombined || selectedDocIds.length === 0}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold disabled:opacity-50"
-                >
-                  {runningCombined ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-[#FF5A45]" />
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    onClick={handleRunSummarizeAndTranslate}
+                    disabled={runningCombined || selectedDocIds.length === 0}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#171614] hover:bg-black text-white text-xs font-semibold disabled:opacity-45"
+                  >
+                    {runningCombined ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3.5 h-3.5 text-[#C93B26]" />
+                    )}
+                    <span>{runningCombined ? 'Synthesizing & Translating...' : 'Run Summarize & Translate'}</span>
+                  </button>
+                  {selectedDocIds.length === 0 && (
+                    <span className="text-[11px] text-[#525049]">
+                      Select 1+ documents below to synthesize &amp; translate
+                    </span>
                   )}
-                  <span>{runningCombined ? 'Synthesizing & Translating...' : 'Run Summarize & Translate'}</span>
-                </button>
+                </div>
               </div>
             </div>
 

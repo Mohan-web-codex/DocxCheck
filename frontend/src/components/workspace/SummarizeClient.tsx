@@ -555,13 +555,13 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
               </div>
             </div>
 
-            {/* 5. Coral Primary CTA + Recent Runs */}
+            {/* 5. Primary CTA + Helper + Recent Runs */}
             <div className="space-y-2.5 pt-1">
               <button
                 type="button"
                 onClick={handleGenerateSummary}
                 disabled={isStarting || isPolling || selectedDocIds.length === 0}
-                className="w-full py-3 px-4 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] disabled:opacity-50 text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3 px-4 rounded-xl bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 {isStarting || isPolling ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -570,6 +570,11 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 )}
                 <span>{isPolling ? `Synthesizing (${jobStage || 'processing'})...` : 'Generate Summary'}</span>
               </button>
+              {selectedDocIds.length === 0 && (
+                <p className="text-[11px] text-[#525049] text-center">
+                  Upload or pick at least 1 document above to generate a summary.
+                </p>
+              )}
 
               {isPolling && activeJobId && (
                 <button
