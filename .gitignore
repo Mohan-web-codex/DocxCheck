@@ -54,5 +54,7 @@ Thumbs.db
 
 # Design reference assets (heavy binaries / PNGs) & Tesseract OCR language caches
 frontend/figma-design/
+frontend/designref/
+designref/
 *.fig
 *.traineddata

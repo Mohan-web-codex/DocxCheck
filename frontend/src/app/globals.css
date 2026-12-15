@@ -9,30 +9,38 @@
   --color-surface: #FFFFFF;
   --color-surface-subtle: #F3F0E8;
   --color-border: #E6E2D8;
+  --color-border-strong: #D6D0C2;
   --color-border-subtle: #ECE9E0;
   --color-text: #141413;
   --color-text-muted: #57534E;
   --color-primary: #D9381E;
   --color-primary-hover: #B82E18;
-  --color-primary-soft: #FCEEED;
+  --color-primary-soft: #FDF2F0;
+  --color-primary-border: #F5C6BE;
   --color-mint: #1F6E43;
+  --color-mint-soft: #EEF6F1;
+  --color-mint-border: #C3DFCE;
   --color-amber: #B45309;
+  --color-amber-soft: #FEF6EE;
+  --color-amber-border: #F5D5B8;
   --color-success: #1F6E43;
   --color-warning: #B45309;
   --color-danger: #D9381E;
   --color-info: #3B5978;
+  --color-info-soft: #EFF4F8;
+  --color-info-border: #C5D4E3;
 
   /* Document Comparison Semantic Tokens */
   --color-match-exact: #D9381E;
-  --color-match-exact-bg: #FCEEED;
-  --color-match-exact-border: #F5C2BA;
+  --color-match-exact-bg: #FDF2F0;
+  --color-match-exact-border: #F5C6BE;
 
   --color-match-near: #B45309;
-  --color-match-near-bg: #FDF6E9;
-  --color-match-near-border: #F0D29C;
+  --color-match-near-bg: #FEF6EE;
+  --color-match-near-border: #F5D5B8;
 
   --color-match-semantic: #3B5978;
-  --color-match-semantic-bg: #F0F4F8;
+  --color-match-semantic-bg: #EFF4F8;
   --color-match-semantic-border: #C5D4E3;
 
   /* Disciplined Radii & Hairline Elevation */
