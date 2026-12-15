@@ -139,29 +139,26 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
 
   if (viewMode === 'hero') {
     return (
-      <div className="flex-1 w-full bg-[#FAF9F5] px-4 sm:px-6 py-8 lg:py-12 flex flex-col items-center">
-        <div className="w-full max-w-4xl mx-auto space-y-8">
-          {/* Editorial Prompt Hero */}
+      <div className="flex-1 w-full bg-[#FBF9F5] px-4 sm:px-6 py-5 lg:py-6 flex flex-col items-center">
+        <div className="w-full max-w-4xl mx-auto space-y-5">
+          {/* Editorial Prompt Hero (Exact Figma Html -> Body.png) */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2 }}
-            className="text-center space-y-3"
+            className="text-center space-y-2 pt-2"
           >
-            <h1 className="text-3xl sm:text-5xl font-display font-semibold tracking-tight text-[#171614]">
-              Ask your documents <span className="text-[#C93B26] italic font-normal">anything.</span>
+            <h1 className="text-3xl sm:text-[44px] leading-tight font-display font-semibold tracking-tight text-[#141413]">
+              Ask your documents <span className="text-[#D9381E] italic font-normal">anything.</span>
             </h1>
-            <p className="text-sm text-[#525049] max-w-xl mx-auto">
-              Every answer verifies uploaded sources first, cites exact pages &amp; sections, and refuses clearly when evidence is absent.
-            </p>
             {documents.length > 0 && (
               <div className="pt-1">
                 <button
                   type="button"
                   onClick={() => setViewMode('split')}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E2DFD6] text-xs font-semibold text-[#171614] hover:border-[#C93B26] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E2D8] text-xs font-semibold text-[#141413] hover:border-[#D9381E] transition-colors"
                 >
-                  <PanelLeft className="w-3.5 h-3.5 text-[#C93B26]" />
+                  <PanelLeft className="w-3.5 h-3.5 text-[#D9381E]" />
                   <span>Open Split Reader ({documents.length} indexed)</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
@@ -316,43 +313,43 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               Explore with Ask Doc
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
               {/* Card 1: Compare */}
               <Link
                 href="/workspace/compare"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
+                className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <div className="space-y-3.5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#FCEEED] border border-[#F5C2BA] text-[#C93B26] flex items-center justify-center shrink-0">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#FDF2F0] border border-[#F5C6BE] text-[#D9381E] flex items-center justify-center shrink-0">
                       <GitCompareArrows className="w-4 h-4" />
                     </span>
-                    <span className="text-base font-display font-semibold text-[#171614]">
+                    <span className="text-base font-display font-semibold text-[#141413]">
                       Compare Documents
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-2">
-                    <div className="text-[11px] font-medium text-[#525049] flex items-center gap-1.5">
-                      <span className="font-mono text-[#525049]">&harr;</span>
-                      <span>Exact, Semantic &amp; Version Diff</span>
+                  <div className="p-2.5 rounded-xl bg-[#F3F0E8] border border-[#E6E2D8] space-y-2">
+                    <div className="text-[11px] font-medium text-[#57534E] flex items-center gap-1.5">
+                      <span className="font-mono text-[#57534E]">&harr;</span>
+                      <span>v3 vs v4 Draft</span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1.5">
-                        <div className="h-1.5 w-3/4 rounded bg-[#E2DFD6]" />
-                        <div className="h-2 w-full rounded bg-[#F5C2BA]" />
-                        <div className="h-1.5 w-2/3 rounded bg-[#E2DFD6]" />
+                      <div className="p-2 rounded-lg bg-white border border-[#E6E2D8] space-y-1.5">
+                        <div className="h-1.5 w-3/4 rounded bg-[#E6E2D8]" />
+                        <div className="h-2 w-full rounded bg-[#F5C6BE]" />
+                        <div className="h-1.5 w-2/3 rounded bg-[#E6E2D8]" />
                       </div>
-                      <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1.5">
-                        <div className="h-1.5 w-3/4 rounded bg-[#E2DFD6]" />
-                        <div className="h-2 w-full rounded bg-[#C93B26]" />
-                        <div className="h-1.5 w-1/2 rounded bg-[#E2DFD6]" />
+                      <div className="p-2 rounded-lg bg-white border border-[#E6E2D8] space-y-1.5">
+                        <div className="h-1.5 w-3/4 rounded bg-[#E6E2D8]" />
+                        <div className="h-2 w-full rounded bg-[#D9381E]" />
+                        <div className="h-1.5 w-1/2 rounded bg-[#E6E2D8]" />
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#C93B26] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#D9381E] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore comparison</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -361,38 +358,38 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 2: Translate */}
               <Link
                 href="/workspace/summarize-translate?mode=translate"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
+                className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <div className="space-y-3.5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#1D4ED8] flex items-center justify-center shrink-0">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#EFF4F8] border border-[#C5D4E3] text-[#3B5978] flex items-center justify-center shrink-0">
                       <Languages className="w-4 h-4" />
                     </span>
-                    <span className="text-base font-display font-semibold text-[#171614]">
+                    <span className="text-base font-display font-semibold text-[#141413]">
                       Translate Documents
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-[#525049]">
-                      <span>Glossary &amp; Layout Preserved</span>
+                  <div className="p-2.5 rounded-xl bg-[#F3F0E8] border border-[#E6E2D8] space-y-2">
+                    <div className="flex items-center justify-between text-[11px] text-[#57534E]">
+                      <span>Layout Preserved</span>
                       <span className="inline-flex items-center gap-1 font-mono font-bold">
-                        <span className="px-1.5 py-0.5 rounded bg-white border border-[#E2DFD6] text-[#171614]">EN</span>
+                        <span className="px-1.5 py-0.5 rounded bg-white border border-[#E6E2D8] text-[#141413]">EN</span>
                         <span>&harr;</span>
-                        <span className="px-1.5 py-0.5 rounded bg-[#171614] text-white">TA</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[#141413] text-white">DE</span>
                       </span>
                     </div>
-                    <div className="p-2 rounded-lg bg-white border border-[#E2DFD6] space-y-1">
+                    <div className="p-2 rounded-lg bg-white border border-[#E6E2D8] space-y-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-semibold text-[#171614]">Confidentiality Clause</span>
-                        <span className="text-[#1A6B4A] font-mono text-[10px]">100% matched</span>
+                        <span className="font-semibold text-[#141413]">Vertraulich</span>
+                        <span className="text-[#1F6E43] font-mono text-[10px]">100% matched</span>
                       </div>
-                      <div className="h-1.5 w-full rounded bg-[#E2DFD6]" />
+                      <div className="h-1.5 w-full rounded bg-[#E6E2D8]" />
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#1D4ED8] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#3B5978] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore translation</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
@@ -401,35 +398,32 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               {/* Card 3: Summarize */}
               <Link
                 href="/workspace/summarize-translate?mode=summarize"
-                className="editorial-card p-5 flex flex-col justify-between gap-4 hover:border-[#171614]/40 hover:-translate-y-0.5 transition-all group"
+                className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 hover:-translate-y-0.5 transition-all group"
               >
-                <div className="space-y-3.5">
-                  <div className="flex items-center gap-3">
-                    <span className="w-9 h-9 rounded-xl bg-[#FDF6E9] border border-[#F0D29C] text-[#A15C07] flex items-center justify-center shrink-0">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-8 h-8 rounded-xl bg-[#FEF6EE] border border-[#F5D5B8] text-[#B45309] flex items-center justify-center shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </span>
-                    <span className="text-base font-display font-semibold text-[#171614]">
+                    <span className="text-base font-display font-semibold text-[#141413]">
                       Summarize Documents
                     </span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#F4F2EC] border border-[#E2DFD6] space-y-1.5 text-[11px] text-[#171614]">
+                  <div className="p-2.5 rounded-xl bg-[#F3F0E8] border border-[#E6E2D8] space-y-1.5 text-[11px] text-[#141413]">
+                    <div className="text-[10px] font-mono text-[#57534E]">Read time: 2m</div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
                       <span className="truncate">Grounded page-cited findings</span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
                       <span className="truncate">Action items &amp; risk synthesis</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#1A6B4A] shrink-0" />
-                      <span className="truncate">1-click Summarize &rarr; Translate</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="text-xs font-semibold text-[#A15C07] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-xs font-semibold text-[#B45309] inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform">
                   <span>Explore summarization</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>

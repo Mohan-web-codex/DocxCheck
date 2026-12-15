@@ -6,11 +6,12 @@ import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   Activity,
-  ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
   FileBarChart,
   Files,
   GitCompareArrows,
+  HardDrive,
   Languages,
   LayoutGrid,
   PenTool,
@@ -131,17 +132,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
   return (
     <aside
-      className={`relative flex flex-col bg-[#F4F2EC] border-r border-[#E2DFD6] transition-all duration-200 select-none z-20 shrink-0 ${isCollapsed ? 'w-[68px]' : 'w-[248px]'
+      className={`relative flex flex-col bg-[#F3F0E8] border-r border-[#E6E2D8] transition-all duration-200 select-none z-20 shrink-0 ${isCollapsed ? 'w-[68px]' : 'w-[232px]'
         }`}
       aria-label="Primary Navigation"
     >
       {/* Brand Header */}
-      <div className="flex flex-col border-b border-[#ECE9E0] px-3.5 h-[64px] justify-center">
+      <div className="flex flex-col border-b border-[#E6E2D8] px-3.5 h-[56px] justify-center">
         {isCollapsed ? (
           <div className="flex items-center justify-center">
             <Link
               href="/"
-              className="w-9 h-9 rounded-xl bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider hover:bg-[#C93B26] transition-colors"
+              className="w-9 h-9 rounded-xl bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider hover:bg-[#D9381E] transition-colors"
               title="DocxCheck Home"
             >
               DX
@@ -150,14 +151,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         ) : (
           <div className="flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-              <div className="w-8 h-8 rounded-xl bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider shrink-0 group-hover:bg-[#C93B26] transition-colors">
+              <div className="w-8 h-8 rounded-xl bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider shrink-0 group-hover:bg-[#D9381E] transition-colors">
                 DX
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-heading font-bold text-[#171614] leading-tight">
+                <div className="text-sm font-heading font-bold text-[#141413] leading-tight">
                   DocxCheck
                 </div>
-                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#525049] truncate">
+                <div className="text-[10px] font-semibold tracking-wider uppercase text-[#57534E] truncate">
                   {isGuest ? 'DOC INTELLIGENCE' : workspaceTitle}
                 </div>
               </div>
@@ -166,11 +167,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <button
               type="button"
               onClick={onToggleCollapse}
-              className="p-1 rounded-lg text-[#525049] hover:text-[#171614] hover:bg-[#E2DFD6]/60 transition-colors shrink-0"
+              className="p-1 rounded-lg text-[#57534E] hover:text-[#141413] hover:bg-[#E6E2D8]/60 transition-colors shrink-0"
               aria-label="Collapse sidebar"
               title="Collapse sidebar ([)"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronsLeft className="w-4 h-4" />
             </button>
           </div>
         )}
@@ -247,18 +248,35 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         ))}
       </nav>
 
-      {/* Collapsed expand trigger */}
-      {isCollapsed && (
-        <div className="p-2 border-t border-[#ECE9E0] flex justify-center">
+      {/* Bottom Pinned Workspace Storage Card or Expand Trigger */}
+      {isCollapsed ? (
+        <div className="p-2 border-t border-[#E6E2D8] flex justify-center">
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="p-2 text-[#525049] hover:text-[#171614] hover:bg-[#EAE6DC] rounded-lg transition-colors"
+            className="p-2 text-[#57534E] hover:text-[#141413] hover:bg-[#E6E2D8]/60 rounded-lg transition-colors"
             aria-label="Expand sidebar"
             title="Expand sidebar ([)"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
+        </div>
+      ) : (
+        <div className="p-3 border-t border-[#E6E2D8]">
+          <Link
+            href="/workspace/library"
+            className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white border border-[#E6E2D8] hover:border-[#D6D0C2] transition-colors"
+          >
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold text-[#141413] leading-tight">
+                Workspace Storage
+              </div>
+              <div className="text-[10px] font-mono text-[#57534E] tabular-nums mt-0.5">
+                {documents.length} {documents.length === 1 ? 'file' : 'files'} indexed
+              </div>
+            </div>
+            <HardDrive className="w-3.5 h-3.5 text-[#57534E] shrink-0" />
+          </Link>
         </div>
       )}
     </aside>
