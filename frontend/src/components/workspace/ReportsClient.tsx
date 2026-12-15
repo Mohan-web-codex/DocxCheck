@@ -205,7 +205,7 @@ export const ReportsClient: React.FC = () => {
               { id: 'comparison_audit', label: 'Comparison', count: categoryCounts.comparison_audit, dot: 'bg-[#FF5A45]' },
               { id: 'executive_brief', label: 'Executive Brief', count: categoryCounts.executive_brief, dot: 'bg-[#F4A938]' },
               { id: 'financial_spreadsheet', label: 'Excel Analysis', count: categoryCounts.financial_spreadsheet, dot: 'bg-[#85CDAE]' },
-              { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#1D4ED8]' },
+              { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#3B5978]' },
             ].map((tab) => {
               const active = activeTypeFilter === tab.id;
               return (
