@@ -4,9 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   Send,
-  Sparkles,
-  FileSearch,
-  Activity,
+  MessageSquare,
   Paperclip,
   Loader2,
   AlertCircle,
@@ -17,7 +15,6 @@ import {
   Trash2,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
   ShieldAlert,
   GitCompareArrows,
   Languages,
@@ -29,8 +26,6 @@ import {
   ApiError,
   ChatMessage,
   VerifiedCitation,
-  SourceTraceResult,
-  AiSignalsResult,
 } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -65,14 +60,11 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
   const {
     authStatus,
     authError,
-    user,
     documents,
     initOrRefreshSession,
     refreshQuotas,
-    linkAccount,
   } = useWorkspace();
 
-  const [activeTab, setActiveTab] = useState<'chat' | 'ai-signals' | 'source-trace'>('chat');
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState<string>(initialPrompt);
@@ -89,22 +81,6 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
   const [chatError, setChatError] = useState<{ message: string; isQuota?: boolean; retryPrompt?: string } | null>(null);
   const [expandedCitations, setExpandedCitations] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  // Account upgrade banner state
-  const [showUpgradeForm, setShowUpgradeForm] = useState<boolean>(false);
-  const [upgradeEmail, setUpgradeEmail] = useState<string>('');
-  const [upgradeBusy, setUpgradeBusy] = useState<boolean>(false);
-  const [upgradeNotice, setUpgradeNotice] = useState<string | null>(null);
-
-  // Inspector tool states (AI Signals & Source Trace)
-  const [aiSignalsLoading, setAiSignalsLoading] = useState<boolean>(false);
-  const [aiSignalsResult, setAiSignalsResult] = useState<AiSignalsResult | null>(null);
-  const [aiSignalsError, setAiSignalsError] = useState<{ message: string; isQuota?: boolean } | null>(null);
-
-  const [sourceTraceLoading, setSourceTraceLoading] = useState<boolean>(false);
-  const [includeExternalTrace, setIncludeExternalTrace] = useState<boolean>(false);
-  const [sourceTraceResult, setSourceTraceResult] = useState<SourceTraceResult | null>(null);
-  const [sourceTraceError, setSourceTraceError] = useState<{ message: string; isQuota?: boolean } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -235,7 +211,6 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
           isQuota,
           retryPrompt: query,
         });
-        if (isQuota) setShowUpgradeForm(true);
       } else {
         setChatError({
           message: err instanceof Error ? err.message : 'Request failed. Please retry.',
@@ -273,98 +248,8 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
     }
   };
 
-  const handleRunAiSignals = async () => {
-    const targetDocId = activeDocumentId || documents[0]?.id;
-    if (!targetDocId) return;
-    setAiSignalsLoading(true);
-    setAiSignalsError(null);
-    try {
-      const res = await api.askDoc.runAiSignals(targetDocId);
-      setAiSignalsResult(res);
-      await refreshQuotas();
-    } catch (err) {
-      if (err instanceof ApiError && err.statusCode === 429) {
-        setAiSignalsError({ message: err.message, isQuota: true });
-        setShowUpgradeForm(true);
-      } else {
-        setAiSignalsError({ message: err instanceof Error ? err.message : 'AI Signal scan failed' });
-      }
-    } finally {
-      setAiSignalsLoading(false);
-    }
-  };
-
-  const handleRunSourceTrace = async () => {
-    const targetDocId = activeDocumentId || documents[0]?.id;
-    if (!targetDocId) return;
-    setSourceTraceLoading(true);
-    setSourceTraceError(null);
-    try {
-      const res = await api.askDoc.runSourceTrace(targetDocId, includeExternalTrace);
-      setSourceTraceResult(res);
-      await refreshQuotas();
-    } catch (err) {
-      if (err instanceof ApiError && err.statusCode === 429) {
-        setSourceTraceError({ message: err.message, isQuota: true });
-        setShowUpgradeForm(true);
-      } else {
-        setSourceTraceError({ message: err instanceof Error ? err.message : 'Source Trace failed' });
-      }
-    } finally {
-      setSourceTraceLoading(false);
-    }
-  };
-
-  const handleLinkSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!upgradeEmail.includes('@') || upgradeBusy) return;
-    setUpgradeBusy(true);
-    setUpgradeNotice(null);
-    try {
-      await linkAccount(upgradeEmail.trim());
-      setUpgradeNotice('Workspace linked and upgraded! Your documents and quota limits were preserved.');
-      setShowUpgradeForm(false);
-      setChatError(null);
-    } catch (err) {
-      setUpgradeNotice(err instanceof Error ? err.message : 'Unable to link account.');
-    } finally {
-      setUpgradeBusy(false);
-    }
-  };
-
   return (
     <div className="w-full h-full bg-white flex flex-col min-h-0">
-      {/* Inline Account Link Upgrade Drawer (shown on 429 quota hit or link completion) */}
-      {(showUpgradeForm || upgradeNotice) && (
-        <div className="px-4 py-3 bg-primary-soft border-b border-primary/20 text-xs space-y-2 shrink-0">
-          {upgradeNotice && (
-            <div className="flex items-center gap-2 text-text-main font-medium">
-              <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
-              <span>{upgradeNotice}</span>
-            </div>
-          )}
-          {showUpgradeForm && user?.isAnonymous && (
-            <form onSubmit={handleLinkSubmit} className="flex items-center gap-2">
-              <input
-                type="email"
-                required
-                value={upgradeEmail}
-                onChange={(e) => setUpgradeEmail(e.target.value)}
-                placeholder="Enter email to preserve workspace & unlock 100 msgs/day..."
-                aria-label="Email for account upgrade"
-                className="flex-1 bg-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-main"
-              />
-              <button
-                type="submit"
-                disabled={upgradeBusy}
-                className="px-3 py-1.5 bg-primary text-white hover:bg-primary-hover rounded-lg font-semibold disabled:opacity-50"
-              >
-                {upgradeBusy ? 'Linking...' : 'Save Work'}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
 
       {/* Auth Unauthorized / Expired State Banner */}
       {(authStatus === 'unauthorized' || authStatus === 'expired' || authStatus === 'error') && (
@@ -392,55 +277,15 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
 
       {/* Inspector Tabs: Chat | AI Signals | Source Trace + Split/Prompt Switch */}
       <div className="h-12 border-b border-[#E2DFD6] px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 bg-white">
-        <div className="flex items-center gap-1" role="tablist" aria-label="Ask Doc Inspector Tabs">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'chat'}
-            onClick={() => setActiveTab('chat')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-              activeTab === 'chat'
-                ? 'bg-[#FCEEED] text-[#C93B26] font-semibold'
-                : 'text-[#525049] hover:text-[#171614]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>Chat</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'ai-signals'}
-            onClick={() => setActiveTab('ai-signals')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-              activeTab === 'ai-signals'
-                ? 'bg-[#EFF6FF] text-[#1D4ED8] font-semibold'
-                : 'text-[#525049] hover:text-[#171614]'
-            }`}
-          >
-            <Activity className="w-3.5 h-3.5 shrink-0" />
-            <span>AI Signals</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'source-trace'}
-            onClick={() => setActiveTab('source-trace')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-              activeTab === 'source-trace'
-                ? 'bg-[#EEF7F2] text-[#1A6B4A] font-semibold'
-                : 'text-[#525049] hover:text-[#171614]'
-            }`}
-          >
-            <FileSearch className="w-3.5 h-3.5 shrink-0" />
-            <span>Source Trace</span>
-          </button>
+        <div className="flex items-center gap-1.5" role="tablist" aria-label="Ask Doc Inspector">
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs bg-[#FCEEED] text-[#D9381E] font-semibold whitespace-nowrap">
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span>Ask Doc</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {activeTab === 'chat' && (sessionId || messages.length > 0) && (
+          {(sessionId || messages.length > 0) && (
             <>
               <button
                 type="button"
@@ -504,10 +349,8 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
         </div>
       )}
 
-      {/* TAB 1: CHAT */}
-      {activeTab === 'chat' && (
-        <>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 space-y-4">
+      {/* CHAT WORKSPACE */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4 pb-6 space-y-4">
             {authStatus === 'loading' ? (
               <div className="space-y-3" aria-label="Loading workspace">
                 <div className="h-24 rounded-2xl bg-[#EFECE4] animate-pulse" />
@@ -735,22 +578,13 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
                       <span>{chatError.message}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      {chatError.retryPrompt && !chatError.isQuota && (
+                      {chatError.retryPrompt && (
                         <button
                           type="button"
                           onClick={() => handleSend(chatError.retryPrompt)}
                           className="px-2.5 py-1 bg-surface border border-red-300 rounded-lg font-semibold text-red-900 hover:bg-red-100"
                         >
                           Retry
-                        </button>
-                      )}
-                      {chatError.isQuota && user?.isAnonymous && (
-                        <button
-                          type="button"
-                          onClick={() => setShowUpgradeForm(true)}
-                          className="px-3 py-1 bg-primary text-white rounded-lg font-semibold hover:bg-primary-hover"
-                        >
-                          Create Free Account for 100 Messages/Day
                         </button>
                       )}
                     </div>
@@ -908,176 +742,6 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
               </p>
             )}
           </div>
-        </>
-      )}
-
-      {/* TAB 2: AI SIGNALS */}
-      {activeTab === 'ai-signals' && (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-          <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E2DFD6] space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-semibold text-base text-[#171614]">Point-by-Point AI Writing Signals</h3>
-              <button
-                type="button"
-                disabled={aiSignalsLoading || (!activeDocumentId && documents.length === 0)}
-                onClick={handleRunAiSignals}
-                className="px-3 py-1.5 bg-[#1D4ED8] text-white rounded-xl font-semibold hover:opacity-90 disabled:opacity-45 shrink-0"
-              >
-                {aiSignalsLoading ? 'Scanning...' : 'Run AI Signal Scan'}
-              </button>
-            </div>
-            <p className="text-[11px] text-[#525049]">
-              Probabilistic style signals for review only &mdash; not definitive proof of AI or human authorship.
-            </p>
-            {!activeDocumentId && documents.length === 0 && (
-              <p className="text-[11px] font-medium text-[#C93B26]">
-                Upload a document first to run a point-by-point signal scan.
-              </p>
-            )}
-          </div>
-
-          {aiSignalsError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900">
-              {aiSignalsError.message}
-            </div>
-          )}
-
-          {aiSignalsResult && (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-surface border border-border-default flex items-center justify-between">
-                <div>
-                  <div className="text-[11px] text-text-muted">Document Summary</div>
-                  <div className="font-heading font-bold text-sm capitalize text-text-main">
-                    Overall Signal: {aiSignalsResult.result.documentSummary.overallBand}
-                  </div>
-                </div>
-                <span className="font-mono text-[11px] px-2 py-1 rounded bg-surface-subtle">
-                  {aiSignalsResult.result.documentSummary.totalPoints} Segments
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {aiSignalsResult.result.points.map((pt) => (
-                  <div key={pt.pointIndex} className="p-3 rounded-xl bg-surface border border-border-subtle space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[10px] text-text-muted">
-                        Point #{pt.pointIndex + 1} · p. {pt.page} · {pt.wordCount} words
-                      </span>
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
-                          pt.signalBand === 'high'
-                            ? 'bg-red-100 text-red-800'
-                            : pt.signalBand === 'moderate'
-                            ? 'bg-amber-100 text-amber-900'
-                            : pt.signalBand === 'low'
-                            ? 'bg-mint/30 text-text-main'
-                            : 'bg-surface-subtle text-text-muted'
-                        }`}
-                      >
-                        {pt.signalBand}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-text-main line-clamp-2">&ldquo;{pt.excerpt}&rdquo;</p>
-                    <div className="text-[10px] text-text-muted">
-                      {pt.reasons.join(' · ')}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 3: SOURCE TRACE */}
-      {activeTab === 'source-trace' && (
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-          <div className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#E2DFD6] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display font-semibold text-base text-[#171614]">Source Provenance Trace</h3>
-              <button
-                type="button"
-                disabled={sourceTraceLoading || (!activeDocumentId && documents.length === 0)}
-                onClick={handleRunSourceTrace}
-                className="px-3 py-1.5 bg-[#1A6B4A] text-white rounded-xl font-semibold hover:opacity-90 disabled:opacity-45 shrink-0"
-              >
-                {sourceTraceLoading ? 'Tracing...' : 'Run Source Trace'}
-              </button>
-            </div>
-
-            <label className="flex items-center gap-2 text-[11px] text-[#171614] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={includeExternalTrace}
-                onChange={(e) => setIncludeExternalTrace(e.target.checked)}
-              />
-              <span>Include verified external academic sources (OpenAlex, Crossref, Wikipedia)</span>
-            </label>
-            {!activeDocumentId && documents.length === 0 && (
-              <p className="text-[11px] font-medium text-[#C93B26]">
-                Upload a document first to trace internal &amp; external provenance.
-              </p>
-            )}
-          </div>
-
-          {sourceTraceError && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-900">
-              {sourceTraceError.message}
-            </div>
-          )}
-
-          {sourceTraceResult && (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <h4 className="font-semibold text-text-main">
-                  Internal Workspace Matches ({sourceTraceResult.result.internalMatches.length})
-                </h4>
-                {sourceTraceResult.result.internalMatches.length === 0 ? (
-                  <p className="text-[11px] text-text-muted">No overlapping passages found in other workspace documents.</p>
-                ) : (
-                  sourceTraceResult.result.internalMatches.map((m, idx) => (
-                    <div key={idx} className="p-3 rounded-xl bg-surface border border-border-default space-y-1">
-                      <div className="flex justify-between font-semibold text-[11px]">
-                        <span>{m.matchedDocumentTitle || m.matchedDocumentId}</span>
-                        <span className="text-primary font-mono">{m.overlapScore}% overlap</span>
-                      </div>
-                      <div className="text-[10px] text-text-muted font-mono">
-                        Source p.{m.sourcePage} &rarr; Matched p.{m.matchedPage}
-                      </div>
-                      <p className="text-[11px] text-text-muted line-clamp-2">&ldquo;{m.matchedExcerpt}&rdquo;</p>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {sourceTraceResult.result.externalMatches.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="font-semibold text-text-main">
-                    Verified External References ({sourceTraceResult.result.externalMatches.length})
-                  </h4>
-                  {sourceTraceResult.result.externalMatches.map((ext, idx) => (
-                    <a
-                      key={idx}
-                      href={ext.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block p-3 rounded-xl bg-surface border border-border-default hover:border-primary space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2 font-semibold text-[11px] text-primary">
-                        <span className="truncate">{ext.title}</span>
-                        <ExternalLink className="w-3 h-3 shrink-0" />
-                      </div>
-                      <div className="text-[10px] text-text-muted font-mono uppercase">
-                        {ext.source} {ext.doi ? `· DOI: ${ext.doi}` : ''}
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

@@ -10,8 +10,9 @@ const { getPool, isLiveDbEnabled, clampLimit } = require('../db/pool');
 const { chunkingService } = require('./chunkingService');
 const { documentService } = require('./documentService');
 const aiAdapter = require('./aiAdapter');
+const { aiResponseCache } = require('./aiResponseCache');
 
-const MAX_PROMPT_EVIDENCE_CHARS = 16000;
+const MAX_PROMPT_EVIDENCE_CHARS = 5500;
 const MAX_AI_SIGNAL_SEGMENTS = 120;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -382,16 +383,8 @@ class AskDocService {
     // Hybrid retrieval (full-text + pgvector/cosine + rerank)
     const retrievedChunks = await this._retrieveRelevantChunks(scopeIds, workspaceId, effectivePrompt, docTitles);
 
-    // Injection detection (pattern guard + optional Llama Prompt Guard)
+    // Injection detection (local pattern guard + strict <untrusted_document_evidence> XML fencing)
     const injectionFlags = this._detectPromptInjection(retrievedChunks);
-    if (retrievedChunks.length > 0 && injectionFlags.length === 0) {
-      const guard = await aiAdapter.checkPromptGuard(
-        retrievedChunks.slice(0, 3).map((c) => c.content).join('\n')
-      );
-      if (guard.flagged) {
-        injectionFlags.push({ chunkId: retrievedChunks[0].id, page: retrievedChunks[0].pageNumber, pattern: 'llama-prompt-guard' });
-      }
-    }
 
     // Record user turn
     const userMessageId = crypto.randomUUID();
@@ -420,6 +413,39 @@ class AskDocService {
       if (callbacks.onDone) callbacks.onDone({ messageId: refusalMsg.id, grounded: false, latencyMs: 0, quotaRemaining });
 
       return refusalMsg;
+    }
+
+    // Check in-memory LRU/TTL response cache before calling external LLM
+    const cacheKey = !regenerateMessageId
+      ? aiResponseCache.buildKey({
+          workspaceId,
+          docIds: scopeIds,
+          prompt: effectivePrompt,
+          mode: `ask_doc:${language}:${outputFormat}`,
+        })
+      : null;
+    const cachedHit = cacheKey ? aiResponseCache.get(cacheKey) : null;
+    if (cachedHit) {
+      const cachedMsgId = crypto.randomUUID();
+      const cachedMsg = {
+        ...cachedHit,
+        id: cachedMsgId,
+        sessionId,
+        workspaceId,
+        latencyMs: 0,
+        createdAt: new Date().toISOString(),
+      };
+      this.messages.set(cachedMsgId, cachedMsg);
+      await this._persistMessage(cachedMsg);
+
+      if (callbacks.onMeta) callbacks.onMeta({ messageId: cachedMsgId, provider: cachedMsg.modelProvider, modelId: cachedMsg.modelId, cached: true });
+      if (callbacks.onToken) callbacks.onToken(cachedMsg.content);
+      if (callbacks.onStructured) callbacks.onStructured(cachedMsg.structuredPayload);
+      if (callbacks.onCitations) callbacks.onCitations(cachedMsg.citations);
+      if (callbacks.onSuggestions) callbacks.onSuggestions({ followUpQuestions: cachedMsg.followUpQuestions });
+      if (callbacks.onDone) callbacks.onDone({ messageId: cachedMsgId, grounded: cachedMsg.grounded, latencyMs: 0, quotaRemaining, cached: true });
+
+      return cachedMsg;
     }
 
     // Build grounded prompt with strict XML delimiters
@@ -451,13 +477,13 @@ class AskDocService {
     try {
       if (callbacks.onToken) {
         aiResult = await aiAdapter.streamChat(llmMessages, {
-          maxTokens: 2048,
+          maxTokens: 768,
           temperature: 0.2,
           promptVersion: 'ask_doc_v1',
         }, handleDelta);
       } else {
         aiResult = await aiAdapter.chat(llmMessages, {
-          maxTokens: 2048,
+          maxTokens: 768,
           temperature: 0.2,
           promptVersion: 'ask_doc_v1',
         });
@@ -507,6 +533,10 @@ class AskDocService {
 
     this.messages.set(assistantMsg.id, assistantMsg);
     await this._persistMessage(assistantMsg);
+
+    if (cacheKey && assistantMsg.content && !assistantMsg.content.startsWith('[MOCK RESPONSE]')) {
+      aiResponseCache.set(cacheKey, assistantMsg);
+    }
 
     if (callbacks.onStructured) callbacks.onStructured(structured);
     if (callbacks.onCitations) callbacks.onCitations(verifiedCitations);
@@ -741,7 +771,7 @@ class AskDocService {
       return c.relevanceScore >= RELEVANCE_THRESHOLD && (c.matchedKeywords > 0 || c.vectorScore >= 0.4);
     });
 
-    return filtered.slice(0, 8);
+    return filtered.slice(0, 4);
   }
 
   _detectPromptInjection(chunks) {

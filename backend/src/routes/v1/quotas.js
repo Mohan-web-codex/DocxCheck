@@ -35,6 +35,7 @@ function createQuotaRouter(authMiddleware) {
         data: {
           tier,
           isAnonymous: req.user.isAnonymous,
+          unrestricted: true,
           policy: {
             maxUploadsPerDay: policy.dailyUploadsLimit,
             maxBytesPerFile: policy.maxFileSizeBytes,
@@ -46,10 +47,10 @@ function createQuotaRouter(authMiddleware) {
             maxSourceTracesPerDay: policy.dailySourceTraceLimit,
             maxAiSignalScansPerDay: policy.dailyAiSignalsLimit,
             maxComparisonsPerDay: policy.dailyComparisonLimit,
-            maxDocsPerComparison: policy.maxDocsPerComparison || (tier === 'guest' ? 2 : 100),
+            maxDocsPerComparison: policy.maxDocsPerComparison || 100,
             maxTranslationsPerDay: policy.dailyTranslationLimit,
             maxSummariesPerDay: policy.dailySummaryLimit,
-            maxDocsPerSummary: policy.maxDocsPerSummary || (tier === 'guest' ? 2 : 100),
+            maxDocsPerSummary: policy.maxDocsPerSummary || 100,
             maxConversionsPerDay: policy.dailyConversionLimit,
             dailyConversionLimit: policy.dailyConversionLimit,
             maxExcelAnalysesPerDay: policy.dailyExcelLimit || 2,

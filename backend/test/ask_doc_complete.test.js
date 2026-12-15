@@ -233,9 +233,9 @@ describe('Ask Doc Complete Verification & Security Suite', () => {
       );
       assert.equal(failRes.status, 502);
 
-      // Verify quota was released back to 5 remaining
+      // Verify usage counter was released back to 0 used
       const qRes = await apiJson('GET', '/api/v1/quotas', null, token);
-      assert.equal(qRes.body.data.remaining.chats, 5);
+      assert.equal(qRes.body.data.usage.chatsToday, 0);
     } finally {
       aiAdapter.streamChat = origStream;
     }
@@ -245,30 +245,22 @@ describe('Ask Doc Complete Verification & Security Suite', () => {
   // 4. GUEST QUOTA ENFORCEMENT VS REGISTERED
   // ==========================================================================
 
-  it('4. Enforces guest quotas (5 chat messages -> 6th 429 QUOTA_EXCEEDED; registered exceeds cleanly)', async () => {
+  it('4. Allows unrestricted guest & registered chat messages without 429 QUOTA_EXCEEDED', async () => {
     const guestId = crypto.randomUUID();
     const guestWs = crypto.randomUUID();
     const guestToken = makeToken(guestId, guestWs, true);
 
-    const sRes = await apiJson('POST', '/api/v1/chat/sessions', { title: 'Quota Test' }, guestToken);
+    const sRes = await apiJson('POST', '/api/v1/chat/sessions', { title: 'Unrestricted Test' }, guestToken);
     const sid = sRes.body.session.id;
 
-    for (let i = 1; i <= 5; i++) {
+    for (let i = 1; i <= 7; i++) {
       const res = await apiSse(`/api/v1/chat/sessions/${sid}/messages`, { message: `Query ${i}` }, guestToken, {
         'x-vercel-ip': '203.0.113.10',
       });
-      assert.equal(res.status, 200, `Guest message ${i} should succeed`);
+      assert.equal(res.status, 200, `Guest message ${i} should succeed without quota wall`);
     }
 
-    const res6 = await apiJson('POST', `/api/v1/chat/sessions/${sid}/messages`, { message: 'Query 6' }, guestToken, {
-      'x-vercel-ip': '203.0.113.10',
-    });
-    assert.equal(res6.status, 429);
-    assert.equal(res6.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(res6.body.error.resource, 'ai_chat_messages');
-    assert.equal(res6.body.error.upgradePrompt, true);
-
-    // Registered user can send > 5 messages cleanly
+    // Registered user also sends > 5 messages cleanly
     const regId = crypto.randomUUID();
     const regWs = crypto.randomUUID();
     const regToken = makeToken(regId, regWs, false);
@@ -357,14 +349,6 @@ describe('Ask Doc Complete Verification & Security Suite', () => {
     // Guest B tries exporting Guest A's chat -> 403
     const crossExport = await apiJson('GET', `/api/v1/chat/sessions/${sidA}/export?format=md`, null, tokenB);
     assert.equal(crossExport.status, 403);
-
-    // Guest B tries running source-trace on Guest A's doc -> 403
-    const crossTrace = await apiJson('POST', '/api/v1/ask-doc/source-trace', { documentId: docA.id }, tokenB);
-    assert.equal(crossTrace.status, 403);
-
-    // Guest B tries running ai-signals on Guest A's doc -> 403
-    const crossSignals = await apiJson('POST', '/api/v1/ask-doc/ai-signals', { documentId: docA.id }, tokenB);
-    assert.equal(crossSignals.status, 403);
   });
 
   // ==========================================================================
@@ -480,35 +464,11 @@ describe('Ask Doc Complete Verification & Security Suite', () => {
     const ver2 = await documentService.createDocumentVersion(doc2.id, wsId, { storagePath: 'mem', fileSizeBytes: 150 });
     await documentService.saveExtractedPages(ver2.id, [{ pageNumber: 2, rawText: sharedSentence }]);
 
-    // Run Source Trace on Paper_One
+    // Retired high-token-burn endpoints return 404
     const traceRes = await apiJson('POST', '/api/v1/ask-doc/source-trace', { documentId: doc1.id, includeExternal: false }, token);
-    assert.equal(traceRes.status, 200);
-    assert.equal(traceRes.body.runType, 'source_trace');
-    assert.ok(traceRes.body.result.internalMatches.length >= 1, 'Should detect internal overlap with Paper_Two');
-    assert.equal(traceRes.body.result.internalMatches[0].matchedDocumentId, doc2.id);
+    assert.equal(traceRes.status, 404);
 
-    // Enforce source_trace quota (2 allowed -> 3rd returns 429 QUOTA_EXCEEDED)
-    await apiJson('POST', '/api/v1/ask-doc/source-trace', { documentId: doc1.id }, token);
-    const trace3 = await apiJson('POST', '/api/v1/ask-doc/source-trace', { documentId: doc1.id }, token);
-    assert.equal(trace3.status, 429);
-    assert.equal(trace3.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(trace3.body.error.resource, 'source_trace_runs');
-
-    // Run AI Signals on Paper_One
     const sigRes = await apiJson('POST', '/api/v1/ask-doc/ai-signals', { documentId: doc1.id }, token);
-    assert.equal(sigRes.status, 200);
-    assert.equal(sigRes.body.runType, 'ai_signals');
-    assert.equal(
-      sigRes.body.result.disclaimer,
-      'Probabilistic style signals for review only — not definitive proof of AI or human authorship.'
-    );
-    assert.ok(Array.isArray(sigRes.body.result.points) && sigRes.body.result.points.length >= 1);
-
-    // Enforce ai_signals quota (2 allowed -> 3rd returns 429 QUOTA_EXCEEDED)
-    await apiJson('POST', '/api/v1/ask-doc/ai-signals', { documentId: doc1.id }, token);
-    const sig3 = await apiJson('POST', '/api/v1/ask-doc/ai-signals', { documentId: doc1.id }, token);
-    assert.equal(sig3.status, 429);
-    assert.equal(sig3.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(sig3.body.error.resource, 'ai_signal_scans');
+    assert.equal(sigRes.status, 404);
   });
 });

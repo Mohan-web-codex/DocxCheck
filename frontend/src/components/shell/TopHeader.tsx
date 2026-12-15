@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Menu, PanelRight, Sparkles } from 'lucide-react';
+import { Bell, Menu, PanelRight, ShieldCheck } from 'lucide-react';
 import { ProjectContext } from '@/types/navigation';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
@@ -38,7 +38,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onOpenMobileMenu,
 }) => {
   const pathname = usePathname();
-  const { workspace, user, authStatus, quotas, workspaceSettings, openUpgradeModal } = useWorkspace();
+  const { workspace, user, authStatus, quotas, workspaceSettings } = useWorkspace();
   const autoOcrEnabled = workspaceSettings?.auto_ocr_enabled ?? true;
   const isGuest = user ? user.isAnonymous : quotas?.isAnonymous !== false;
 
@@ -47,8 +47,6 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   const activeSubSection = ROUTE_LABELS[lastSeg] || lastSeg;
   const isAskDocRoute = pathname === '/workspace';
 
-  const chatsUsed = quotas?.usage?.chatsToday ?? 0;
-  const chatsLimit = quotas?.policy?.maxChatMessagesPerDay ?? 5;
   const activeJobs = quotas?.usage?.activeJobs ?? 0;
   const workspaceName = workspace?.name || currentProject.name;
 
@@ -98,23 +96,20 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </Link>
 
         {isGuest ? (
-          <button
-            type="button"
-            onClick={() => openUpgradeModal()}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#EFECE4] hover:bg-[#E5E1D6] border border-[#E2DFD6] rounded-full text-[11px] font-mono font-semibold text-[#171614] transition-colors tabular-nums"
-            title="Guest quotas reset daily · Click to link email"
+          <Link
+            href="/workspace/settings"
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#F3F0E8] hover:bg-[#EAE6DC] border border-[#E6E2D8] rounded-full text-[11px] font-medium text-[#141413] transition-colors"
+            title="Documents are tenant-isolated and auto-cleaned after 24h for guest sessions"
           >
             <span
-              className={`inline-block w-1.5 h-1.5 rounded-full ${authStatus === 'ready' ? 'bg-[#1A6B4A]' : authStatus === 'loading' ? 'bg-[#A15C07]' : 'bg-[#B91C1C]'
+              className={`inline-block w-1.5 h-1.5 rounded-full ${authStatus === 'ready' ? 'bg-[#1F6E43]' : authStatus === 'loading' ? 'bg-[#B45309]' : 'bg-[#D9381E]'
                 }`}
             />
-            <span>
-              Guest ({chatsUsed}/{chatsLimit})
-            </span>
-          </button>
+            <span>Open Access</span>
+          </Link>
         ) : (
-          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#EEF7F2] border border-[#B8DFCA] rounded-full text-[11px] font-semibold text-[#1A6B4A]">
-            <Sparkles className="w-3 h-3 text-[#1A6B4A]" />
+          <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 bg-[#EEF7F2] border border-[#B8DFCA] rounded-full text-[11px] font-semibold text-[#1F6E43]">
+            <ShieldCheck className="w-3 h-3 text-[#1F6E43]" />
             <span className="truncate max-w-[160px]">{user?.email || 'Linked Account'}</span>
           </div>
         )}
@@ -148,14 +143,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => openUpgradeModal()}
-          title={isGuest ? 'Upgrade & Save Workspace' : 'Workspace Account'}
-          className="w-8 h-8 rounded-full bg-[#171614] text-white flex items-center justify-center font-heading font-bold text-xs shrink-0 hover:bg-[#C93B26] transition-colors"
+        <Link
+          href="/workspace/settings"
+          title={isGuest ? 'Workspace Settings' : 'Workspace Account'}
+          className="w-8 h-8 rounded-full bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs shrink-0 hover:bg-[#D9381E] transition-colors"
         >
           {user?.email ? user.email.slice(0, 2).toUpperCase() : 'G'}
-        </button>
+        </Link>
       </div>
     </header>
   );

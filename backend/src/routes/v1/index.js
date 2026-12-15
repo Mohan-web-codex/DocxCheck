@@ -10,7 +10,6 @@ const { createDocumentsRouter } = require('./documents');
 const { createJobsRouter } = require('./jobs');
 const { createDevRouter } = require('./dev');
 const { createChatRouter } = require('./chat');
-const { createAskDocToolsRouter } = require('./askDocTools');
 const { createComparisonsRouter } = require('./comparisons');
 const { createTranslationsRouter } = require('./translations');
 const { createSummariesRouter } = require('./summaries');
@@ -28,7 +27,6 @@ function createV1Router(authMiddleware, jwtSecret) {
   router.use('/documents', createDocumentsRouter(authMiddleware));
   router.use('/jobs', createJobsRouter(authMiddleware));
   router.use('/chat', createChatRouter(authMiddleware));
-  router.use('/ask-doc', createAskDocToolsRouter(authMiddleware));
   router.use('/comparisons', createComparisonsRouter(authMiddleware));
   router.use('/translations', createTranslationsRouter(authMiddleware));
   router.use('/summaries', createSummariesRouter(authMiddleware));

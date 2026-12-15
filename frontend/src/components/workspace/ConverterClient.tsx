@@ -270,12 +270,8 @@ export const ConverterClient: React.FC = () => {
         <div className="flex flex-col sm:items-end gap-1 ml-auto">
           <div className="flex flex-wrap items-center gap-2.5">
             {quotas && (
-              <span className="px-3 py-1.5 rounded-full bg-white border border-[#E2DFD6] text-xs font-mono text-[#171614] tabular-nums">
-                <strong className="text-[#C93B26]">
-                  {Math.max(0, (quotas.policy.dailyConversionLimit ?? 3) - (quotas.usage.conversions ?? 0))} of{' '}
-                  {quotas.policy.dailyConversionLimit ?? 3}
-                </strong>{' '}
-                conversions left
+              <span className="px-3 py-1.5 rounded-full bg-white border border-[#E6E2D8] text-xs font-mono text-[#57534E] tabular-nums">
+                Open Access &middot; {quotas.usage.conversions ?? 0} converted today
               </span>
             )}
             <button
@@ -332,8 +328,8 @@ export const ConverterClient: React.FC = () => {
           <h2 className="text-lg sm:text-xl font-heading font-bold text-[#1B1B1B]">
             Drop DOCX, PDF, XLSX, CSV, MD, HTML, or TXT files here
           </h2>
-          <p className="text-xs text-[#5C5B56]">
-            Supports batch conversion up to 10 MB per guest file &middot; Strict workspace isolation &amp; Auto-OCR enabled
+          <p className="text-xs text-[#57534E]">
+            Supports batch conversion up to 50 MB per file &middot; Strict workspace isolation &amp; Auto-OCR enabled
           </p>
         </div>
 

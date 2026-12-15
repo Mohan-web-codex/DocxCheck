@@ -93,8 +93,9 @@ describe('Authoritative Express API v1 Endpoints', () => {
     const body = await authRes.json();
     assert.equal(body.success, true);
     assert.equal(body.data.tier, 'guest');
-    assert.equal(body.data.policy.maxUploadsPerDay, 3);
-    assert.equal(body.data.policy.maxBytesPerFile, 10 * 1024 * 1024);
+    assert.equal(body.data.unrestricted, true);
+    assert.equal(body.data.policy.maxUploadsPerDay, 100000);
+    assert.equal(body.data.policy.maxBytesPerFile, 50 * 1024 * 1024);
     assert.ok(body.data.usage);
   });
 

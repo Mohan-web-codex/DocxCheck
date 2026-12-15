@@ -67,7 +67,7 @@ export const FloatingActionMenu: React.FC<FloatingActionMenuProps> = ({
         }}
         className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-text-main hover:bg-primary-soft hover:text-primary rounded transition-colors"
       >
-        <FileText className="w-3.5 h-3.5 text-indigo-500" />
+        <FileText className="w-3.5 h-3.5 text-[#3B5978]" />
         <span>Summarize</span>
       </button>
 

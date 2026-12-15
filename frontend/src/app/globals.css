@@ -1,1 +1,173 @@
-import '../styles/globals.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* DocxCheck Warm Archival Paper-and-Ink Design Tokens */
+  --color-canvas: #FBF9F5;
+  --color-sidebar: #F3F0E8;
+  --color-surface: #FFFFFF;
+  --color-surface-subtle: #F3F0E8;
+  --color-border: #E6E2D8;
+  --color-border-subtle: #ECE9E0;
+  --color-text: #141413;
+  --color-text-muted: #57534E;
+  --color-primary: #D9381E;
+  --color-primary-hover: #B82E18;
+  --color-primary-soft: #FCEEED;
+  --color-mint: #1F6E43;
+  --color-amber: #B45309;
+  --color-success: #1F6E43;
+  --color-warning: #B45309;
+  --color-danger: #D9381E;
+  --color-info: #3B5978;
+
+  /* Document Comparison Semantic Tokens */
+  --color-match-exact: #D9381E;
+  --color-match-exact-bg: #FCEEED;
+  --color-match-exact-border: #F5C2BA;
+
+  --color-match-near: #B45309;
+  --color-match-near-bg: #FDF6E9;
+  --color-match-near-border: #F0D29C;
+
+  --color-match-semantic: #3B5978;
+  --color-match-semantic-bg: #F0F4F8;
+  --color-match-semantic-border: #C5D4E3;
+
+  /* Disciplined Radii & Hairline Elevation */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-editorial: 0 2px 8px rgba(20, 20, 19, 0.04);
+  --shadow-editorial-hover: 0 6px 16px rgba(20, 20, 19, 0.07);
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--color-canvas);
+  color: var(--color-text);
+  font-family: var(--font-sans), 'Plus Jakarta Sans', var(--font-tamil), var(--font-devanagari), var(--font-telugu), var(--font-malayalam), var(--font-kannada), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-sans), 'Plus Jakarta Sans', var(--font-tamil), var(--font-devanagari), var(--font-telugu), var(--font-malayalam), var(--font-kannada), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: var(--font-display), 'Newsreader', Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+}
+
+.num-tabular,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Archival Paper Surface (Single 1px border elevation) */
+.editorial-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.hero-peach-glow {
+  background-color: var(--color-canvas);
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-bar {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.8s infinite linear;
+}
+
+.pulse-highlight {
+  transition: background-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-canvas), 0 0 0 4px var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-density="compact"] .density-pad {
+  padding: 0.75rem !important;
+}
+html[data-density="compact"] .density-gap {
+  gap: 0.75rem !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D0CEC5;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ABA89E;
+}

@@ -12,6 +12,7 @@ const { documentService } = require('./documentService');
 const { chunkingService } = require('./chunkingService');
 const { getLanguageName } = require('./translationService');
 const aiAdapter = require('./aiAdapter');
+const { aiResponseCache } = require('./aiResponseCache');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -548,24 +549,40 @@ class SummarizationService {
       let providerUsed = 'deterministic';
       let modelVersionUsed = 'v1';
 
-      const aiRes = await aiAdapter.chat(
-        [
-          {
-            role: 'system',
-            content: `You are a grounded multi-document analyst writing in ${langName} (${run.outputLanguage}). Output strictly cited JSON backed only by provided evidence.`,
-          },
-          { role: 'user', content: prompt },
-        ],
-        { maxTokens: run.lengthPreset === 'comprehensive' ? 1600 : 1000, temperature: 0.2 }
-      );
+      const sumCacheKey = aiResponseCache.buildKey({
+        workspaceId,
+        docIds: run.documentIds || [],
+        prompt: evidenceXml,
+        mode: `summary:${run.style}:${run.lengthPreset}:${run.outputLanguage}`,
+      });
+      const cachedSummary = aiResponseCache.get(sumCacheKey);
+      if (cachedSummary) {
+        parsed = cachedSummary.parsed;
+        providerUsed = cachedSummary.providerUsed;
+        modelVersionUsed = cachedSummary.modelVersionUsed;
+      } else {
+        const aiRes = await aiAdapter.chat(
+          [
+            {
+              role: 'system',
+              content: `You are a grounded multi-document analyst writing in ${langName} (${run.outputLanguage}). Output strictly cited JSON backed only by provided evidence.`,
+            },
+            { role: 'user', content: prompt },
+          ],
+          { maxTokens: 1024, temperature: 0.2 }
+        );
 
-      providerUsed = aiRes.provider || 'ai';
-      modelVersionUsed = aiRes.modelId || 'v1';
+        providerUsed = aiRes.provider || 'ai';
+        modelVersionUsed = aiRes.modelId || 'v1';
 
-      const rawContent = String(aiRes.content || aiRes.text || '');
-      const isMock = providerUsed === 'mock' || rawContent.startsWith('[MOCK RESPONSE]');
-      if (!isMock) {
-        parsed = aiAdapter.parseLlmJson(rawContent);
+        const rawContent = String(aiRes.content || aiRes.text || '');
+        const isMock = providerUsed === 'mock' || rawContent.startsWith('[MOCK RESPONSE]');
+        if (!isMock) {
+          parsed = aiAdapter.parseLlmJson(rawContent);
+          if (parsed && parsed.overview) {
+            aiResponseCache.set(sumCacheKey, { parsed, providerUsed, modelVersionUsed });
+          }
+        }
       }
 
       if (!parsed || typeof parsed !== 'object' || !parsed.overview) {

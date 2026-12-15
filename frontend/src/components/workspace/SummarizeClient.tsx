@@ -99,8 +99,8 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
 
   const pollAbortRef = useRef<boolean>(false);
   const isGuest = user?.isAnonymous ?? quotas?.isAnonymous ?? true;
-  const maxDocsAllowed = quotas?.policy?.maxDocsPerSummary ?? (isGuest ? 2 : 100);
-  const guestBlockedSelection = isGuest && selectedDocIds.length > 2;
+  const maxDocsAllowed = quotas?.policy?.maxDocsPerSummary ?? 100;
+  const guestBlockedSelection = false;
 
   useEffect(() => {
     if (documents.length > 0 && selectedDocIds.length === 0) {

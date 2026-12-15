@@ -272,7 +272,7 @@ describe('Sprint 4 Hybrid Comparison Engine Suite', () => {
     assert.equal(completed.contradictions[0].disclaimer, CONTRADICTION_DISCLAIMER);
   });
 
-  it('4. enforces guest 2-doc ceiling (403 TIER_LIMIT_EXCEEDED) and 2/day quota (429 QUOTA_EXCEEDED) while registered allows M:N', async () => {
+  it('4. allows unrestricted guest & registered M:N comparisons without tier or quota walls', async () => {
     const wsGuest = `ws_guest_limit_${crypto.randomUUID()}`;
     const userGuest = `u_guest_${crypto.randomUUID()}`;
     const guestToken = makeToken(userGuest, wsGuest, true);
@@ -281,7 +281,7 @@ describe('Sprint 4 Hybrid Comparison Engine Suite', () => {
     const gDoc2 = await createDocWithPages(wsGuest, userGuest, 'G2.txt', [{ pageNumber: 1, rawText: 'Alpha beta gamma delta epsilon zeta.' }]);
     const gDoc3 = await createDocWithPages(wsGuest, userGuest, 'G3.txt', [{ pageNumber: 1, rawText: 'Theta iota kappa lambda mu nu.' }]);
 
-    // Guest requesting many_to_many / 3 docs -> 403 TIER_LIMIT_EXCEEDED with upgradePrompt: true
+    // Guest requesting many_to_many / 3 docs -> 202 (unrestricted)
     const mnRes = await apiJson(
       'POST',
       '/api/v1/comparisons',
@@ -292,11 +292,10 @@ describe('Sprint 4 Hybrid Comparison Engine Suite', () => {
       },
       guestToken
     );
-    assert.equal(mnRes.status, 403);
-    assert.equal(mnRes.body.error.code, 'TIER_LIMIT_EXCEEDED');
-    assert.equal(mnRes.body.error.upgradePrompt, true);
+    assert.equal(mnRes.status, 202);
+    assert.equal(mnRes.body.data.mode, 'many_to_many');
 
-    // Run 1 & Run 2 succeed (HTTP 202)
+    // Run 1, Run 2, Run 3 all succeed (HTTP 202)
     const run1 = await apiJson(
       'POST',
       '/api/v1/comparisons',
@@ -313,17 +312,13 @@ describe('Sprint 4 Hybrid Comparison Engine Suite', () => {
     );
     assert.equal(run2.status, 202);
 
-    // Run 3 exceeds 2/day guest quota -> 429 QUOTA_EXCEEDED
     const run3 = await apiJson(
       'POST',
       '/api/v1/comparisons',
       { mode: 'one_to_one', sourceDocumentIds: [gDoc1.doc.id], targetDocumentIds: [gDoc2.doc.id] },
       guestToken
     );
-    assert.equal(run3.status, 429);
-    assert.equal(run3.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(run3.body.error.resource, 'comparisons');
-    assert.equal(run3.body.error.upgradePrompt, true);
+    assert.equal(run3.status, 202);
 
     // Registered user CAN queue M:N across 3+ docs
     const wsReg = `ws_reg_${crypto.randomUUID()}`;

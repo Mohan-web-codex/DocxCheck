@@ -289,7 +289,7 @@ describe('Sprint 5 Translation & Summarization Suite', () => {
     assert.ok(mdText.includes('SLA_Policy.txt'));
   });
 
-  it('5. enforces guest quotas (2nd translation -> 429, 3rd summary -> 429, >2 summary docs -> 403)', async () => {
+  it('5. allows unrestricted guest translations and multi-doc summaries without tier or quota walls', async () => {
     const wsId = `ws_g_quota_${crypto.randomUUID()}`;
     const userId = `u_g_quota_${crypto.randomUUID()}`;
     const guestToken = makeToken(userId, wsId, true);
@@ -298,46 +298,28 @@ describe('Sprint 5 Translation & Summarization Suite', () => {
     const g2 = await createDoc(wsId, userId, 'G2.txt', [{ pageNumber: 1, rawText: 'Beta text for guest tests.' }]);
     const g3 = await createDoc(wsId, userId, 'G3.txt', [{ pageNumber: 1, rawText: 'Gamma text for guest tests.' }]);
 
-    // 1st guest translation -> 202
-    const t1 = await apiJson(
-      'POST',
-      '/api/v1/translations',
-      { documentId: g1.doc.id, targetLanguage: 'ta' },
-      guestToken
-    );
+    // Multiple guest translations succeed -> 202
+    const t1 = await apiJson('POST', '/api/v1/translations', { documentId: g1.doc.id, targetLanguage: 'ta' }, guestToken);
     assert.equal(t1.status, 202);
+    const t2 = await apiJson('POST', '/api/v1/translations', { documentId: g1.doc.id, targetLanguage: 'hi' }, guestToken);
+    assert.equal(t2.status, 202);
 
-    // 2nd guest translation -> 429 QUOTA_EXCEEDED
-    const t2 = await apiJson(
-      'POST',
-      '/api/v1/translations',
-      { documentId: g1.doc.id, targetLanguage: 'hi' },
-      guestToken
-    );
-    assert.equal(t2.status, 429);
-    assert.equal(t2.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(t2.body.error.upgradePrompt, true);
-
-    // >2 docs in guest summary -> 403 TIER_LIMIT_EXCEEDED
+    // >2 docs in guest summary -> 202 (no tier wall)
     const sOver = await apiJson(
       'POST',
       '/api/v1/summaries',
       { documentIds: [g1.doc.id, g2.doc.id, g3.doc.id], style: 'multi_doc_synthesis' },
       guestToken
     );
-    assert.equal(sOver.status, 403);
-    assert.equal(sOver.body.error.code, 'TIER_LIMIT_EXCEEDED');
-    assert.equal(sOver.body.error.upgradePrompt, true);
+    assert.equal(sOver.status, 202);
 
-    // 1st & 2nd guest summaries -> 202; 3rd -> 429 QUOTA_EXCEEDED
+    // Multiple guest summaries succeed -> 202
     const s1 = await apiJson('POST', '/api/v1/summaries', { documentIds: [g1.doc.id] }, guestToken);
     assert.equal(s1.status, 202);
     const s2 = await apiJson('POST', '/api/v1/summaries', { documentIds: [g1.doc.id, g2.doc.id] }, guestToken);
     assert.equal(s2.status, 202);
     const s3 = await apiJson('POST', '/api/v1/summaries', { documentIds: [g1.doc.id] }, guestToken);
-    assert.equal(s3.status, 429);
-    assert.equal(s3.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(s3.body.error.upgradePrompt, true);
+    assert.equal(s3.status, 202);
   });
 
   it('6. enforces strict cross-tenant isolation across translation and summary endpoints', async () => {

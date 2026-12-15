@@ -49,7 +49,6 @@ export const SettingsClient: React.FC = () => {
     refreshQuotas,
     refreshDocuments,
     linkAccount,
-    openUpgradeModal,
     density,
     setDensity,
     setIsShortcutsModalOpen,
@@ -249,115 +248,82 @@ export const SettingsClient: React.FC = () => {
         </div>
       )}
 
-      {/* Guest-to-Account Upgrade Banner */}
+      {/* Guest Privacy & Optional Account Link */}
       {isGuest ? (
-        <div className="p-6 rounded-[24px] bg-[#FFF8F5] border border-[#FF5A45]/25 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+        <div className="p-6 rounded-[16px] bg-white border border-[#E6E2D8] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-[#FFE9E5] text-[#C63623] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#FCEEED] text-[#D9381E] flex items-center justify-center shrink-0">
               <Shield className="w-5 h-5" />
             </div>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold font-heading text-[#1B1B1B]">
-                  Guest Mode Active &mdash; Session Expires in {quotas?.policy?.retentionHours ?? 24} Hours
+                <h2 className="text-base font-bold font-heading text-[#141413]">
+                  Open Access Guest Workspace
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-[#FFE9E5] text-[#C63623] text-[10px] font-mono font-bold uppercase">
-                  Ephemeral
+                <span className="px-2 py-0.5 rounded-full bg-[#F3F0E8] text-[#57534E] text-[10px] font-mono font-semibold border border-[#E6E2D8]">
+                  24h Auto-Clean
                 </span>
               </div>
-              <p className="text-xs text-[#5C5B56] max-w-xl leading-relaxed">
-                Link your email to keep your documents, preserve OCR extractions, sync across visits, and unlock higher daily limits. Strict workspace isolation · Private encrypted storage · 24-hour automated guest purge.
+              <p className="text-xs text-[#57534E] max-w-xl leading-relaxed">
+                Documents are tenant-isolated and auto-cleaned after 24h for guest sessions. Optionally link an email to preserve history across visits.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2 shrink-0">
+            <input
+              type="email"
+              required
+              value={upgradeEmail}
+              onChange={(e) => setUpgradeEmail(e.target.value)}
+              placeholder="you@company.com"
+              className="px-3.5 py-2 rounded-full bg-[#FBF9F5] border border-[#E6E2D8] text-xs text-[#141413] placeholder:text-[#57534E]/60 w-48"
+            />
             <button
-              type="button"
-              onClick={() => openUpgradeModal()}
-              className="px-4 py-2.5 rounded-full bg-[#1B1B1B] hover:bg-black text-white text-xs font-semibold transition-colors"
+              type="submit"
+              disabled={upgrading}
+              className="px-4 py-2 rounded-full bg-[#D9381E] hover:bg-[#B82E18] text-white text-xs font-semibold disabled:opacity-50"
             >
-              Continue with Google / Modal
+              {upgrading ? 'Linking...' : 'Link Email'}
             </button>
-            <form onSubmit={handleUpgradeSubmit} className="flex items-center gap-2">
-              <input
-                type="email"
-                required
-                value={upgradeEmail}
-                onChange={(e) => setUpgradeEmail(e.target.value)}
-                placeholder="you@company.com"
-                className="px-3.5 py-2 rounded-full bg-white border border-[#E6E4DF] text-xs text-[#1B1B1B] placeholder:text-[#8E8C84] w-48"
-              />
-              <button
-                type="submit"
-                disabled={upgrading}
-                className="px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold disabled:opacity-50"
-              >
-                {upgrading ? 'Linking...' : 'Link Email'}
-              </button>
-            </form>
-          </div>
+          </form>
         </div>
       ) : (
-        <div className="p-4 rounded-[22px] bg-[#85CDAE]/15 border border-[#85CDAE]/40 flex items-center gap-3 text-xs text-[#1B1B1B]">
-          <ShieldCheck className="w-5 h-5 text-[#85CDAE] shrink-0" />
+        <div className="p-4 rounded-[16px] bg-[#EEF7F2] border border-[#B8DFCA] flex items-center gap-3 text-xs text-[#141413]">
+          <ShieldCheck className="w-5 h-5 text-[#1F6E43] shrink-0" />
           <div>
-            <span className="font-bold">Registered Free Workspace Active:</span> Indefinite retention &amp; expanded multi-doc limits enabled for{' '}
+            <span className="font-bold">Linked Workspace Active:</span> Indefinite retention enabled for{' '}
             <span className="font-mono">{user?.email || 'your account'}</span>.
           </div>
         </div>
       )}
 
-      {/* Live Quota Progress Bars matching Settings.png */}
+      {/* Flat Hairline Usage Summary */}
       {quotaBars.length > 0 && (
-        <div className="p-6 rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs space-y-4">
+        <div className="p-6 rounded-[16px] bg-white border border-[#E6E2D8] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-[#1B1B1B] font-heading">Usage &amp; Daily Quotas</h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#F0EFEB] text-[10px] font-mono font-semibold text-[#5C5B56]">
-                  {isGuest ? 'Guest Plan · Daily Reset' : 'Free Account · Expanded'}
+                <h2 className="text-base font-bold text-[#141413] font-heading">Workspace Activity Today</h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-[#F3F0E8] text-[10px] font-mono font-semibold text-[#57534E] border border-[#E6E2D8]">
+                  Open Access &middot; Unrestricted
                 </span>
               </div>
-              <p className="text-xs text-[#5C5B56] mt-0.5">
-                Daily computation, Auto-OCR parsing, and model invocation limits across your workspace.
+              <p className="text-xs text-[#57534E] mt-0.5">
+                Live session activity counters across document uploads, Q&amp;A, comparisons, and exports.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => openUpgradeModal()}
-              className="text-xs font-semibold text-[#C63623] hover:text-[#FF5A45] transition-colors"
-            >
-              View Higher Limits &rarr;
-            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {quotaBars.map((q) => {
-              const pct = q.max > 0 ? Math.min(100, Math.round((q.used / q.max) * 100)) : 0;
-              return (
-                <div key={q.label} className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-2.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-[#1B1B1B]">{q.label}</span>
-                    <span className="font-mono font-bold text-[#1B1B1B] tabular-nums">
-                      {q.used} / {q.max}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-[#ECEAE2] overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        pct >= 80 ? 'bg-[#C63623]' : 'bg-[#1B1B1B]'
-                      }`}
-                      style={{ width: `${Math.max(4, pct)}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-mono text-[#7A7870]">
-                    <span>Daily quota</span>
-                    <span className={pct >= 80 ? 'text-[#C63623] font-bold' : ''}>{pct}%</span>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 divide-y sm:divide-y-0 border-t border-[#E6E2D8] pt-4">
+            {quotaBars.map((q) => (
+              <div key={q.label} className="flex flex-col gap-1 py-1">
+                <span className="text-xs text-[#57534E]">{q.label}</span>
+                <span className="font-mono text-lg font-semibold text-[#141413] tabular-nums">
+                  {q.used}
+                </span>
+              </div>
+            ))}
           </div>
         </div>
       )}

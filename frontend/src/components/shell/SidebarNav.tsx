@@ -50,7 +50,7 @@ const NAV_GROUPS: NavGroupConfig[] = [
         href: '/workspace',
         label: 'Ask Doc',
         icon: LayoutGrid,
-        description: 'Grounded Q&A, AI signals, and source trace',
+        description: 'Grounded Q&A with verified inline citations',
       },
       {
         id: 'library',
@@ -111,7 +111,7 @@ const NAV_GROUPS: NavGroupConfig[] = [
         href: '/workspace/settings',
         label: 'Settings',
         icon: Settings,
-        description: 'Language, Auto-OCR, privacy & account upgrade',
+        description: 'Language, Auto-OCR, and workspace privacy',
       },
     ],
   },

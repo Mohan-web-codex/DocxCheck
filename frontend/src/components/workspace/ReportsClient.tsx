@@ -234,8 +234,8 @@ export const ReportsClient: React.FC = () => {
           </div>
 
           {quotas && (
-            <span className="text-[11px] font-mono text-[#5C5B56] bg-white px-3 py-1.5 rounded-full border border-[#E6E4DF] tabular-nums">
-              Reports: {quotas.usage.reports ?? 0}/{quotas.policy.dailyReportLimit ?? 3} daily
+            <span className="text-[11px] font-mono text-[#57534E] bg-white px-3 py-1.5 rounded-full border border-[#E6E2D8] tabular-nums">
+              Reports: {quotas.usage.reports ?? 0} today
             </span>
           )}
         </div>

@@ -49,11 +49,11 @@ describe('End-to-End Hybrid Lifecycle & Acceptance Suite', () => {
     assert.equal(netSpike.requiresTurnstile, true);
   });
 
-  test('5. Parallel burst requests cannot exceed the quota boundary', async () => {
+  test('5. Parallel burst requests track usage cleanly without daily cap walls', async () => {
     const guestUser = 'guest_race_user';
     quota.resetMemoryCounters();
 
-    // Send 10 concurrent upload quota requests in parallel (guest limit is 3)
+    // Send 10 concurrent upload quota requests in parallel (unrestricted open access)
     const promises = Array.from({ length: 10 }).map(() =>
       quota.enforceQuota(guestUser, 'guest', 'uploads', 1).then(
         () => ({ success: true }),
@@ -63,11 +63,7 @@ describe('End-to-End Hybrid Lifecycle & Acceptance Suite', () => {
 
     const results = await Promise.all(promises);
     const successCount = results.filter((r) => r.success).length;
-    const rejectedCount = results.filter((r) => !r.success && r.code === 'GUEST_QUOTA_EXCEEDED').length;
-
-    // Exactly 3 must succeed, 7 must be rejected
-    assert.equal(successCount, 3);
-    assert.equal(rejectedCount, 7);
+    assert.equal(successCount, 10);
   });
 
   test('6. Invalid or missing Turnstile bot tokens are rejected', async () => {

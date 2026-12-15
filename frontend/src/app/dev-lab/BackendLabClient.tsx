@@ -421,9 +421,9 @@ export default function BackendLabClient() {
 
               <div className="p-2.5 bg-slate-950/60 rounded border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <Database className="w-3.5 h-3.5 text-indigo-400" /> PostgreSQL 16
+                  <Database className="w-3.5 h-3.5 text-[#3B5978]" /> PostgreSQL 16
                 </span>
-                <span className="font-mono text-indigo-300">{health.database.postgresql}</span>
+                <span className="font-mono text-[#3B5978]">{health.database.postgresql}</span>
               </div>
 
               <div className="p-2.5 bg-slate-950/60 rounded border border-slate-800 flex justify-between items-center">
@@ -435,9 +435,9 @@ export default function BackendLabClient() {
 
               <div className="p-2.5 bg-slate-950/60 rounded border border-slate-800 flex justify-between items-center">
                 <span className="text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-purple-400" /> Private Quarantine
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#B45309]" /> Private Quarantine
                 </span>
-                <span className="font-mono text-purple-300">{health.storage.activeObjects} stored objects</span>
+                <span className="font-mono text-[#B45309]">{health.storage.activeObjects} stored objects</span>
               </div>
 
               <div className="p-2.5 bg-slate-950/60 rounded border border-slate-800 flex justify-between items-center">
@@ -500,7 +500,7 @@ export default function BackendLabClient() {
                     </div>
                     <div className="bg-slate-900 p-1.5 rounded">
                       <div className="text-slate-500">Daily Pages</div>
-                      <div className="text-purple-400 font-bold">{quotas.usage.pagesToday} / {quotas.policy.maxPagesPerDay}</div>
+                      <div className="text-[#B45309] font-bold">{quotas.usage.pagesToday} / {quotas.policy.maxPagesPerDay}</div>
                     </div>
                     <div className="bg-slate-900 p-1.5 rounded">
                       <div className="text-slate-500">Retention</div>
@@ -626,11 +626,11 @@ export default function BackendLabClient() {
         <section className="bg-slate-900 border border-slate-800 rounded-lg p-5 flex flex-col">
           <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-800">
             <h2 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-400" />
+              <Clock className="w-4 h-4 text-[#B45309]" />
               Panel E: Job Monitoring
             </h2>
             {isJobPolling && (
-              <span className="text-[10px] text-purple-400 flex items-center gap-1 font-mono">
+              <span className="text-[10px] text-[#B45309] flex items-center gap-1 font-mono">
                 <Loader2 className="w-3 h-3 animate-spin" /> Polling
               </span>
             )}
@@ -720,7 +720,7 @@ export default function BackendLabClient() {
                 </div>
                 <div>
                   <span className="text-slate-500">Pages: </span>
-                  <span className="text-purple-400">{extractedDoc.currentVersion.pageCount}</span>
+                  <span className="text-[#B45309]">{extractedDoc.currentVersion.pageCount}</span>
                 </div>
                 <div>
                   <span className="text-slate-500">Status: </span>

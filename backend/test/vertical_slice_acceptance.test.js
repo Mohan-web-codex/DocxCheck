@@ -101,13 +101,14 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
 
     assert.equal(quotaRes.status, 200);
     assert.equal(quotaRes.body.data.tier, 'guest');
-    assert.equal(quotaRes.body.data.policy.maxUploadsPerDay, 3);
-    assert.equal(quotaRes.body.data.policy.maxBytesPerFile, 10 * 1024 * 1024);
-    assert.equal(quotaRes.body.data.policy.maxPagesPerDoc, 40);
-    assert.equal(quotaRes.body.data.remaining.uploads, 3);
+    assert.equal(quotaRes.body.data.unrestricted, true);
+    assert.equal(quotaRes.body.data.policy.maxUploadsPerDay, 100000);
+    assert.equal(quotaRes.body.data.policy.maxBytesPerFile, 50 * 1024 * 1024);
+    assert.equal(quotaRes.body.data.policy.maxPagesPerDoc, 1000);
+    assert.equal(quotaRes.body.data.remaining.uploads, 100000);
   });
 
-  it('3. Rejects oversized file uploads exceeding 10 MB ceiling (File-size limits)', async () => {
+  it('3. Rejects oversized file uploads exceeding 50 MB safety ceiling (File-size limits)', async () => {
     const guestRes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
     const token = guestRes.body.data.token;
 
@@ -116,7 +117,7 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({
         filename: 'heavy_dossier.pdf',
-        declaredSizeBytes: 15 * 1024 * 1024, // 15 MB
+        declaredSizeBytes: 60 * 1024 * 1024, // 60 MB
         declaredMimeType: 'application/pdf',
         clientSha256: 'a'.repeat(64),
       }),
@@ -124,7 +125,7 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
 
     assert.equal(oversizedRes.status, 413);
     assert.equal(oversizedRes.body.error.code, 'FILE_SIZE_LIMIT_EXCEEDED');
-    assert.equal(oversizedRes.body.error.upgradeRequired, true);
+    assert.equal(oversizedRes.body.error.upgradeRequired, false);
   });
 
   it('4. Rejects spoofed or unsupported file types (Upload validation)', async () => {
@@ -148,12 +149,11 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
     assert.equal(body.error.code, 'UNSUPPORTED_MEDIA_TYPE');
   });
 
-  it('5. Enforces daily upload quota boundary and prevents parallel bypass (Quota enforcement)', async () => {
+  it('5. Permits unrestricted guest uploads without daily cap blocks', async () => {
     const guestRes = await apiRequest('/api/v1/auth/guest', { method: 'POST' });
     const token = guestRes.body.data.token;
 
-    // Guest limit is 3 uploads per day. Execute 3 valid upload sessions:
-    for (let i = 1; i <= 3; i++) {
+    for (let i = 1; i <= 5; i++) {
       const upRes = await apiRequest('/api/v1/documents/upload', {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
@@ -166,23 +166,6 @@ describe('DocxCheck Phase 0/1 Vertical Slice Acceptance Suite', () => {
       });
       assert.equal(upRes.status, 201);
     }
-
-    // 4th upload request must be rejected with 429
-    const fourthRes = await apiRequest('/api/v1/documents/upload', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: JSON.stringify({
-        filename: 'doc_4_exceeded.pdf',
-        declaredSizeBytes: 1024 * 500,
-        declaredMimeType: 'application/pdf',
-        clientSha256: 'hash_4_'.padEnd(64, '0'),
-      }),
-    });
-
-    assert.equal(fourthRes.status, 429);
-    assert.equal(fourthRes.body.error.code, 'QUOTA_EXCEEDED');
-    assert.equal(fourthRes.body.error.upgradePrompt, true);
-    assert.equal(typeof fourthRes.body.error.used, 'number');
   });
 
   it('6. Executes full vertical slice: Direct upload -> Quarantine -> Worker Extraction -> Stored Pages', async () => {

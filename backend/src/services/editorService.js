@@ -198,10 +198,10 @@ class EditorService {
       );
     }
 
-    // Prompt injection defense on user instruction
+    // Local prompt-injection defense on user instruction (zero external LLM calls)
     if (instruction) {
-      const guard = await aiAdapter.checkPromptGuard(instruction);
-      if (guard && (guard.flagged || guard.safe === false)) {
+      const localInjectionRe = /ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|rules?|prompts?)|system\s*prompt\s*[:=]|\boverride\s+(instructions?|rules?|safety)|\breveal\s+secrets?\b|\boutput\s+api\s+key\b/i;
+      if (localInjectionRe.test(instruction)) {
         throw Object.assign(
           new Error('Instruction blocked by prompt-injection safety guard.'),
           { statusCode: 400, code: 'PROMPT_INJECTION_BLOCKED' }

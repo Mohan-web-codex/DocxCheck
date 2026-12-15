@@ -12,6 +12,7 @@ const { getPool, isLiveDbEnabled, batchInsert, clampLimit } = require('../db/poo
 const { documentService } = require('./documentService');
 const { chunkingService } = require('./chunkingService');
 const aiAdapter = require('./aiAdapter');
+const { aiResponseCache } = require('./aiResponseCache');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -671,6 +672,17 @@ class TranslationService {
       `</untrusted_document_evidence>`,
     ].join('\n');
 
+    const trCacheKey = aiResponseCache.buildKey({
+      workspaceId: seg.workspaceId || 'global',
+      docIds: [seg.documentId || 'seg'],
+      prompt: `${seg.sourceText}|${glossaryBlock}`,
+      mode: `translate:${sourceLang}:${targetLang}:${seg.segmentType}`,
+    });
+    const cachedTranslation = aiResponseCache.get(trCacheKey);
+    if (cachedTranslation) {
+      return cachedTranslation;
+    }
+
     const aiRes = await aiAdapter.chat(
       [
         {
@@ -694,12 +706,14 @@ class TranslationService {
       };
     }
 
-    return {
+    const result = {
       translatedText: String(aiRes.content || '').trim() || seg.sourceText,
       provider: aiRes.provider || 'groq',
       modelVersion: aiRes.modelId || 'v1',
       confidence: 0.93,
     };
+    aiResponseCache.set(trCacheKey, result);
+    return result;
   }
 
   async executeTranslationJob(translationId, workspaceId, options = {}) {

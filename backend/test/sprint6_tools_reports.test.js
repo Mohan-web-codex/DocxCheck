@@ -434,9 +434,9 @@ describe('Sprint 6: Excel Intelligence, Deterministic Converter, Reports & Activ
       assert.equal(res.status, 200);
       const q = res.body.data || res.body;
       assert.ok(q.policy);
-      assert.equal(q.policy.dailyExcelLimit, 2);
-      assert.equal(q.policy.dailyConversionLimit, 3);
-      assert.equal(q.policy.dailyReportLimit, 3);
+      assert.equal(q.policy.dailyExcelLimit, 100000);
+      assert.equal(q.policy.dailyConversionLimit, 100000);
+      assert.equal(q.policy.dailyReportLimit, 100000);
       assert.ok(q.usage);
       assert.equal(q.usage.excelAnalyses, 0);
       assert.equal(q.usage.conversions, 0);
@@ -593,36 +593,16 @@ describe('Sprint 6: Excel Intelligence, Deterministic Converter, Reports & Activ
       assert.equal(jobsB.length, 0);
     });
 
-    it('enforces daily guest quota limit and returns 429 QUOTA_EXCEEDED when exceeded', async () => {
-      // Excel limit for guest is 2/day.
-      // Run analysis 1:
-      const res1 = await apiJson(
-        'POST',
-        '/api/v1/spreadsheet-analyses',
-        { documentId: uploadedCsvDocId },
-        tokenA
-      );
-      assert.equal(res1.status, 202);
-
-      // Run analysis 2 (reaches limit of 2):
-      const res2 = await apiJson(
-        'POST',
-        '/api/v1/spreadsheet-analyses',
-        { documentId: uploadedCsvDocId },
-        tokenA
-      );
-      assert.equal(res2.status, 202);
-
-      // Run analysis 3 (exceeds budget of 2):
-      const res3 = await apiJson(
-        'POST',
-        '/api/v1/spreadsheet-analyses',
-        { documentId: uploadedCsvDocId },
-        tokenA
-      );
-      assert.equal(res3.status, 429);
-      assert.ok(res3.body.error.code === 'QUOTA_EXCEEDED' || res3.body.error.code === 'GUEST_QUOTA_EXCEEDED');
-      assert.ok(res3.body.error.message.includes('excel_analyses') || res3.body.error.message.includes('Daily quota reached'));
+    it('allows unrestricted guest spreadsheet analyses without 429 QUOTA_EXCEEDED', async () => {
+      for (let i = 1; i <= 3; i++) {
+        const res = await apiJson(
+          'POST',
+          '/api/v1/spreadsheet-analyses',
+          { documentId: uploadedCsvDocId },
+          tokenA
+        );
+        assert.equal(res.status, 202);
+      }
     });
   });
 });

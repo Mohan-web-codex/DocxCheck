@@ -1476,8 +1476,8 @@ class ComparisonService {
         summaryNote = 'Obligation strength or negation polarity differs between aligned clauses.';
       }
 
-      // Invoke aiAdapter ONLY on pre-filtered high-similarity divergent pairs wrapped safely
-      if (runMode !== 'skip_ai') {
+      // Use deterministic lexical + pgvector similarity notes by default (no per-clause LLM burn)
+      if (runMode === 'ai_enriched') {
         try {
           const prompt = [
             'Compare the two untrusted document excerpts strictly to note any numeric, date, or obligation difference.',

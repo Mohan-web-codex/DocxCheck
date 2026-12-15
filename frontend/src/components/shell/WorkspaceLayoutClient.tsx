@@ -7,7 +7,6 @@ import { X } from 'lucide-react';
 import { SidebarNav } from '@/components/shell/SidebarNav';
 import { TopHeader } from '@/components/shell/TopHeader';
 import { GuestRetentionBanner } from '@/components/shell/GuestRetentionBanner';
-import { GuestUpgradeModal } from '@/components/shell/GuestUpgradeModal';
 import { KeyboardShortcutsModal } from '@/components/shell/KeyboardShortcutsModal';
 import { ProjectContext } from '@/types/navigation';
 import { WorkspaceProvider, useWorkspace } from '@/context/WorkspaceContext';
@@ -145,7 +144,6 @@ const WorkspaceInnerLayout: React.FC<{ children: React.ReactNode }> = ({ childre
         <GuestRetentionBanner />
       </div>
 
-      <GuestUpgradeModal />
       <KeyboardShortcutsModal />
     </div>
   );

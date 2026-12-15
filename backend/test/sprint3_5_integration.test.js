@@ -173,14 +173,14 @@ describe('Cross-Sprint 3-4-5 Guest E2E Integration Suite', () => {
     assert.equal(refusalMsg.body.grounded, false);
     assert.ok(refusalMsg.body.content.includes('could not find evidence'));
 
+    // Retired high-token-burn endpoints return 404
     const traceRes = await apiJson(
       'POST',
       '/api/v1/ask-doc/source-trace',
       { documentId: doc1Id, includeExternal: false },
       tokenA
     );
-    assert.equal(traceRes.status, 200);
-    assert.ok(traceRes.body.result.internalMatches.length >= 1, 'Expected internal overlap across doc1 and doc2');
+    assert.equal(traceRes.status, 404);
 
     const signalsRes = await apiJson(
       'POST',
@@ -188,8 +188,7 @@ describe('Cross-Sprint 3-4-5 Guest E2E Integration Suite', () => {
       { documentId: doc1Id },
       tokenA
     );
-    assert.equal(signalsRes.status, 200);
-    assert.ok(signalsRes.body.result.disclaimer.includes('not definitive proof'));
+    assert.equal(signalsRes.status, 404);
 
     // 3. Sprint 4: Hybrid Comparison (1:1)
     const cmpCreate = await apiJson(
@@ -264,8 +263,8 @@ describe('Cross-Sprint 3-4-5 Guest E2E Integration Suite', () => {
     assert.equal(quotasA.status, 200);
     assert.equal(quotasA.body.data.usage.uploadsToday, 2);
     assert.equal(quotasA.body.data.usage.chatsToday, 2);
-    assert.equal(quotasA.body.data.usage.sourceTracesToday, 1);
-    assert.equal(quotasA.body.data.usage.aiSignalsToday, 1);
+    assert.equal(quotasA.body.data.usage.sourceTracesToday, 0);
+    assert.equal(quotasA.body.data.usage.aiSignalsToday, 0);
     assert.equal(quotasA.body.data.usage.comparisonsToday, 1);
     assert.equal(quotasA.body.data.usage.translationsToday, 1);
     assert.equal(quotasA.body.data.usage.summariesToday, 1);
@@ -277,7 +276,6 @@ describe('Cross-Sprint 3-4-5 Guest E2E Integration Suite', () => {
     const checks403 = await Promise.all([
       apiJson('GET', `/api/v1/documents/${doc1Id}`, undefined, tokenB),
       apiJson('GET', `/api/v1/chat/sessions/${sessionId}/messages`, undefined, tokenB),
-      apiJson('POST', '/api/v1/ask-doc/ai-signals', { documentId: doc1Id }, tokenB),
       apiJson('GET', `/api/v1/comparisons/${cmpCreate.body.runId}`, undefined, tokenB),
       apiJson('GET', `/api/v1/translations/${trCreate.body.translationId}`, undefined, tokenB),
       apiJson('GET', `/api/v1/summaries/${sumCreate.body.summaryId}`, undefined, tokenB),

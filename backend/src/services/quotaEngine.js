@@ -7,47 +7,49 @@
 
 const { getPool, isLiveDbEnabled } = require('../db/pool');
 
+const UNRESTRICTED_LIMIT = 100000;
+
 const DEFAULT_GUEST_POLICY = {
   tier: 'guest',
-  dailyUploadsLimit: 3,
-  maxFileSizeBytes: 10 * 1024 * 1024, // 10 MB
-  maxPagesPerDoc: 40,
-  dailyPagesLimit: 60,
-  maxConcurrentJobs: 1,
-  dailyChatLimit: 5,
-  dailySourceTraceLimit: 2,
-  dailyAiSignalsLimit: 2,
-  dailyComparisonLimit: 2,
-  maxDocsPerComparison: 2,
-  dailyTranslationLimit: 1,
-  maxPagesPerTranslation: 10,
-  dailySummaryLimit: 2,
-  maxDocsPerSummary: 2,
-  dailyConversionLimit: 3,
-  dailyExcelLimit: 2,
-  dailyReportLimit: 3,
+  dailyUploadsLimit: UNRESTRICTED_LIMIT,
+  maxFileSizeBytes: 50 * 1024 * 1024, // 50 MB safety ceiling
+  maxPagesPerDoc: 1000,
+  dailyPagesLimit: UNRESTRICTED_LIMIT,
+  maxConcurrentJobs: 10,
+  dailyChatLimit: UNRESTRICTED_LIMIT,
+  dailySourceTraceLimit: UNRESTRICTED_LIMIT,
+  dailyAiSignalsLimit: UNRESTRICTED_LIMIT,
+  dailyComparisonLimit: UNRESTRICTED_LIMIT,
+  maxDocsPerComparison: 100,
+  dailyTranslationLimit: UNRESTRICTED_LIMIT,
+  maxPagesPerTranslation: 500,
+  dailySummaryLimit: UNRESTRICTED_LIMIT,
+  maxDocsPerSummary: 100,
+  dailyConversionLimit: UNRESTRICTED_LIMIT,
+  dailyExcelLimit: UNRESTRICTED_LIMIT,
+  dailyReportLimit: UNRESTRICTED_LIMIT,
   retentionHours: 24,
 };
 
 const DEFAULT_REGISTERED_POLICY = {
   tier: 'registered_free',
-  dailyUploadsLimit: 20,
-  maxFileSizeBytes: 50 * 1024 * 1024, // 50 MB
-  maxPagesPerDoc: 200,
-  dailyPagesLimit: 500,
-  maxConcurrentJobs: 3,
-  dailyChatLimit: 100,
-  dailySourceTraceLimit: 25,
-  dailyAiSignalsLimit: 25,
-  dailyComparisonLimit: parseInt(process.env.REGISTERED_DAILY_COMPARISON_LIMIT || '25', 10),
-  maxDocsPerComparison: parseInt(process.env.REGISTERED_MAX_DOCS_PER_COMPARISON || '100', 10),
-  dailyTranslationLimit: parseInt(process.env.REGISTERED_DAILY_TRANSLATION_LIMIT || '20', 10),
-  maxPagesPerTranslation: 50,
-  dailySummaryLimit: parseInt(process.env.REGISTERED_DAILY_SUMMARY_LIMIT || '30', 10),
-  maxDocsPerSummary: parseInt(process.env.REGISTERED_MAX_DOCS_PER_SUMMARY || '100', 10),
-  dailyConversionLimit: 50,
-  dailyExcelLimit: 30,
-  dailyReportLimit: 50,
+  dailyUploadsLimit: UNRESTRICTED_LIMIT,
+  maxFileSizeBytes: 50 * 1024 * 1024, // 50 MB safety ceiling
+  maxPagesPerDoc: 1000,
+  dailyPagesLimit: UNRESTRICTED_LIMIT,
+  maxConcurrentJobs: 10,
+  dailyChatLimit: UNRESTRICTED_LIMIT,
+  dailySourceTraceLimit: UNRESTRICTED_LIMIT,
+  dailyAiSignalsLimit: UNRESTRICTED_LIMIT,
+  dailyComparisonLimit: UNRESTRICTED_LIMIT,
+  maxDocsPerComparison: 100,
+  dailyTranslationLimit: UNRESTRICTED_LIMIT,
+  maxPagesPerTranslation: 500,
+  dailySummaryLimit: UNRESTRICTED_LIMIT,
+  maxDocsPerSummary: 100,
+  dailyConversionLimit: UNRESTRICTED_LIMIT,
+  dailyExcelLimit: UNRESTRICTED_LIMIT,
+  dailyReportLimit: UNRESTRICTED_LIMIT,
   retentionHours: 0, // indefinite
 };
 
@@ -92,34 +94,18 @@ class QuotaEngine {
   }
 
   /**
-   * Validates comparison document-count and mode permissions per tier.
-   * Rejects guest multi-document modes (one_to_many / many_to_one / many_to_many or >2 docs)
-   * with HTTP 403 TIER_LIMIT_EXCEEDED and upgradePrompt: true.
+   * Validates comparison document-count scope (up to 100 documents for all users, no tier walls).
    */
-  enforceComparisonScope(tier = 'guest', { mode = 'one_to_one', docCount = 2 } = {}) {
+  enforceComparisonScope(tier = 'guest', { docCount = 2 } = {}) {
     const policy = this.getPolicyForTier(tier);
-    const isGuest = policy.tier === 'guest';
-    const maxDocs = policy.maxDocsPerComparison || (isGuest ? 2 : 100);
-    const multiDocModes = new Set(['one_to_many', 'many_to_one', 'many_to_many']);
-
-    if (isGuest && (multiDocModes.has(mode) || docCount > maxDocs)) {
-      const error = new Error(
-        `Guest tier supports up to ${maxDocs} documents (1:1 or version_diff comparisons). Sign in or link your email to run ${mode} comparisons across up to 100 documents.`
-      );
-      error.code = 'TIER_LIMIT_EXCEEDED';
-      error.statusCode = 403;
-      error.limit = maxDocs;
-      error.upgradeRequired = true;
-      error.upgradePrompt = true;
-      throw error;
-    }
+    const maxDocs = policy.maxDocsPerComparison || 100;
 
     if (docCount > maxDocs) {
       const error = new Error(
         `Comparison document count (${docCount}) exceeds maximum project comparison limit (${maxDocs}).`
       );
-      error.code = 'TIER_LIMIT_EXCEEDED';
-      error.statusCode = 403;
+      error.code = 'VALIDATION_ERROR';
+      error.statusCode = 400;
       error.limit = maxDocs;
       error.upgradeRequired = false;
       error.upgradePrompt = false;
@@ -130,25 +116,21 @@ class QuotaEngine {
   }
 
   /**
-   * Validates document count allowed in multi-document summaries per tier.
-   * Rejects >2 docs for guest accounts with HTTP 403 TIER_LIMIT_EXCEEDED and upgradePrompt: true.
+   * Validates document count allowed in multi-document summaries (up to 100 documents for all users).
    */
   enforceSummaryScope(tier = 'guest', { docCount = 1 } = {}) {
     const policy = this.getPolicyForTier(tier);
-    const isGuest = policy.tier === 'guest';
-    const maxDocs = policy.maxDocsPerSummary || (isGuest ? 2 : 100);
+    const maxDocs = policy.maxDocsPerSummary || 100;
 
     if (docCount > maxDocs) {
       const error = new Error(
-        isGuest
-          ? `Guest tier supports up to ${maxDocs} documents per summary. Sign in or link your email to summarize up to 100 documents together.`
-          : `Selected documents (${docCount}) exceeds maximum summary scope (${maxDocs}).`
+        `Selected documents (${docCount}) exceeds maximum summary scope (${maxDocs}).`
       );
-      error.code = 'TIER_LIMIT_EXCEEDED';
-      error.statusCode = 403;
+      error.code = 'VALIDATION_ERROR';
+      error.statusCode = 400;
       error.limit = maxDocs;
-      error.upgradeRequired = isGuest;
-      error.upgradePrompt = isGuest;
+      error.upgradeRequired = false;
+      error.upgradePrompt = false;
       throw error;
     }
 
@@ -166,10 +148,10 @@ class QuotaEngine {
 
     if (metricName === 'fileSize' && options.fileSizeBytes) {
       if (options.fileSizeBytes > policy.maxFileSizeBytes) {
-        const error = new Error(`File size ${Math.round(options.fileSizeBytes / (1024 * 1024))} MB exceeds the ${tier} maximum limit of ${Math.round(policy.maxFileSizeBytes / (1024 * 1024))} MB.`);
+        const error = new Error(`File size ${Math.round(options.fileSizeBytes / (1024 * 1024))} MB exceeds the maximum safety limit of ${Math.round(policy.maxFileSizeBytes / (1024 * 1024))} MB.`);
         error.code = 'FILE_SIZE_LIMIT_EXCEEDED';
         error.statusCode = 413;
-        error.upgradeRequired = (tier === 'guest');
+        error.upgradeRequired = false;
         throw error;
       }
       return { allowed: true };
@@ -177,10 +159,10 @@ class QuotaEngine {
 
     if (metricName === 'pagesPerDoc' && options.pageCount) {
       if (options.pageCount > policy.maxPagesPerDoc) {
-        const error = new Error(`Document page count (${options.pageCount}) exceeds the ${tier} maximum limit of ${policy.maxPagesPerDoc} pages.`);
+        const error = new Error(`Document page count (${options.pageCount}) exceeds the maximum safety limit of ${policy.maxPagesPerDoc} pages.`);
         error.code = 'PAGE_LIMIT_EXCEEDED';
         error.statusCode = 422;
-        error.upgradeRequired = (tier === 'guest');
+        error.upgradeRequired = false;
         throw error;
       }
       return { allowed: true };
@@ -231,28 +213,10 @@ class QuotaEngine {
       }
     }
 
-    // In-memory atomic fallback
+    // In-memory usage tracking (unrestricted access — no daily cap blocks)
     const today = new Date().toISOString().slice(0, 10);
     const counterKey = `${userId}:${canonicalMetric}:${today}`;
     const current = this.memoryCounters.get(counterKey) || 0;
-
-    if (current + increment > limit) {
-      const resetAt = new Date();
-      resetAt.setUTCHours(24, 0, 0, 0);
-
-      const error = new Error(`Daily quota reached for ${canonicalMetric} (${current}/${limit}).`);
-      error.code = tier === 'guest' ? 'GUEST_QUOTA_EXCEEDED' : 'ACCOUNT_QUOTA_EXCEEDED';
-      error.resource = canonicalMetric;
-      error.statusCode = 429;
-      error.upgradeRequired = (tier === 'guest');
-      error.upgradePrompt = (tier === 'guest');
-      error.current = current;
-      error.used = current;
-      error.limit = limit;
-      error.resetAt = resetAt.toISOString();
-      throw error;
-    }
-
     this.memoryCounters.set(counterKey, current + increment);
 
     return {
@@ -260,7 +224,7 @@ class QuotaEngine {
       resource: canonicalMetric,
       currentCount: current + increment,
       limit,
-      remaining: limit - (current + increment),
+      remaining: Math.max(0, limit - (current + increment)),
       resetAt: new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString(),
     };
   }

@@ -2,11 +2,11 @@
 
 > Evidence-first AI document intelligence workspace for grounded Q&A, hybrid document comparison, multilingual translation + Auto-OCR, deterministic spreadsheet audits, and immutable revision workflows.
 
-[![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-171614?style=flat-square)](frontend)
-[![Express](https://img.shields.io/badge/API-Express%205-171614?style=flat-square)](backend)
-[![Supabase](https://img.shields.io/badge/Database-Supabase%20pgvector-1A6B4A?style=flat-square)](supabase/migrations)
-[![Deploy](https://img.shields.io/badge/Deploy-Render%20%2B%20Vercel%20(%240%2Fmo)-C93B26?style=flat-square)](render.yaml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Coming%20Soon-EFECE4?style=flat-square)](#quickstart)
+[![Next.js](https://img.shields.io/badge/Frontend-Next.js%2014-141413?style=flat-square)](frontend)
+[![Express](https://img.shields.io/badge/API-Express%205-141413?style=flat-square)](backend)
+[![Supabase](https://img.shields.io/badge/Database-Supabase%20pgvector-1F6E43?style=flat-square)](supabase/migrations)
+[![Vercel](https://img.shields.io/badge/Vercel-Frontend%20Ready-141413?style=flat-square)](frontend)
+[![Render](https://img.shields.io/badge/Render-API%20%2B%20Worker-D9381E?style=flat-square)](render.yaml)
 
 ---
 
@@ -28,12 +28,12 @@
 
 | Feature | Route | Key Capabilities |
 | :--- | :--- | :--- |
-| **Ask Doc Grounded RAG** | `/workspace` | SSE token streaming over `pgvector` chunks, clickable page citations, refusal guardrails, AI Signals, and Source Trace. |
-| **Hybrid Compare + Web Origin** | `/workspace/compare` | `1:1`, `1:N`, `M:N`, `Version Diff`, & `Cross-Language` alignment + **OpenAlex / Crossref / Wikipedia** checks. |
-| **Summarize & Translate** | `/workspace/summarize-translate` | 4 summary modes, Indic-first translation (`Tamil`, `Hindi`, `Telugu`, `Malayalam`, `Kannada`), glossary locks & 1-click handoff. |
-| **Document Studio** | `/workspace/studio` | **Online Editor** (TipTap + inline AI diff cards), pure-JS **7-format Converter**, & deterministic **Excel Intelligence**. |
+| **Ask Doc Grounded RAG** | `/workspace` | SSE token streaming over top-4 `pgvector` chunks (5,500-char cap), LRU/TTL cache, clickable page citations, and refusal guardrails. |
+| **Hybrid Compare + Web Origin** | `/workspace/compare` | Deterministic `1:1`, `1:N`, `M:N`, `Version Diff`, & `Cross-Language` alignment + **OpenAlex / Crossref / Wikipedia** checks. |
+| **Summarize & Translate** | `/workspace/summarize-translate` | 4 summary modes, Indic-first translation (`Tamil`, `Hindi`, `Telugu`, `Malayalam`, `Kannada`), glossary locks & LRU/TTL response cache. |
+| **Document Studio** | `/workspace/studio` | **Online Editor** (TipTap v2), 100% deterministic pure-JS **7-format Converter**, & pure-JS **Excel Intelligence**. |
 | **Default Auto-OCR & Library** | `/workspace/library` | Client PDF gatekeeping, magic-byte + SHA-256 checks, background `tesseract.js` OCR, and live job queue (`/workspace/activity`). |
-| **Evidence Reports & Settings** | `/workspace/reports`, `/workspace/settings` | Multi-run forensic dossiers exported to **PDF / DOCX / XLSX / CSV / JSON / HTML / TXT** plus privacy controls. |
+| **Evidence Reports & Settings** | `/workspace/reports`, `/workspace/settings` | Multi-run forensic dossiers exported to **PDF / DOCX / XLSX / CSV / JSON / HTML / TXT** plus open-access privacy controls. |
 
 ---
 
@@ -48,9 +48,9 @@ DocxCheck/
 ```
 
 - **Strict Multi-Tenant RLS (42 Tables):** Every workspace table enforces `rowsecurity = true` (`user_has_workspace_access`) with private storage buckets (`quarantine-private`, `documents-private`, `artifacts-private`).
-- **Atomic Quotas & Abuse Defense:** Concurrency-safe PostgreSQL RPCs (`check_and_increment_quota`, `release_quota_increment`), proxy-aware sliding-window rate limits, and normalized HTTP `429` envelopes.
+- **Open Access & Token-Efficient AI:** Unrestricted guest and registered access without paywalls or daily user caps, paired with LRU/TTL SHA-256 response caching, bounded top-4 RAG retrieval, and proxy-aware sliding-window burst protection.
 - **XML Prompt Fencing:** Untrusted document excerpts are isolated inside `<untrusted_document_evidence>` tags before LLM calls, with post-verified page citations and zero LLM arithmetic on financial tables.
-- **Immutable `v1` & 24h Guest Purge:** Original uploads stay read-only across edits and conversions; anonymous guest workspaces purge automatically after 24 hours or via one-click settings wipe.
+- **Immutable `v1` & 24h Guest Purge:** Original uploads stay read-only across edits and conversions; documents are tenant-isolated and auto-cleaned after 24h for guest sessions.
 
 ---
 

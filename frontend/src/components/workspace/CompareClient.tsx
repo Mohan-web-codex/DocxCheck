@@ -140,14 +140,8 @@ export const CompareClient: React.FC = () => {
   const targetHighlightRef = useRef<HTMLDivElement | null>(null);
 
   const isGuest = user?.isAnonymous ?? quotas?.isAnonymous ?? true;
-  const maxDocsAllowed = quotas?.policy?.maxDocsPerComparison ?? (isGuest ? 2 : 100);
-  const totalSelectedDocs = useMemo(
-    () => new Set([...sourceDocIds, ...targetDocIds]).size,
-    [sourceDocIds, targetDocIds]
-  );
-  const guestBlockedSelection =
-    isGuest &&
-    (mode === 'one_to_many' || mode === 'many_to_many' || totalSelectedDocs > 2);
+  const maxDocsAllowed = quotas?.policy?.maxDocsPerComparison ?? 100;
+  const guestBlockedSelection = false;
 
   // Preselect first 2 documents if none selected yet
   useEffect(() => {
@@ -585,13 +579,11 @@ export const CompareClient: React.FC = () => {
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
             <GitCompareArrows className="w-5 h-5 text-[#C93B26]" />
-            <h1 className="text-xl font-display font-semibold text-[#171614] tracking-tight">
+            <h1 className="text-xl font-display font-semibold text-[#141413] tracking-tight">
               Hybrid Document Comparison &amp; Diff
             </h1>
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F4F2EC] text-[#171614] font-mono font-medium border border-[#E2DFD6] tabular-nums">
-              {isGuest
-                ? `Guest limit: max ${maxDocsAllowed} docs · ${quotas?.remaining?.comparisons ?? 2}/${quotas?.policy?.maxComparisonsPerDay ?? 2} runs left`
-                : `Registered: up to ${maxDocsAllowed} docs · ${quotas?.remaining?.comparisons ?? 25}/${quotas?.policy?.maxComparisonsPerDay ?? 25} runs left`}
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F3F0E8] text-[#57534E] font-mono font-medium border border-[#E6E2D8] tabular-nums">
+              Up to {maxDocsAllowed} docs &middot; Open Access
             </span>
           </div>
           <p className="text-xs text-[#525049] mt-0.5">
@@ -601,29 +593,21 @@ export const CompareClient: React.FC = () => {
 
         {/* Mode Selector */}
         <div className="flex flex-wrap items-center gap-1.5 bg-surface-subtle p-1 rounded-xl border border-border-subtle">
-          {MODE_OPTIONS.map((opt) => {
-            const lockedForGuest = isGuest && opt.multiDoc;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setMode(opt.id)}
-                title={opt.shortDesc}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
-                  mode === opt.id
-                    ? 'bg-ink text-ivory'
-                    : 'text-text-muted hover:text-text-main'
-                }`}
-              >
-                <span>{opt.label}</span>
-                {lockedForGuest && (
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary-soft text-primary">
-                    Account
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          {MODE_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setMode(opt.id)}
+              title={opt.shortDesc}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
+                mode === opt.id
+                  ? 'bg-ink text-ivory'
+                  : 'text-text-muted hover:text-text-main'
+              }`}
+            >
+              <span>{opt.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 

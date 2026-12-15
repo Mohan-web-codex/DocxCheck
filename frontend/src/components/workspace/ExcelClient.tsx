@@ -296,8 +296,8 @@ export const ExcelClient: React.FC = () => {
           )}
 
           {quotas && (
-            <span className="text-[11px] font-mono text-[#5C5B56] bg-[#F0EFEB] px-3 py-1.5 rounded-full">
-              {quotas.usage.excelAnalyses ?? 0}/{quotas.policy.dailyExcelLimit ?? 2} daily audits
+            <span className="text-[11px] font-mono text-[#57534E] bg-[#F3F0E8] px-3 py-1.5 rounded-full border border-[#E6E2D8] tabular-nums">
+              Pure-JS &middot; {quotas.usage.excelAnalyses ?? 0} audits today
             </span>
           )}
         </div>

@@ -1,6 +1,15 @@
 import type { Metadata, Viewport } from 'next';
-import { Newsreader, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
-import '../styles/globals.css';
+import {
+  Newsreader,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+  Noto_Sans_Tamil,
+  Noto_Sans_Devanagari,
+  Noto_Sans_Telugu,
+  Noto_Sans_Malayalam,
+  Noto_Sans_Kannada,
+} from 'next/font/google';
+import './globals.css';
 
 const newsreader = Newsreader({
   subsets: ['latin'],
@@ -19,6 +28,41 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+});
+
+const notoSansTamil = Noto_Sans_Tamil({
+  subsets: ['tamil'],
+  variable: '--font-tamil',
+  display: 'swap',
+  preload: false,
+});
+
+const notoSansDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  variable: '--font-devanagari',
+  display: 'swap',
+  preload: false,
+});
+
+const notoSansTelugu = Noto_Sans_Telugu({
+  subsets: ['telugu'],
+  variable: '--font-telugu',
+  display: 'swap',
+  preload: false,
+});
+
+const notoSansMalayalam = Noto_Sans_Malayalam({
+  subsets: ['malayalam'],
+  variable: '--font-malayalam',
+  display: 'swap',
+  preload: false,
+});
+
+const notoSansKannada = Noto_Sans_Kannada({
+  subsets: ['kannada'],
+  variable: '--font-kannada',
+  display: 'swap',
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -70,9 +114,9 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${plusJakartaSans.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`h-full antialiased ${plusJakartaSans.variable} ${newsreader.variable} ${jetbrainsMono.variable} ${notoSansTamil.variable} ${notoSansDevanagari.variable} ${notoSansTelugu.variable} ${notoSansMalayalam.variable} ${notoSansKannada.variable}`}
     >
-      <body className="min-h-full flex flex-col bg-[#FAF9F5] text-[#171614] font-sans selection:bg-[#FCEEED] selection:text-[#171614]">
+      <body className="min-h-full flex flex-col bg-[#FBF9F5] text-[#141413] font-sans selection:bg-[#FCEEED] selection:text-[#141413]">
         {children}
       </body>
     </html>

@@ -18,25 +18,25 @@ function resolveRateLimitBucket(req) {
 
   // Polling / read-only diagnostic endpoints get generous ceiling so worker polling never trips
   if (method === 'GET' && (path.startsWith('/jobs') || path.startsWith('/quotas') || path.startsWith('/settings'))) {
-    return { bucket: 'poll', maxRequests: 240 };
+    return { bucket: 'poll', maxRequests: 600 };
   }
 
   // Anonymous guest session bootstrapper
   if (path.startsWith('/auth/guest')) {
-    return { bucket: 'auth_guest', maxRequests: 40 };
+    return { bucket: 'auth_guest', maxRequests: 120 };
   }
 
   // Standard auth routes
   if (path.startsWith('/auth/')) {
-    return { bucket: 'auth', maxRequests: 60 };
+    return { bucket: 'auth', maxRequests: 180 };
   }
 
   // Heavy AI / worker / upload / export write routes
   if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
-    return { bucket: 'write', maxRequests: 90 };
+    return { bucket: 'write', maxRequests: 300 };
   }
 
-  return { bucket: 'read', maxRequests: 180 };
+  return { bucket: 'read', maxRequests: 600 };
 }
 
 function createRateLimiter(options = {}) {

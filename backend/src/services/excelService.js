@@ -153,7 +153,7 @@ class ExcelService {
   /**
    * Main deterministic workbook parsing & forensic analytics pipeline.
    */
-  async analyzeWorkbookBuffer(buffer, { filename = 'workbook.xlsx', fileName, requestAiExplanation = true } = {}) {
+  async analyzeWorkbookBuffer(buffer, { filename = 'workbook.xlsx', fileName, requestAiExplanation = false } = {}) {
     filename = filename || fileName || 'workbook.xlsx';
     if (!buffer || buffer.length === 0) {
       const err = new Error('Cannot analyze zero-byte workbook.');
