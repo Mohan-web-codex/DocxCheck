@@ -303,13 +303,10 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => heroFileInputRef.current?.click()}
-                className="underline font-semibold text-[#171614] hover:text-[#C93B26]"
+                className="underline font-semibold text-[#141413] hover:text-[#D9381E]"
               >
                 browse files
               </button>
-              <span className="text-[11px] font-mono text-[#525049] tabular-nums">
-                ({quotas?.remaining?.uploads ?? '-'} / {quotas?.policy?.maxUploadsPerDay ?? 3} uploads left)
-              </span>
             </div>
           </motion.div>
 

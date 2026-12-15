@@ -821,24 +821,98 @@ export const getInstallationId = (): string => {
   return instId;
 };
 
+let inFlightGuestRefresh: Promise<GuestSession | null> | null = null;
+
+async function refreshGuestSession(): Promise<GuestSession | null> {
+  if (inFlightGuestRefresh) {
+    return inFlightGuestRefresh;
+  }
+
+  inFlightGuestRefresh = (async () => {
+    try {
+      clearAuthToken();
+      const instId = getInstallationId();
+      const res = await fetch(`${API_BASE_URL}/api/v1/auth/guest`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'x-installation-id': instId,
+        },
+        body: JSON.stringify({ installationId: instId }),
+      });
+      if (!res.ok) return null;
+      const json = await res.json().catch(() => null);
+      const data: GuestSession | null = json?.data || json || null;
+      if (data?.token) {
+        setAuthToken(data.token);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('docxcheck:session-refreshed', { detail: data }));
+        }
+        return data;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      inFlightGuestRefresh = null;
+    }
+  })();
+
+  return inFlightGuestRefresh;
+}
+
+async function authorizedFetch(
+  endpoint: string,
+  options: RequestInit = {},
+  signal?: AbortSignal
+): Promise<Response> {
+  const isGuestBootstrap = endpoint === '/api/v1/auth/guest';
+  let token = getAuthToken();
+
+  if (!isGuestBootstrap && !token) {
+    const bootstrapped = await refreshGuestSession();
+    token = bootstrapped?.token || getAuthToken();
+  }
+
+  const instId = getInstallationId();
+  const buildHeaders = (authToken: string | null): Record<string, string> => {
+    const h: Record<string, string> = {
+      'x-installation-id': instId,
+      ...(options.headers as Record<string, string>),
+    };
+    if (authToken) {
+      h['Authorization'] = `Bearer ${authToken}`;
+    }
+    return h;
+  };
+
+  const url = `${API_BASE_URL}${endpoint}`;
+  let response = await fetch(url, {
+    ...options,
+    headers: buildHeaders(token),
+    signal,
+  });
+
+  if (response.status === 401 && !isGuestBootstrap) {
+    const refreshed = await refreshGuestSession();
+    if (refreshed?.token) {
+      response = await fetch(url, {
+        ...options,
+        headers: buildHeaders(refreshed.token),
+        signal,
+      });
+    }
+  }
+
+  return response;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
   timeoutMs: number = 48000
 ): Promise<T> {
-  const token = getAuthToken();
-  const instId = getInstallationId();
-
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    'x-installation-id': instId,
-    ...(options.headers as Record<string, string>),
-  };
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const method = (options.method || 'GET').toUpperCase();
   const isSafeRetry = method === 'GET' || endpoint === '/api/v1/auth/guest';
   const maxAttempts = isSafeRetry ? 2 : 1;
@@ -859,12 +933,17 @@ async function request<T>(
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
       try {
-        const url = `${API_BASE_URL}${endpoint}`;
-        const response = await fetch(url, {
-          ...options,
-          headers,
-          signal: controller.signal,
-        });
+        const response = await authorizedFetch(
+          endpoint,
+          {
+            ...options,
+            headers: {
+              Accept: 'application/json',
+              ...(options.headers as Record<string, string>),
+            },
+          },
+          controller.signal
+        );
 
         clearTimeout(timeoutId);
 
@@ -1228,19 +1307,12 @@ export const api = {
       },
       callbacks: SseCallbacks
     ): Promise<void> => {
-      const token = getAuthToken();
-      const instId = getInstallationId();
-
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        'x-installation-id': instId,
-      };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(`${API_BASE_URL}/api/v1/chat/sessions/${sessionId}/messages`, {
+      const res = await authorizedFetch(`/api/v1/chat/sessions/${sessionId}/messages`, {
         method: 'POST',
-        headers,
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
         body: JSON.stringify({ ...payload, stream: true }),
       });
 

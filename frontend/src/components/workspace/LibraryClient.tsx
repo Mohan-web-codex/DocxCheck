@@ -30,7 +30,6 @@ export const LibraryClient: React.FC = () => {
     quotas,
     refreshDocuments,
     refreshQuotas,
-    openUpgradeModal,
   } = useWorkspace();
 
   const [uploadingFiles, setUploadingFiles] = useState<
@@ -121,9 +120,7 @@ export const LibraryClient: React.FC = () => {
     });
   }, [documents, searchQuery, typeFilter]);
 
-  const maxMb = Math.round((quotas?.policy?.maxBytesPerFile || 10 * 1024 * 1024) / (1024 * 1024));
-  const uploadsUsed = quotas?.usage?.uploadsToday ?? documents.length;
-  const uploadsLimit = quotas?.policy?.maxUploadsPerDay ?? 3;
+  const maxMb = Math.round((quotas?.policy?.maxBytesPerFile || 50 * 1024 * 1024) / (1024 * 1024));
 
   return (
     <div className="p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6 pb-12">
@@ -144,18 +141,9 @@ export const LibraryClient: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
-          {quotas?.isAnonymous && (
-            <button
-              type="button"
-              onClick={() => openUpgradeModal()}
-              className="px-4 py-2 rounded-full bg-[#F4F2EC] hover:bg-[#EAE6DC] border border-[#E2DFD6] text-xs font-mono font-semibold text-[#171614] tabular-nums"
-            >
-              Uploads: {uploadsUsed}/{uploadsLimit}
-            </button>
-          )}
           <Link
             href="/workspace"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#171614] hover:bg-black text-white text-xs font-semibold rounded-full transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#141413] hover:bg-black text-white text-xs font-semibold rounded-full transition-colors"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span>Open Ask Doc</span>
@@ -210,14 +198,12 @@ export const LibraryClient: React.FC = () => {
             <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">
               Drop PDF, DOCX, XLSX, CSV, TXT, or scanned images to index
             </h2>
-            <p className="text-xs text-[#5C5B56] mt-0.5 flex flex-wrap items-center gap-2">
+            <p className="text-xs text-[#57534E] mt-0.5 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#1F7A54]" /> Max {maxMb} MB per file
+                <ShieldCheck className="w-3.5 h-3.5 text-[#1F6E43]" /> Max {maxMb} MB per file
               </span>
               <span>&middot;</span>
-              <span>
-                Remaining today: {quotas?.remaining?.uploads ?? '-'} / {uploadsLimit}
-              </span>
+              <span>Open Access &middot; Auto-OCR enabled</span>
             </p>
           </div>
         </div>

@@ -147,11 +147,30 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const custom = e as CustomEvent<{ active?: boolean }>;
       setSlowBootWarning(Boolean(custom.detail?.active));
     };
+    const onSessionRefreshed = (e: Event) => {
+      const custom = e as CustomEvent<{ user?: WorkspaceUser; workspace?: WorkspaceInfo }>;
+      if (custom.detail?.user) {
+        setUser({
+          id: custom.detail.user.id,
+          isAnonymous: custom.detail.user.isAnonymous,
+          tier: custom.detail.user.tier,
+          email: custom.detail.user.email,
+        });
+      }
+      if (custom.detail?.workspace) {
+        setWorkspace(custom.detail.workspace);
+      }
+      setAuthStatus('ready');
+      setAuthError(null);
+      setSlowBootWarning(false);
+    };
     window.addEventListener('docxcheck:quota-limit', onQuotaEvent);
     window.addEventListener('docxcheck:slow-wake', onSlowWake);
+    window.addEventListener('docxcheck:session-refreshed', onSessionRefreshed);
     return () => {
       window.removeEventListener('docxcheck:quota-limit', onQuotaEvent);
       window.removeEventListener('docxcheck:slow-wake', onSlowWake);
+      window.removeEventListener('docxcheck:session-refreshed', onSessionRefreshed);
     };
   }, [openUpgradeModal]);
 
