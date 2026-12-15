@@ -286,10 +286,23 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
 
   if (authStatus === 'loading' || (documentsLoading && documents.length === 0)) {
     return (
-      <div className="flex-1 flex items-center justify-center p-12 bg-canvas">
-        <div className="flex flex-col items-center gap-3 text-text-muted text-sm">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <span>Loading summarization engine &amp; workspace documents...</span>
+      <div className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto bg-[#FBF9F5]">
+        <div className="grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 items-start">
+          <div className="rounded-[16px] bg-white border border-[#E6E2D8] p-5 space-y-4">
+            <div className="h-5 w-32 rounded bg-[#F3F0E8] animate-pulse" />
+            <div className="h-24 rounded-xl bg-[#F3F0E8] animate-pulse" />
+            <div className="space-y-2">
+              <div className="h-12 rounded-xl bg-[#F3F0E8] animate-pulse" />
+              <div className="h-12 rounded-xl bg-[#F3F0E8] animate-pulse" />
+              <div className="h-12 rounded-xl bg-[#F3F0E8] animate-pulse" />
+            </div>
+            <div className="h-10 rounded-full bg-[#F3F0E8] animate-pulse" />
+          </div>
+          <div className="rounded-[16px] bg-white border border-[#E6E2D8] p-6 space-y-4 min-h-[420px]">
+            <div className="h-6 w-56 rounded bg-[#F3F0E8] animate-pulse" />
+            <div className="h-4 w-full max-w-md rounded bg-[#F3F0E8] animate-pulse" />
+            <div className="h-48 rounded-xl bg-[#F3F0E8]/70 animate-pulse" />
+          </div>
         </div>
       </div>
     );
@@ -384,7 +397,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 <div className="text-xs font-semibold text-[#1B1B1B]">
                   {uploading ? 'Uploading & indexing...' : 'Drop PDF, DOCX or browse'}
                 </div>
-                <div className="text-[11px] text-[#7A7870] mt-0.5">Max 10MB Guest &middot; OCR enabled</div>
+                <div className="text-[11px] text-[#57534E] mt-0.5">Up to 50 MB &middot; Auto-OCR enabled</div>
                 <input
                   type="file"
                   multiple
@@ -461,13 +474,13 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
               )}
             </div>
 
-            {/* 2. Summary Mode 2x2 Grid matching Html -> Body-4.png */}
+            {/* 2. Summary Mode Stacked Option Cards (Zero Truncation) */}
             <div className="space-y-2 pt-2 border-t border-[#ECEAE2]">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-heading font-bold text-[#1B1B1B]">Summary Mode</span>
-                <span className="text-[11px] text-[#7A7870]">4 Styles</span>
+                <span className="font-heading font-bold text-[#141413]">Summary Mode</span>
+                <span className="text-[11px] text-[#57534E]">4 Styles</span>
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1.5">
                 {STYLE_OPTIONS.map((opt) => {
                   const active = style === opt.id;
                   return (
@@ -475,15 +488,19 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                       key={opt.id}
                       type="button"
                       onClick={() => setStyle(opt.id)}
-                      title={opt.desc}
-                      className={`px-3 py-2.5 rounded-xl border text-left text-xs font-semibold transition-all flex items-center justify-between gap-1 ${
+                      className={`w-full px-3 py-2.5 rounded-xl border text-left transition-colors flex items-start justify-between gap-2 ${
                         active
-                          ? 'bg-[#1B1B1B] text-white border-[#1B1B1B] shadow-2xs'
-                          : 'bg-[#FAF9F5] border-[#E6E4DF] text-[#1B1B1B] hover:border-[#1B1B1B]/40'
+                          ? 'bg-[#141413] text-white border-[#141413]'
+                          : 'bg-[#FBF9F5] border-[#E6E2D8] text-[#141413] hover:border-[#141413]/40'
                       }`}
                     >
-                      <span className="truncate">{opt.title}</span>
-                      {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold leading-snug whitespace-normal">{opt.title}</div>
+                        <div className={`text-[11px] leading-snug mt-0.5 ${active ? 'text-white/75' : 'text-[#57534E]'}`}>
+                          {opt.desc}
+                        </div>
+                      </div>
+                      {active && <Check className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
                     </button>
                   );
                 })}

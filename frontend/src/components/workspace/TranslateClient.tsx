@@ -185,7 +185,7 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
 
         if (i === 1 && !triggered && job.status === 'queued') {
           triggered = true;
-          fetch('/api/v1/dev/trigger-worker', { method: 'POST' }).catch(() => {});
+          fetch('/api/v1/dev/trigger-worker', { method: 'POST' }).catch(() => { });
         }
 
         await new Promise((r) => setTimeout(r, 900));
@@ -349,8 +349,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
               <Lock className="w-3 h-3" />
               Original Immutable
             </span>
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface-subtle text-text-main font-medium border border-border-default tabular-nums">
-              {quotas?.remaining?.translations ?? (isGuest ? 1 : 20)}/{quotas?.policy?.maxTranslationsPerDay ?? (isGuest ? 1 : 20)} jobs left today
+            <span className="text-xs px-2.5 py-0.5 rounded-full bg-surface-subtle text-[#57534E] font-medium border border-border-default">
+              Open Access
             </span>
           </div>
           <p className="text-xs text-text-muted mt-0.5">
@@ -369,9 +369,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
               key={vm.id}
               type="button"
               onClick={() => setViewMode(vm.id)}
-              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                viewMode === vm.id ? 'bg-ink text-ivory' : 'text-text-muted hover:text-text-main'
-              }`}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${viewMode === vm.id ? 'bg-ink text-ivory' : 'text-text-muted hover:text-text-main'
+                }`}
             >
               {vm.label}
             </button>
@@ -726,9 +725,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
                 </div>
                 <div className="bg-surface border border-border-default rounded-[22px] p-4">
                   <div className="text-[11px] font-semibold uppercase text-text-muted">Numeric Flags</div>
-                  <div className={`text-lg font-heading font-bold tabular-nums ${
-                    activeTranslation.qualitySummary.numericMismatchCount > 0 ? 'text-[#D97706]' : 'text-success'
-                  }`}>
+                  <div className={`text-lg font-heading font-bold tabular-nums ${activeTranslation.qualitySummary.numericMismatchCount > 0 ? 'text-[#D97706]' : 'text-success'
+                    }`}>
                     {activeTranslation.qualitySummary.numericMismatchCount}
                   </div>
                 </div>
@@ -781,9 +779,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
                       return (
                         <div
                           key={seg.id}
-                          className={`p-4 grid gap-4 ${
-                            viewMode === 'side_by_side' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
-                          }`}
+                          className={`p-4 grid gap-4 ${viewMode === 'side_by_side' ? 'grid-cols-1 lg:grid-cols-2' : 'grid-cols-1'
+                            }`}
                         >
                           {viewMode === 'side_by_side' && (
                             <div className="space-y-1.5">
@@ -795,9 +792,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
                                 <span>Page {seg.pageNumber || 1}</span>
                               </div>
                               <div
-                                className={`text-xs leading-relaxed text-text-main ${
-                                  seg.segmentType === 'heading' ? 'font-heading font-bold text-sm' : 'font-serif'
-                                }`}
+                                className={`text-xs leading-relaxed text-text-main ${seg.segmentType === 'heading' ? 'font-heading font-bold text-sm' : 'font-serif'
+                                  }`}
                               >
                                 {seg.sourceText}
                               </div>
@@ -872,9 +868,8 @@ export const TranslateClient: React.FC<TranslateClientProps> = ({
                               />
                             ) : (
                               <div
-                                className={`text-xs leading-relaxed text-text-main ${
-                                  seg.segmentType === 'heading' ? 'font-heading font-bold text-sm' : ''
-                                }`}
+                                className={`text-xs leading-relaxed text-text-main ${seg.segmentType === 'heading' ? 'font-heading font-bold text-sm' : ''
+                                  }`}
                               >
                                 {seg.translatedText}
                               </div>

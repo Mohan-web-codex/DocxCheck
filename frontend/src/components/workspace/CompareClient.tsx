@@ -674,8 +674,8 @@ export const CompareClient: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#1B1B1B]" />
-                  <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">Source Documents</h2>
-                  <span className="text-[11px] text-[#7A7870]">Max 10MB Guest</span>
+                  <h2 className="text-sm font-heading font-bold text-[#141413]">Source Documents</h2>
+                  <span className="text-[11px] text-[#57534E]">Multi-Doc Open Access</span>
                 </div>
                 <span className="text-xs font-mono font-semibold text-[#5C5B56] tabular-nums">
                   {sourceDocIds.length} {sourceDocIds.length === 1 ? 'file' : 'files'}
@@ -1387,7 +1387,7 @@ export const CompareClient: React.FC = () => {
           </div>
 
           {!activeRun && !sourceDocDetail && !targetDocDetail ? (
-            <div className="p-8 sm:p-10 bg-[#FAF9F5]/40">
+            <div className="py-8 px-6 bg-[#FBF9F5]/50">
               <div className="max-w-3xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   {
