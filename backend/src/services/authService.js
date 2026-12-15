@@ -59,7 +59,7 @@ class AuthService {
         role: 'authenticated',
       },
       this.jwtSecret,
-      { expiresIn: '24h' }
+      { expiresIn: '7d' }
     );
 
     const session = {

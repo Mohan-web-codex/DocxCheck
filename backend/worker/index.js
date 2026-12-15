@@ -404,7 +404,7 @@ class BackgroundWorker {
 
     const analysisData = await excelService.analyzeWorkbookBuffer(buffer, {
       filename: filename || 'workbook.xlsx',
-      requestAiExplanation: true,
+      requestAiExplanation: false,
     });
 
     await excelService.updateAnalysisResults(analysisId, workspaceId, analysisData);
