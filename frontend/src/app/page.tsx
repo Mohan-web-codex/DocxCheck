@@ -293,7 +293,7 @@ export default function LandingPage() {
             className="relative max-w-4xl mx-auto pt-8"
           >
             {/* Callout Top-Left */}
-            <div className="hidden lg:flex absolute -left-8 top-12 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
+            <div className="hidden lg:flex absolute -left-6 top-6 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E2D8] shadow-editorial text-left">
               <div className="w-7 h-7 rounded-lg bg-[#FCEEED] text-[#C93B26] flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </div>
@@ -532,7 +532,7 @@ export default function LandingPage() {
 
       {/* Alternating Feature Section 1: Your documents. Fully understood. */}
       <section id="understand" className="py-16 px-6 lg:px-12 max-w-6xl mx-auto w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
           {/* Interactive Preview Window */}
           <div className="editorial-card p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[#ECEAE2] pb-3">
@@ -606,7 +606,7 @@ export default function LandingPage() {
 
       {/* Alternating Feature Section 2: Complex documents into clear outcomes */}
       <section id="outcomes" className="py-16 px-6 lg:px-12 max-w-6xl mx-auto w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-stretch">
           <div className="space-y-5 order-2 lg:order-1">
             <h2 className="text-3xl font-heading font-bold tracking-tight text-[#1B1B1B]">
               Complex documents into clear outcomes.
@@ -641,7 +641,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="editorial-card p-6 space-y-4 order-1 lg:order-2">
+          <div className="editorial-card p-6 space-y-4 order-1 lg:order-2 flex flex-col justify-between h-full">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs text-[#1B1B1B] leading-relaxed">
                 <div className="text-[10px] font-bold uppercase tracking-wider text-[#5C5B56] mb-1.5">
@@ -720,11 +720,11 @@ export default function LandingPage() {
               span: 'md:col-span-2',
               tag: '1:1 · 1:N · M:N',
               preview: (
-                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-                  <div className="p-2.5 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]/25 text-[#C63623]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] font-mono">
+                  <div className="py-2 px-3 rounded-xl bg-[#FCEEED] border border-[#F5C2BA] text-[#D9381E] leading-relaxed">
                     - Deleted: Standard 30-day grace period
                   </div>
-                  <div className="p-2.5 rounded-xl bg-[#85CDAE]/20 border border-[#85CDAE] text-[#1F7A54]">
+                  <div className="py-2 px-3 rounded-xl bg-[#EEF7F2] border border-[#B8DFCA] text-[#1F6E43] leading-relaxed">
                     + Added: Immediate breach forfeiture
                   </div>
                 </div>
@@ -901,7 +901,7 @@ export default function LandingPage() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22 }}
-            className="editorial-card p-8 text-left space-y-6"
+            className="editorial-card p-8 text-left space-y-6 min-h-[260px]"
           >
             <div>
               <h3 className="text-xl font-heading font-bold text-[#1B1B1B]">
