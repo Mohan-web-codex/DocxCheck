@@ -62,6 +62,27 @@ function dualStackLookup(hostname, options, callback) {
         return callback(null, cached.address, cached.family);
       }
 
+      if (err && err.code === 'ENOTFOUND' && process.env.NODE_ENV !== 'test') {
+        const resolver = new dns.Resolver();
+        resolver.setServers(['8.8.8.8', '1.1.1.1']);
+        return resolver.resolve4(hostname, (rErr, addresses) => {
+          if (!rErr && Array.isArray(addresses) && addresses.length > 0) {
+            const records = addresses.map((address) => ({ address, family: 4 }));
+            hostCache.set(hostname, {
+              address: records[0].address,
+              family: 4,
+              allList: records,
+              cachedAt: Date.now(),
+            });
+            if (options && options.all) {
+              return callback(null, records);
+            }
+            return callback(null, records[0].address, 4);
+          }
+          return callback(err, null, undefined);
+        });
+      }
+
       return callback(err, null, undefined);
     });
   };
@@ -111,6 +132,7 @@ function normalizePoolConnectionString(rawUrl) {
   }
   try {
     const parsed = new URL(rawUrl);
+    parsed.searchParams.delete('channel_binding');
     const sslmode = parsed.searchParams.get('sslmode');
     if (
       (sslmode === 'require' || sslmode === 'prefer') &&
@@ -120,6 +142,7 @@ function normalizePoolConnectionString(rawUrl) {
       parsed.searchParams.set('uselibpqcompat', 'true');
       return parsed.toString();
     }
+    return parsed.toString();
   } catch {
     return rawUrl;
   }

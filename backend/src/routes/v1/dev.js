@@ -8,6 +8,7 @@ const express = require('express');
 const { isLiveDbEnabled } = require('../../db/pool');
 const { jobQueue } = require('../../services/jobQueue');
 const { storageService } = require('../../services/storageService');
+const { getNeonDiagnostics, signRealtimeChannelToken } = require('../../services/neonServices');
 
 function createDevRouter() {
   const router = express.Router();
@@ -94,6 +95,44 @@ function createDevRouter() {
     } catch (err) {
       next(err);
     }
+  });
+
+  /**
+   * GET /api/v1/dev/neon-status
+   * Returns sanitized configuration diagnostics for all 5 Neon primitives.
+   */
+  router.get('/neon-status', async (req, res) => {
+    res.json({
+      success: true,
+      data: getNeonDiagnostics(),
+      meta: {
+        requestId: req.id,
+        timestamp: new Date().toISOString(),
+      },
+    });
+  });
+
+  /**
+   * POST /api/v1/dev/neon-realtime-token
+   * Mints a short-lived HMAC-signed Neon Realtime channel token.
+   */
+  router.post('/neon-realtime-token', async (req, res) => {
+    const channel = (req.body && req.body.channel) || 'workspace:default';
+    const tokenInfo = signRealtimeChannelToken(channel, 300);
+    if (!tokenInfo) {
+      return res.status(503).json({
+        success: false,
+        error: { code: 'REALTIME_UNCONFIGURED', message: 'Neon Realtime is not configured.' },
+      });
+    }
+    return res.json({
+      success: true,
+      data: tokenInfo,
+      meta: {
+        requestId: req.id,
+        timestamp: new Date().toISOString(),
+      },
+    });
   });
 
   return router;

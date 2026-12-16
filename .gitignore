@@ -58,3 +58,4 @@ frontend/designref/
 designref/
 *.fig
 *.traineddata
+.neon

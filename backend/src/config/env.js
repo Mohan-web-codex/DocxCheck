@@ -1,6 +1,41 @@
 const crypto = require('crypto');
+const dns = require('dns');
 const fs = require('fs');
 const path = require('path');
+
+let dnsResilienceInstalled = false;
+
+function installDnsResilience() {
+  if (dnsResilienceInstalled || process.env.NODE_ENV === 'test') return;
+  dnsResilienceInstalled = true;
+  if (typeof dns.setDefaultResultOrder === 'function') {
+    dns.setDefaultResultOrder('ipv4first');
+  }
+  const origLookup = dns.lookup.bind(dns);
+  const fallbackResolver = new dns.Resolver();
+  fallbackResolver.setServers(['8.8.8.8', '1.1.1.1']);
+
+  dns.lookup = function resilientLookup(hostname, options, callback) {
+    if (typeof options === 'function') {
+      callback = options;
+      options = {};
+    }
+    origLookup(hostname, options, (err, address, family) => {
+      if (!err || (err.code !== 'ENOTFOUND' && err.code !== 'EAI_AGAIN')) {
+        return callback(err, address, family);
+      }
+      fallbackResolver.resolve4(hostname, (rErr, addresses) => {
+        if (rErr || !addresses || addresses.length === 0) {
+          return callback(err, address, family);
+        }
+        if (options && options.all) {
+          return callback(null, addresses.map((a) => ({ address: a, family: 4 })));
+        }
+        return callback(null, addresses[0], 4);
+      });
+    });
+  };
+}
 
 /**
  * Loads environment variables from backend/.env first, falling back to repo-root .env
@@ -17,6 +52,7 @@ function loadEnv() {
   } else {
     dotenv.config();
   }
+  installDnsResilience();
 }
 
 /**

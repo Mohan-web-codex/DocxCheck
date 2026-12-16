@@ -1,19 +1,104 @@
 /**
  * DocxCheck - Secure Object Storage Service
  * Manages signed upload sessions, private quarantine buckets, and pre-signed download URLs.
- * Supports live Supabase Storage with in-memory registry fallback for test isolation.
+ * Supports Neon Object Storage (S3-compatible with forcePathStyle + SigV4),
+ * Supabase Storage, and in-memory registry fallback for test isolation.
  */
 
 const crypto = require('crypto');
-const { getSupabase, isSupabaseConfigured } = require('../db/supabase');
+const {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadBucketCommand,
+  CreateBucketCommand,
+} = require('@aws-sdk/client-s3');
+const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
+const { getSupabase } = require('../db/supabase');
 
 class StorageService {
   constructor(options = {}) {
-    this.quarantineBucket = options.quarantineBucket || 'quarantine-private';
-    this.documentsBucket = options.documentsBucket || 'documents-private';
-    this.artifactsBucket = options.artifactsBucket || 'artifacts-private';
+    this.quarantineBucket = options.quarantineBucket || process.env.STORAGE_QUARANTINE_BUCKET || 'quarantine-private';
+    this.documentsBucket = options.documentsBucket || process.env.STORAGE_DOCUMENTS_BUCKET || 'documents-private';
+    this.artifactsBucket = options.artifactsBucket || process.env.STORAGE_ARTIFACTS_BUCKET || 'artifacts-private';
+    this.neonBucket = options.neonBucket || process.env.NEON_STORAGE_BUCKET || 'uploads';
     // In-memory object registry for local development and test isolation
     this.storageObjects = new Map(); // bucket:key -> { buffer, metadata }
+    this._s3Client = null;
+    this._ensuredBuckets = new Map(); // bucketName -> resolvedBucketName
+  }
+
+  isNeonS3Configured() {
+    const isTest =
+      process.env.NODE_ENV === 'test' &&
+      process.env.RUN_LIVE_DB_TESTS !== 'true' &&
+      process.env.RUN_LIVE_NEON_TESTS !== 'true';
+    if (isTest) return false;
+    return Boolean(
+      process.env.AWS_ENDPOINT_URL_S3 &&
+      process.env.AWS_ACCESS_KEY_ID &&
+      process.env.AWS_SECRET_ACCESS_KEY
+    );
+  }
+
+  getNeonS3Client() {
+    if (!this.isNeonS3Configured()) return null;
+    if (!this._s3Client) {
+      this._s3Client = new S3Client({
+        endpoint: process.env.AWS_ENDPOINT_URL_S3,
+        region: process.env.AWS_REGION || 'ap-southeast-1',
+        credentials: {
+          accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+          secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        },
+        forcePathStyle: true,
+      });
+    }
+    return this._s3Client;
+  }
+
+  async ensureBucket(bucketName) {
+    const s3 = this.getNeonS3Client();
+    if (!s3) return null;
+    if (this._ensuredBuckets.has(bucketName)) {
+      return this._ensuredBuckets.get(bucketName);
+    }
+
+    try {
+      await s3.send(new HeadBucketCommand({ Bucket: bucketName }));
+      this._ensuredBuckets.set(bucketName, bucketName);
+      return bucketName;
+    } catch (err) {
+      const status = err?.$metadata?.httpStatusCode;
+      if (status === 404 || err?.name === 'NotFound' || err?.Code === 'NoSuchBucket') {
+        try {
+          await s3.send(new CreateBucketCommand({ Bucket: bucketName }));
+          this._ensuredBuckets.set(bucketName, bucketName);
+          return bucketName;
+        } catch {
+          // Neon Object Storage may scope credentials to the provisioned `uploads` bucket
+          this._ensuredBuckets.set(bucketName, this.neonBucket);
+          return this.neonBucket;
+        }
+      }
+      this._ensuredBuckets.set(bucketName, this.neonBucket);
+      return this.neonBucket;
+    }
+  }
+
+  async _resolveNeonTarget(bucket, storagePath) {
+    const targetBucket = await this.ensureBucket(bucket);
+    const cleanPath = String(storagePath || '').replace(/^\/+/, '');
+    if (targetBucket === bucket) {
+      return { Bucket: bucket, Key: cleanPath };
+    }
+    return { Bucket: targetBucket || this.neonBucket, Key: this._neonKey(bucket, cleanPath) };
+  }
+
+  _neonKey(bucket, storagePath) {
+    const cleanPath = String(storagePath || '').replace(/^\/+/, '');
+    return `${bucket}/${cleanPath}`;
   }
 
   /**
@@ -24,7 +109,6 @@ class StorageService {
     const storagePath = `quarantine/${workspaceId}/${sessionId}/${safeName}`;
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
 
-    // Live Supabase or Internal secure storage endpoint URL
     const baseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
       ? `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1`
       : 'https://storage.docxcheck.internal';
@@ -40,11 +124,29 @@ class StorageService {
   }
 
   /**
-   * Generates a real live Supabase Storage signed upload URL when configured,
-   * falling back safely in dev/test offline mode.
+   * Generates a live pre-signed upload URL (Neon S3 -> Supabase -> internal fallback).
    */
   async createLiveSignedUploadUrl(workspaceId, sessionId, filename) {
     const fallback = this.generateSignedUploadUrl(workspaceId, sessionId, filename);
+
+    const s3 = this.getNeonS3Client();
+    if (s3) {
+      try {
+        const target = await this._resolveNeonTarget(this.quarantineBucket, fallback.storagePath);
+        const cmd = new PutObjectCommand(target);
+        const signedUrl = await getSignedUrl(s3, cmd, { expiresIn: 900 });
+        return {
+          uploadUrl: signedUrl,
+          storagePath: fallback.storagePath,
+          bucket: this.quarantineBucket,
+          expiresAt: fallback.expiresAt,
+          provider: 'neon_object_storage',
+        };
+      } catch (err) {
+        console.warn('[StorageService] Neon S3 signed upload URL error, falling back:', err.message);
+      }
+    }
+
     const supabase = getSupabase();
     if (supabase) {
       try {
@@ -85,9 +187,28 @@ class StorageService {
   }
 
   /**
-   * Generates a live verified Supabase pre-signed download URL asynchronously.
+   * Generates a live pre-signed download URL (Neon S3 -> Supabase -> internal fallback).
    */
   async createLiveSignedDownloadUrl(storagePath, filename = 'document.pdf', expiresInSeconds = 300) {
+    const s3 = this.getNeonS3Client();
+    if (s3) {
+      try {
+        const target = await this._resolveNeonTarget(this.documentsBucket, storagePath);
+        const cmd = new GetObjectCommand({
+          ...target,
+          ResponseContentDisposition: `attachment; filename="${String(filename).replace(/"/g, '')}"`,
+        });
+        const signedUrl = await getSignedUrl(s3, cmd, { expiresIn: expiresInSeconds });
+        return {
+          downloadUrl: signedUrl,
+          expiresAt: new Date(Date.now() + expiresInSeconds * 1000).toISOString(),
+          provider: 'neon_object_storage',
+        };
+      } catch (err) {
+        console.warn('[StorageService] Neon S3 signed download URL error, falling back:', err.message);
+      }
+    }
+
     const supabase = getSupabase();
     if (supabase) {
       try {
@@ -111,7 +232,7 @@ class StorageService {
   }
 
   /**
-   * Stores an object into the storage registry and mirrors to Supabase when live.
+   * Stores an object into the storage registry and mirrors to Neon Object Storage / Supabase.
    */
   async putObject(bucket, storagePath, buffer, metadata = {}) {
     this.storageObjects.set(`${bucket}:${storagePath}`, {
@@ -120,6 +241,20 @@ class StorageService {
       size: buffer.length,
       createdAt: new Date().toISOString(),
     });
+
+    const s3 = this.getNeonS3Client();
+    if (s3) {
+      try {
+        const target = await this._resolveNeonTarget(bucket, storagePath);
+        await s3.send(new PutObjectCommand({
+          ...target,
+          Body: buffer,
+          ContentType: metadata.contentType || metadata.mimeType || 'application/octet-stream',
+        }));
+      } catch (err) {
+        console.warn(`[StorageService] Neon S3 upload failed for ${bucket}/${storagePath}:`, err.message);
+      }
+    }
 
     const supabase = getSupabase();
     if (supabase) {
@@ -137,13 +272,38 @@ class StorageService {
   }
 
   /**
-   * Retrieves an object from the storage registry or downloads from Supabase.
+   * Retrieves an object from the storage registry, Neon Object Storage, or Supabase.
    */
   async getObject(bucket, storagePath) {
     const key = `${bucket}:${storagePath}`;
     const item = this.storageObjects.get(key);
     if (item) {
       return item;
+    }
+
+    const s3 = this.getNeonS3Client();
+    if (s3) {
+      try {
+        const target = await this._resolveNeonTarget(bucket, storagePath);
+        const res = await s3.send(new GetObjectCommand(target));
+        if (res.Body) {
+          const chunks = [];
+          for await (const chunk of res.Body) {
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+          }
+          const buffer = Buffer.concat(chunks);
+          const retrieved = {
+            buffer,
+            metadata: { contentType: res.ContentType },
+            size: buffer.length,
+            createdAt: new Date().toISOString(),
+          };
+          this.storageObjects.set(key, retrieved);
+          return retrieved;
+        }
+      } catch (err) {
+        console.warn(`[StorageService] Neon S3 download failed for ${bucket}/${storagePath}:`, err.message);
+      }
     }
 
     const supabase = getSupabase();
@@ -171,11 +331,21 @@ class StorageService {
   }
 
   /**
-   * Deletes an object from the storage registry and mirrors to Supabase.
+   * Deletes an object from the storage registry, Neon Object Storage, and Supabase.
    */
   async deleteObject(bucket, storagePath) {
     const key = `${bucket}:${storagePath}`;
     const deletedInMemory = this.storageObjects.delete(key);
+
+    const s3 = this.getNeonS3Client();
+    if (s3) {
+      try {
+        const target = await this._resolveNeonTarget(bucket, storagePath);
+        await s3.send(new DeleteObjectCommand(target));
+      } catch (err) {
+        console.warn(`[StorageService] Neon S3 deletion failed for ${bucket}/${storagePath}:`, err.message);
+      }
+    }
 
     const supabase = getSupabase();
     if (supabase) {

@@ -8,7 +8,7 @@
 
 const crypto = require('crypto');
 
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 25000;
 const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
 class ProviderError extends Error {
@@ -25,11 +25,14 @@ class ProviderError extends Error {
 
 function getEnvConfig(overrides = {}) {
   return {
-    providerOrder: (overrides.AI_PROVIDER_ORDER ?? process.env.AI_PROVIDER_ORDER ?? 'ml_service,groq,gemini,openrouter')
+    providerOrder: (overrides.AI_PROVIDER_ORDER ?? process.env.AI_PROVIDER_ORDER ?? 'ml_service,neon_ai_gateway,groq,gemini,openrouter')
       .split(',')
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean),
     mlServiceUrl: (overrides.ML_SERVICE_URL ?? process.env.ML_SERVICE_URL ?? '').replace(/\/+$/, ''),
+    neonAiGatewayBaseUrl: (overrides.NEON_AI_GATEWAY_BASE_URL ?? process.env.NEON_AI_GATEWAY_BASE_URL ?? '').replace(/\/+$/, ''),
+    neonAiGatewayToken: overrides.NEON_AI_GATEWAY_TOKEN ?? process.env.NEON_AI_GATEWAY_TOKEN ?? '',
+    neonAiGatewayModel: overrides.NEON_AI_GATEWAY_MODEL ?? process.env.NEON_AI_GATEWAY_MODEL ?? 'gpt-5-mini',
     groqApiKey: overrides.GROQ_API_KEY ?? process.env.GROQ_API_KEY ?? '',
     groqChatModel: overrides.GROQ_CHAT_MODEL ?? process.env.GROQ_CHAT_MODEL ?? '',
     geminiApiKey: overrides.GEMINI_API_KEY ?? process.env.GEMINI_API_KEY ?? '',
@@ -121,6 +124,55 @@ function buildProviderRegistry(cfg, fetchFn) {
       },
     },
 
+    neon_ai_gateway: {
+      name: 'neon_ai_gateway',
+      enabled: Boolean(cfg.neonAiGatewayBaseUrl && cfg.neonAiGatewayToken),
+      async chat(messages, options = {}) {
+        const model = options.model || cfg.neonAiGatewayModel || 'gpt-5-mini';
+        const res = await fetchWithTimeout(`${cfg.neonAiGatewayBaseUrl}/v1/chat/completions`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.neonAiGatewayToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            max_tokens: options.maxTokens || 1024,
+            temperature: options.temperature ?? 0.3,
+            stream: false,
+          }),
+        }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        if (!res.ok) throw new ProviderError(res.status, 'neon_ai_gateway');
+        const data = await res.json();
+        return {
+          content: data.choices?.[0]?.message?.content || '',
+          modelId: data.model || model,
+          usage: data.usage || {},
+        };
+      },
+      async streamChat(messages, options = {}, onDelta) {
+        const model = options.model || cfg.neonAiGatewayModel || 'gpt-5-mini';
+        const res = await fetchWithTimeout(`${cfg.neonAiGatewayBaseUrl}/v1/chat/completions`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${cfg.neonAiGatewayToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            messages,
+            max_tokens: options.maxTokens || 1024,
+            temperature: options.temperature ?? 0.3,
+            stream: true,
+          }),
+        }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        if (!res.ok) throw new ProviderError(res.status, 'neon_ai_gateway');
+        const content = await consumeOpenAISSE(res, onDelta);
+        return { content, modelId: model, usage: {} };
+      },
+    },
+
     groq: {
       name: 'groq',
       enabled: Boolean(cfg.groqApiKey),
@@ -196,13 +248,24 @@ function buildProviderRegistry(cfg, fetchFn) {
         return body;
       },
       async chat(messages, options = {}) {
-        const model = options.model || cfg.geminiChatModel || 'gemini-3.5-flash-lite';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${cfg.geminiApiKey}`;
-        const res = await fetchWithTimeout(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(this._buildBody(messages, options)),
-        }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        let model = options.model || cfg.geminiChatModel || 'gemini-3.5-flash-lite';
+        const postGemini = async (targetModel) => {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent`;
+          return fetchWithTimeout(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cfg.geminiApiKey,
+            },
+            body: JSON.stringify(this._buildBody(messages, options)),
+          }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        };
+
+        let res = await postGemini(model);
+        if (res.status === 404 && !options.model && model !== 'gemini-3.5-flash-lite') {
+          model = 'gemini-3.5-flash-lite';
+          res = await postGemini(model);
+        }
 
         if (!res.ok) throw new ProviderError(res.status, 'gemini');
         const data = await res.json();
@@ -214,13 +277,24 @@ function buildProviderRegistry(cfg, fetchFn) {
         };
       },
       async streamChat(messages, options = {}, onDelta) {
-        const model = options.model || cfg.geminiChatModel || 'gemini-3.5-flash-lite';
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${cfg.geminiApiKey}`;
-        const res = await fetchWithTimeout(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(this._buildBody(messages, options)),
-        }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        let model = options.model || cfg.geminiChatModel || 'gemini-3.5-flash-lite';
+        const postGeminiStream = async (targetModel) => {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:streamGenerateContent?alt=sse`;
+          return fetchWithTimeout(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': cfg.geminiApiKey,
+            },
+            body: JSON.stringify(this._buildBody(messages, options)),
+          }, options.timeoutMs || REQUEST_TIMEOUT_MS, fetchFn);
+        };
+
+        let res = await postGeminiStream(model);
+        if (res.status === 404 && !options.model && model !== 'gemini-3.5-flash-lite') {
+          model = 'gemini-3.5-flash-lite';
+          res = await postGeminiStream(model);
+        }
 
         if (!res.ok) throw new ProviderError(res.status, 'gemini');
         const content = await consumeGeminiSSE(res, onDelta);
@@ -439,9 +513,27 @@ async function executeWithFailover(mode, messages, options = {}, onDelta = null)
     const provider = providers[i];
     const start = Date.now();
     try {
-      const result = mode === 'stream'
-        ? await provider.streamChat(messages, options, onDelta)
-        : await provider.chat(messages, options);
+      const invokeProvider = () => (
+        mode === 'stream'
+          ? provider.streamChat(messages, options, onDelta)
+          : provider.chat(messages, options)
+      );
+      let result;
+      try {
+        result = await invokeProvider();
+      } catch (firstErr) {
+        const firstStatus = firstErr.status || (firstErr.name === 'AbortError' ? 504 : 502);
+        if (
+          providers.length === 1 &&
+          process.env.NODE_ENV !== 'test' &&
+          RETRYABLE_STATUSES.has(firstStatus)
+        ) {
+          await new Promise((r) => setTimeout(r, 800));
+          result = await invokeProvider();
+        } else {
+          throw firstErr;
+        }
+      }
       const latencyMs = Date.now() - start;
 
       logTelemetry('ai_chat_completion', {
@@ -587,10 +679,13 @@ async function generateEmbeddings(texts, options = {}) {
     try {
       const results = [];
       for (const text of texts) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${cfg.geminiApiKey}`;
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent';
         const res = await fetchWithTimeout(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': cfg.geminiApiKey,
+          },
           body: JSON.stringify({
             content: { parts: [{ text }] },
             outputDimensionality: 384,

@@ -20,6 +20,63 @@ const migrationFiles = [
   '20261202000009_backend_audit_fixes.sql',
 ];
 
+async function runNeonPreflightShim() {
+  const pool = getPool();
+  if (!pool) {
+    throw new Error('PostgreSQL pool could not be initialized from DATABASE_URL.');
+  }
+  const client = await pool.connect();
+  try {
+    console.log('\n--- Running Neon PostgreSQL pre-flight shim ---');
+    await client.query(`
+      CREATE EXTENSION IF NOT EXISTS vector;
+      CREATE EXTENSION IF NOT EXISTS pgcrypto;
+      CREATE SCHEMA IF NOT EXISTS auth;
+
+      CREATE TABLE IF NOT EXISTS auth.users (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        email text UNIQUE,
+        role text DEFAULT 'authenticated',
+        aud text DEFAULT 'authenticated',
+        is_anonymous boolean DEFAULT true,
+        raw_user_meta_data jsonb DEFAULT '{}'::jsonb,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        updated_at timestamptz NOT NULL DEFAULT now()
+      );
+
+      ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS role text DEFAULT 'authenticated';
+      ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS aud text DEFAULT 'authenticated';
+      ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS is_anonymous boolean DEFAULT true;
+      ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS raw_user_meta_data jsonb DEFAULT '{}'::jsonb;
+      ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+      CREATE OR REPLACE FUNCTION auth.uid()
+      RETURNS uuid
+      LANGUAGE sql
+      STABLE
+      AS $$
+        SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid;
+      $$;
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+          CREATE ROLE anon NOLOGIN;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+          CREATE ROLE authenticated NOLOGIN;
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+          CREATE ROLE service_role NOLOGIN;
+        END IF;
+      END $$;
+    `);
+    console.log('✓ Neon pre-flight shim verified.');
+  } finally {
+    client.release();
+  }
+}
+
 async function executeMigration(filename) {
   const filePath = path.join(__dirname, '..', '..', 'supabase', 'migrations', filename);
   const sql = fs.readFileSync(filePath, 'utf8');
@@ -105,7 +162,14 @@ async function main() {
   }
 
   const onlyArg = process.argv.find((a) => a.startsWith('--only='));
+  const preflightOnly = process.argv.includes('--preflight-only');
   const targetFiles = onlyArg ? [onlyArg.split('=')[1]] : migrationFiles;
+
+  await runNeonPreflightShim();
+  if (preflightOnly) {
+    await closePool();
+    return;
+  }
 
   for (const filename of targetFiles) {
     await executeMigration(filename);

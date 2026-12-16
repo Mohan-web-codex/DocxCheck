@@ -10,5 +10,9 @@
     "test": "npm --prefix backend test",
     "build:frontend": "npm --prefix frontend run type-check && npm --prefix frontend run build",
     "verify:ui": "node backend/scripts/verify-ui-flows.js"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.22",
+    "@neon/env": "^2.1.25"
   }
 }
