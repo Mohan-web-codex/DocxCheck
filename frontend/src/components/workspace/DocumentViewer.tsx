@@ -154,9 +154,9 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
 
       {/* Active Citation Highlight Banner */}
       {highlightedCitation && (
-        <div className="bg-[#EFF6FF] border-b border-[#BFDBFE] px-4 py-2.5 flex items-start justify-between gap-2 text-xs shrink-0">
+        <div className="bg-[#EFF4F8] border-b border-[#C5D4E3] px-4 py-2.5 flex items-start justify-between gap-2 text-xs shrink-0">
           <div className="flex items-start gap-2 min-w-0">
-            <BookmarkCheck className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+            <BookmarkCheck className="w-4 h-4 text-[#3B5978] shrink-0 mt-0.5" />
             <div className="min-w-0">
               <div className="font-semibold text-[#171614]">
                 Citation [{highlightedCitation.index}] &middot; Page {highlightedCitation.page}
@@ -215,7 +215,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
                   }}
                   className={`bg-white rounded-2xl border p-6 transition-colors ${
                     isHighlightedPage
-                      ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/20'
+                      ? 'border-[#3B5978] ring-2 ring-[#3B5978]/20'
                       : 'border-[#E2DFD6]'
                   }`}
                 >

@@ -403,10 +403,10 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
 
                   <Link
                     href="/workspace/summarize-translate?mode=translate"
-                    className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#E2DFD6] hover:border-[#1D4ED8] transition-colors flex flex-col gap-1.5 group"
+                    className="p-3.5 rounded-2xl bg-[#FBF9F5] border border-[#E6E2D8] hover:border-[#3B5978] transition-colors flex flex-col gap-1.5 group"
                   >
-                    <Languages className="w-4 h-4 text-[#1D4ED8]" />
-                    <span className="text-xs font-semibold text-[#171614] group-hover:text-[#1D4ED8]">
+                    <Languages className="w-4 h-4 text-[#3B5978]" />
+                    <span className="text-xs font-semibold text-[#141413] group-hover:text-[#3B5978]">
                       Translate Documents
                     </span>
                     <span className="text-[11px] text-[#525049] leading-snug">
@@ -518,9 +518,9 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
                                       key={`${msg.id}_${cit.chunkId}`}
                                       type="button"
                                       onClick={() => onSelectCitation(cit)}
-                                      className="w-full text-left p-2.5 rounded-xl bg-white border border-[#E2DFD6] hover:border-[#1D4ED8] transition-colors"
+                                      className="w-full text-left p-2.5 rounded-xl bg-white border border-[#E6E2D8] hover:border-[#3B5978] transition-colors"
                                     >
-                                      <div className="font-semibold text-[11px] text-[#1D4ED8] font-mono">
+                                      <div className="font-semibold text-[11px] text-[#3B5978] font-mono">
                                         [{cit.index}] {cit.documentName || 'Document'} &middot; p. {cit.page}
                                         {cit.section ? ` · ${cit.section}` : ''}
                                       </div>
