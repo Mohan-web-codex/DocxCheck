@@ -339,9 +339,9 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
     <div className="flex-1 flex flex-col bg-[#FAF9F5]">
       <div className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-5">
         {(guestBlockedSelection || errorBanner) && (
-          <div className="bg-white border border-[#FF5A45]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
+          <div className="bg-white border border-[#D9381E]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-start gap-2.5 text-xs">
-              <ShieldAlert className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+              <ShieldAlert className="w-4 h-4 text-[#D9381E] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-semibold text-[#1B1B1B]">
                   {errorBanner?.message ||
@@ -367,7 +367,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 <button
                   type="submit"
                   disabled={upgradeLoading}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white text-xs font-semibold"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#D9381E] text-white text-xs font-semibold"
                 >
                   {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
                 </button>
@@ -392,7 +392,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 </span>
               </div>
 
-              <label className="block rounded-2xl border border-dashed border-[#D6D3CB] bg-[#FAF9F5]/80 hover:border-[#FF5A45] p-4 text-center cursor-pointer transition-colors">
+              <label className="block rounded-2xl border border-dashed border-[#D6D3CB] bg-[#FAF9F5]/80 hover:border-[#D9381E] p-4 text-center cursor-pointer transition-colors">
                 <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto mb-1" />
                 <div className="text-xs font-semibold text-[#1B1B1B]">
                   {uploading ? 'Uploading & indexing...' : 'Drop PDF, DOCX or browse'}
@@ -417,7 +417,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                       className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+                        <span className="w-6 h-6 rounded-lg bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center shrink-0">
                           <FileText className="w-3 h-3" />
                         </span>
                         <div className="min-w-0">
@@ -431,7 +431,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                         type="button"
                         onClick={() => toggleDocSelection(doc.id)}
                         aria-label={`Remove ${doc.title}`}
-                        className="p-1 text-[#7A7870] hover:text-[#C63623]"
+                        className="p-1 text-[#7A7870] hover:text-[#D9381E]"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -578,7 +578,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 type="button"
                 onClick={handleGenerateSummary}
                 disabled={isStarting || isPolling || selectedDocIds.length === 0}
-                className="w-full py-3 px-4 rounded-xl bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                className="w-full py-3 px-4 rounded-xl bg-[#D9381E] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
               >
                 {isStarting || isPolling ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -597,7 +597,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 <button
                   type="button"
                   onClick={handleCancelJob}
-                  className="w-full py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#C63623] flex items-center justify-center gap-1.5"
+                  className="w-full py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#D9381E] flex items-center justify-center gap-1.5"
                 >
                   <Square className="w-3 h-3" />
                   <span>Cancel Running Job</span>
@@ -650,7 +650,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                   <button
                     type="button"
                     onClick={() => onTranslateHandoff(activeSummary, selectedDocIds)}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#FCEEED] hover:bg-[#F9D8D4] border border-[#C93B26]/25 text-[#A92E1C] text-xs font-semibold transition-colors"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#FCEEED] hover:bg-[#F9D8D4] border border-[#D9381E]/25 text-[#A92E1C] text-xs font-semibold transition-colors"
                   >
                     Translate This Summary &rarr;
                   </button>
@@ -683,7 +683,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
             </div>
 
             {activeSummary?.status === 'failed' && !isPolling ? (
-              <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/35 flex items-center justify-between text-xs text-[#C63623]">
+              <div className="p-4 rounded-2xl bg-[#FDF2F0] border border-[#D9381E]/35 flex items-center justify-between text-xs text-[#D9381E]">
                 <div className="flex items-center gap-2">
                   <XCircle className="w-4 h-4 shrink-0" />
                   <span>{activeSummary.summaryPayload?.error || 'Summarization job failed.'}</span>
@@ -691,7 +691,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                 <button
                   type="button"
                   onClick={handleGenerateSummary}
-                  className="px-3 py-1.5 rounded-xl bg-[#FF5A45] text-white font-semibold"
+                  className="px-3 py-1.5 rounded-xl bg-[#D9381E] text-white font-semibold"
                 >
                   Retry
                 </button>
@@ -717,7 +717,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                     {/* 1. Executive Overview */}
                     <div className="space-y-2.5">
                       <h3 className="text-sm font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
-                        <span className="w-1.5 h-4 rounded-full bg-[#FF5A45]" />
+                        <span className="w-1.5 h-4 rounded-full bg-[#D9381E]" />
                         <span>1. Executive Overview</span>
                       </h3>
                       <div className="p-4 sm:p-5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-sm leading-relaxed text-[#1B1B1B]">
@@ -787,7 +787,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                               {payload.keyMetricsAndDates.map((m, i) => (
                                 <tr key={i} className="hover:bg-[#FAF9F5]/60">
                                   <td className="py-2.5 px-4 font-semibold text-[#1B1B1B]">{m.label}</td>
-                                  <td className="py-2.5 px-4 font-mono text-[#C63623] font-semibold">{m.value}</td>
+                                  <td className="py-2.5 px-4 font-mono text-[#D9381E] font-semibold">{m.value}</td>
                                   <td className="py-2.5 px-4 font-mono text-[#5C5B56]">
                                     {m.citation ? `[${m.citation}]` : '-'}
                                   </td>
@@ -806,7 +806,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
                     {activeSummary.citations.map((cit) => (
                       <div key={cit.index} className="p-4 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs space-y-1">
                         <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="font-bold text-[#C63623]">[{cit.index}] {cit.documentTitle}</span>
+                          <span className="font-bold text-[#D9381E]">[{cit.index}] {cit.documentTitle}</span>
                           <span className="text-[#5C5B56]">Page {cit.page}</span>
                         </div>
                         <p className="text-[#1B1B1B] leading-relaxed">{cit.excerpt}</p>
@@ -836,7 +836,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
 
                     {(payload.limitations || []).length > 0 && (
                       <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] text-xs text-[#5C5B56] flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+                        <AlertCircle className="w-4 h-4 text-[#D9381E] shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <div className="font-semibold text-[#1B1B1B]">Scope &amp; Limitations</div>
                           {payload.limitations.map((l, i) => (
@@ -850,7 +850,7 @@ export const SummarizeClient: React.FC<SummarizeClientProps> = ({ onTranslateHan
               </div>
             ) : (
               <div className="py-16 text-center space-y-3 max-w-md mx-auto">
-                <div className="w-12 h-12 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-2xl bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center mx-auto">
                   <Sparkles className="w-6 h-6" />
                 </div>
                 <h3 className="text-lg font-heading font-bold text-[#1B1B1B]">

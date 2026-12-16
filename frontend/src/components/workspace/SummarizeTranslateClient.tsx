@@ -285,7 +285,7 @@ export const SummarizeTranslateClient: React.FC = () => {
                     {runningCombined ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     ) : (
-                      <Sparkles className="w-3.5 h-3.5 text-[#C93B26]" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#D9381E]" />
                     )}
                     <span>{runningCombined ? 'Synthesizing & Translating...' : 'Run Summarize & Translate'}</span>
                   </button>
@@ -312,11 +312,11 @@ export const SummarizeTranslateClient: React.FC = () => {
                     }
                     className={`p-3 rounded-xl border text-left text-xs flex items-center gap-2 transition-colors ${
                       selected
-                        ? 'bg-[#EFF6FF] border-[#1D4ED8] text-[#171614] font-semibold'
+                        ? 'bg-[#EFF4F8] border-[#3B5978] text-[#171614] font-semibold'
                         : 'bg-[#FAF9F5] border-[#E2DFD6] text-[#525049]'
                     }`}
                   >
-                    <FileText className="w-3.5 h-3.5 shrink-0 text-[#1D4ED8]" />
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-[#3B5978]" />
                     <span className="truncate">{doc.title}</span>
                   </button>
                 );
@@ -324,7 +324,7 @@ export const SummarizeTranslateClient: React.FC = () => {
             </div>
 
             {combinedError && (
-              <div className="p-3 rounded-xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 text-xs text-[#FF5A45]">
+              <div className="p-3 rounded-xl bg-[#D9381E]/10 border border-[#D9381E]/30 text-xs text-[#D9381E]">
                 {combinedError}
               </div>
             )}
