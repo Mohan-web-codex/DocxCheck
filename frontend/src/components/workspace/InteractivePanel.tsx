@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Loader2, Paperclip, Sparkles } from 'lucide-react';
-import { api, ChatMessageRecord, VerifiedCitation } from '@/lib/api';
+import { api, ChatMessage, VerifiedCitation } from '@/lib/api';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
 interface InteractivePanelProps {
@@ -20,7 +20,7 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
 }) => {
   const { documents } = useWorkspace();
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<ChatMessageRecord[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,40 +34,47 @@ export const InteractivePanel: React.FC<InteractivePanelProps> = ({
     setError(null);
     const scopeIds = activeDocumentId ? [activeDocumentId] : documents.map((d) => d.id);
 
-    const optimisticUser: ChatMessageRecord = {
+    const optimisticUser: ChatMessage = {
       id: `user_${Date.now()}`,
       sessionId: sessionId || 'pending',
       role: 'user',
       content: trimmed,
       createdAt: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, optimisticUser]);
+    const astId = `ast_${Date.now()}`;
+    const optimisticAst: ChatMessage = {
+      id: astId,
+      sessionId: sessionId || 'pending',
+      role: 'assistant',
+      content: '',
+      citations: [],
+      createdAt: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, optimisticUser, optimisticAst]);
 
     try {
       let sid = sessionId;
       if (!sid) {
-        const created = await api.chat.createSession('Ask Doc Session', scopeIds);
-        sid = created.session.id;
+        const created = await api.chat.createSession({ title: 'Ask Doc Session', documentScopeIds: scopeIds });
+        sid = created.id;
         setSessionId(sid);
       }
 
-      const res = await api.chat.sendMessage(sid, {
-        message: trimmed,
-        documentScopeIds: scopeIds,
-      });
-
-      const assistantMsg: ChatMessageRecord = {
-        id: res.messageId || `ast_${Date.now()}`,
-        sessionId: sid,
-        role: 'assistant',
-        content: res.content,
-        citations: res.citations || [],
-        followUpQuestions: res.followUpQuestions || [],
-        provider: res.provider,
-        modelId: res.modelId,
-        createdAt: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+      await api.chat.streamMessage(
+        sid,
+        { message: trimmed, documentScopeIds: scopeIds },
+        {
+          onToken: (delta) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === astId ? { ...m, content: m.content + delta } : m))
+            );
+          },
+          onCitations: (cits) => {
+            setMessages((prev) => prev.map((m) => (m.id === astId ? { ...m, citations: cits } : m)));
+          },
+          onError: (err) => setError(err.message),
+        }
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to get response');
     } finally {

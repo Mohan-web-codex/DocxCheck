@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { BookmarkCheck, FileText, Loader2, X } from 'lucide-react';
-import { api, DocumentPageRecord, DocumentRecord, VerifiedCitation } from '@/lib/api';
+import { api, ExtractedPage, DocumentRecord, VerifiedCitation } from '@/lib/api';
 
 interface DocumentViewerProps {
   documentId: string | null;
@@ -52,7 +52,7 @@ export const DocumentViewer: React.FC<DocumentViewerProps> = ({
     }
   }, [targetPage, doc]);
 
-  const pages: DocumentPageRecord[] = doc?.pages || [];
+  const pages: ExtractedPage[] = doc?.currentVersion?.extractedPages || [];
 
   return (
     <div className="h-full flex flex-col bg-[#FBF9F5] border-r border-[#E6E2D8]">
