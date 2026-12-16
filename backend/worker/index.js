@@ -39,6 +39,18 @@ class BackgroundWorker {
     this.lastRetentionSweep = 0;
   }
 
+  wakeUp() {
+    if (this.idleTimer) {
+      clearTimeout(this.idleTimer);
+      this.idleTimer = null;
+    }
+    if (this.idleResolve) {
+      const resolve = this.idleResolve;
+      this.idleResolve = null;
+      resolve();
+    }
+  }
+
   _sleep(ms) {
     return new Promise((resolve) => {
       if (!this.isRunning) return resolve();
@@ -56,6 +68,9 @@ class BackgroundWorker {
 
   async start() {
     this.isRunning = true;
+    if (typeof jobQueue.setOnEnqueue === 'function') {
+      jobQueue.setOnEnqueue(() => this.wakeUp());
+    }
     console.log(`[WORKER] Daemon started (${this.workerId}). Listening for PostgreSQL queue jobs...`);
 
     const runLoop = async () => {

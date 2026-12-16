@@ -6,6 +6,9 @@
  */
 
 const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const {
   S3Client,
   PutObjectCommand,
@@ -27,6 +30,12 @@ class StorageService {
     this.storageObjects = new Map(); // bucket:key -> { buffer, metadata }
     this._s3Client = null;
     this._ensuredBuckets = new Map(); // bucketName -> resolvedBucketName
+    this._cacheDir = path.join(os.tmpdir(), 'docxcheck-cache');
+  }
+
+  _cacheFilePath(bucket, storagePath) {
+    const hash = crypto.createHash('sha256').update(`${bucket}:${storagePath}`).digest('hex');
+    return path.join(this._cacheDir, `${hash}.bin`);
   }
 
   isNeonS3Configured() {
@@ -242,6 +251,15 @@ class StorageService {
       createdAt: new Date().toISOString(),
     });
 
+    if (process.env.NODE_ENV !== 'test') {
+      try {
+        fs.mkdirSync(this._cacheDir, { recursive: true });
+        fs.writeFileSync(this._cacheFilePath(bucket, storagePath), buffer);
+      } catch {
+        // non-fatal local cache write error
+      }
+    }
+
     const s3 = this.getNeonS3Client();
     if (s3) {
       try {
@@ -279,6 +297,25 @@ class StorageService {
     const item = this.storageObjects.get(key);
     if (item) {
       return item;
+    }
+
+    if (process.env.NODE_ENV !== 'test') {
+      try {
+        const cachePath = this._cacheFilePath(bucket, storagePath);
+        if (fs.existsSync(cachePath)) {
+          const buffer = fs.readFileSync(cachePath);
+          const cached = {
+            buffer,
+            metadata: {},
+            size: buffer.length,
+            createdAt: new Date().toISOString(),
+          };
+          this.storageObjects.set(key, cached);
+          return cached;
+        }
+      } catch {
+        // fall through to S3
+      }
     }
 
     const s3 = this.getNeonS3Client();
@@ -336,6 +373,15 @@ class StorageService {
   async deleteObject(bucket, storagePath) {
     const key = `${bucket}:${storagePath}`;
     const deletedInMemory = this.storageObjects.delete(key);
+
+    if (process.env.NODE_ENV !== 'test') {
+      try {
+        const cachePath = this._cacheFilePath(bucket, storagePath);
+        if (fs.existsSync(cachePath)) fs.unlinkSync(cachePath);
+      } catch {
+        // ignore cache cleanup error
+      }
+    }
 
     const s3 = this.getNeonS3Client();
     if (s3) {

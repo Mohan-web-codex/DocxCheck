@@ -187,7 +187,7 @@ if (require.main === module) {
   });
 
   let embeddedWorker = null;
-  if (process.env.EMBEDDED_WORKER === 'true' && config.env !== 'test') {
+  if (config.env !== 'test' && process.env.EMBEDDED_WORKER !== 'false') {
     const { BackgroundWorker } = require('./worker');
     embeddedWorker = new BackgroundWorker(`embedded_${process.pid}`);
     embeddedWorker.start().catch((err) => {

@@ -1151,6 +1151,17 @@ export const api = {
       file: File,
       onProgress?: (percent: number) => void
     ): Promise<DocumentCompleteResponse> => {
+      const isLocalHost =
+        typeof window !== 'undefined' &&
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+      if (isLocalHost) {
+        if (onProgress) onProgress(25);
+        const directRes = await api.documents.uploadDirect(file);
+        if (onProgress) onProgress(100);
+        return directRes;
+      }
+
       const arrayBuffer = await file.arrayBuffer();
       const clientSha256 = await calculateSha256(arrayBuffer);
 

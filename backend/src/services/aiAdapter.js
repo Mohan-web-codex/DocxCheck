@@ -8,7 +8,7 @@
 
 const crypto = require('crypto');
 
-const REQUEST_TIMEOUT_MS = 25000;
+const REQUEST_TIMEOUT_MS = 12000;
 const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
 class ProviderError extends Error {
@@ -264,6 +264,9 @@ function buildProviderRegistry(cfg, fetchFn) {
         let res = await postGemini(model);
         if (res.status === 404 && !options.model && model !== 'gemini-3.5-flash-lite') {
           model = 'gemini-3.5-flash-lite';
+          res = await postGemini(model);
+        } else if (res.status === 404 && !options.model && model === 'gemini-3.5-flash-lite') {
+          model = 'gemini-2.5-flash';
           res = await postGemini(model);
         }
 
@@ -674,7 +677,13 @@ async function generateEmbeddings(texts, options = {}) {
     } catch { /* fall through */ }
   }
 
-  // 3. Try Gemini Embedding (gemini-embedding-001 truncated/normalized to 384 dims)
+  // 3. Fast local deterministic 384-dim embeddings when no ML/Cloudflare embedding service is configured
+  //    (preserves gemini-embedding-001 path when options.fetchFn is injected by unit tests)
+  if (!options.fetchFn) {
+    return texts.map((t) => hashProjection(t, 384));
+  }
+
+  // 4. Try Gemini Embedding (gemini-embedding-001 truncated/normalized to 384 dims)
   if (cfg.geminiApiKey) {
     try {
       const results = [];

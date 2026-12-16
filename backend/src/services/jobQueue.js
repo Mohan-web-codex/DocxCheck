@@ -14,6 +14,21 @@ class JobQueue {
     this.maxAttempts = options.maxAttempts || 3;
     this.inMemoryOnly = Boolean(options.inMemoryOnly);
     this.jobs = new Map(); // in-memory fallback: jobId -> jobRecord
+    this._onEnqueue = null;
+  }
+
+  setOnEnqueue(callback) {
+    this._onEnqueue = typeof callback === 'function' ? callback : null;
+  }
+
+  notifyEnqueue() {
+    if (this._onEnqueue) {
+      try {
+        this._onEnqueue();
+      } catch {
+        // non-fatal wake-up error
+      }
+    }
   }
 
   get pool() {
@@ -61,6 +76,9 @@ class JobQueue {
           userId,
         ]);
         const isDuplicate = res.rows[0].id !== jobId;
+        if (!isDuplicate) {
+          this.notifyEnqueue();
+        }
         return { job: this._normalizeJob(res.rows[0]), isDuplicate };
       } catch (dbErr) {
         console.error('[JobQueue] DB enqueue error, falling back to memory:', dbErr.message);
@@ -100,6 +118,7 @@ class JobQueue {
     };
 
     this.jobs.set(jobId, job);
+    this.notifyEnqueue();
     return { job: this._normalizeJob(job), isDuplicate: false };
   }
 

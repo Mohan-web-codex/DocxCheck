@@ -187,8 +187,8 @@ function createDocumentsRouter(authMiddleware) {
       });
       await quotaEngine.enforceQuota(req.user.id, tier, 'uploads', 1);
 
-      // 2. Validate magic bytes
-      const magic = ingestionService.verifyMagicBytes(file.buffer, file.mimetype);
+      // 2. Validate magic bytes + extension
+      const magic = ingestionService.verifyMagicBytes(file.buffer, file.mimetype, file.originalname);
       if (!magic.isValid) {
         return res.status(415).json({
           error: {

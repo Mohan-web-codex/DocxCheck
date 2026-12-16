@@ -149,6 +149,34 @@ function normalizePoolConnectionString(rawUrl) {
   return rawUrl;
 }
 
+function isTransientDbError(err) {
+  const msg = String(err?.message || '');
+  return (
+    err?.code === 'ECONNRESET' ||
+    err?.code === 'EPIPE' ||
+    err?.code === 'ETIMEDOUT' ||
+    err?.code === 'ENOTFOUND' ||
+    err?.code === 'EAI_AGAIN' ||
+    err?.code === '57P01' ||
+    /Connection terminated|timeout exceeded when trying to connect/i.test(msg)
+  );
+}
+
+async function withDbRetry(fn) {
+  const backoffs = [300, 800, 1500];
+  for (let attempt = 0; attempt <= backoffs.length; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt < backoffs.length && isTransientDbError(err)) {
+        await new Promise((r) => setTimeout(r, backoffs[attempt]));
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 function getPool() {
   if (!isLiveDbEnabled()) {
     return null;
@@ -160,7 +188,7 @@ function getPool() {
         connectionString: normalizePoolConnectionString(process.env.DATABASE_URL),
         ssl: process.env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false },
         max: parseInt(process.env.DB_POOL_MAX || (process.env.NODE_ENV === 'test' ? '3' : '5'), 10),
-        connectionTimeoutMillis: 15000,
+        connectionTimeoutMillis: 20000,
         idleTimeoutMillis: 10000,
         statement_timeout: 30000,
         stream: createLookupSocket,
@@ -169,21 +197,10 @@ function getPool() {
       });
 
       const baseQuery = poolInstance.query.bind(poolInstance);
-      poolInstance.query = async (...args) => {
-        try {
-          return await baseQuery(...args);
-        } catch (err) {
-          const msg = String(err?.message || '');
-          const isTransientDrop =
-            err?.code === 'ECONNRESET' ||
-            err?.code === 'EPIPE' ||
-            /Connection terminated/i.test(msg);
-          if (isTransientDrop) {
-            return await baseQuery(...args);
-          }
-          throw err;
-        }
-      };
+      poolInstance.query = (...args) => withDbRetry(() => baseQuery(...args));
+
+      const baseConnect = poolInstance.connect.bind(poolInstance);
+      poolInstance.connect = (...args) => withDbRetry(() => baseConnect(...args));
 
       poolInstance.on('error', (err) => {
         console.error('[DB POOL ERROR] Unexpected client error:', err.message);

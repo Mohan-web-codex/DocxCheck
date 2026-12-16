@@ -18,10 +18,12 @@ class IngestionService {
   /**
    * Inspects the binary header to verify actual file format, ignoring spoofed extensions.
    */
-  verifyMagicBytes(buffer, declaredMimeType = '') {
+  verifyMagicBytes(buffer, declaredMimeType = '', filename = '') {
     if (!buffer || buffer.length < 5) {
       return { isValid: false, detectedFormat: 'unknown', error: 'File is zero-byte or corrupted.' };
     }
+    const lowerExt = String(filename || '').toLowerCase().split('.').pop() || '';
+    const lowerMime = String(declaredMimeType || '').toLowerCase();
 
     // PNG Check: \x89PNG
     if (buffer.subarray(0, 4).equals(MAGIC_SIGNATURES.PNG)) {
@@ -49,7 +51,7 @@ class IngestionService {
 
     // DOCX / XLSX Check: PK zip header
     if (buffer.subarray(0, 4).equals(MAGIC_SIGNATURES.ZIP_DOCX_XLSX)) {
-      const isSheet = declaredMimeType.includes('spreadsheet') || declaredMimeType.includes('excel');
+      const isSheet = lowerMime.includes('spreadsheet') || lowerMime.includes('excel') || lowerExt === 'xlsx';
       return {
         isValid: true,
         detectedFormat: isSheet ? 'xlsx' : 'docx',
@@ -61,14 +63,13 @@ class IngestionService {
 
     // Plain text check: Valid UTF-8 without non-printable control characters
     if (this.isPrintableUtf8Text(buffer)) {
-      const lowerMime = (declaredMimeType || '').toLowerCase();
-      if (lowerMime.includes('csv')) {
+      if (lowerMime.includes('csv') || lowerExt === 'csv') {
         return { isValid: true, detectedFormat: 'csv', mimeType: 'text/csv' };
       }
-      if (lowerMime.includes('markdown') || lowerMime.includes('md')) {
+      if (lowerMime.includes('markdown') || lowerMime.includes('md') || lowerExt === 'md') {
         return { isValid: true, detectedFormat: 'md', mimeType: 'text/markdown' };
       }
-      if (lowerMime.includes('html')) {
+      if (lowerMime.includes('html') || lowerExt === 'html' || lowerExt === 'htm') {
         return { isValid: true, detectedFormat: 'html', mimeType: 'text/html' };
       }
       const sample = buffer.subarray(0, Math.min(200, buffer.length)).toString('utf8').trim();

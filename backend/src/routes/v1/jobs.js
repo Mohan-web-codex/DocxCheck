@@ -236,6 +236,22 @@ function createJobsRouter(authMiddleware) {
     }
   });
 
+  /**
+   * POST /api/v1/jobs/drain
+   * Wakes the embedded worker immediately so queued jobs execute without polling delay.
+   */
+  router.post('/drain', authMiddleware, async (req, res) => {
+    jobQueue.notifyEnqueue();
+    res.json({
+      success: true,
+      data: { woken: true },
+      meta: {
+        requestId: req.id,
+        timestamp: new Date().toISOString(),
+      },
+    });
+  });
+
   return router;
 }
 
