@@ -153,7 +153,7 @@ export const LibraryClient: React.FC = () => {
       </div>
 
       {actionError && (
-        <div className="p-3.5 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 text-xs text-[#C63623] flex items-center gap-2">
+        <div className="p-3.5 rounded-2xl bg-[#FDF2F0] border border-[#F5C6BE] text-xs text-[#D9381E] flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{actionError}</span>
         </div>
@@ -175,7 +175,7 @@ export const LibraryClient: React.FC = () => {
             fileInputRef.current?.click();
           }
         }}
-        className="editorial-card border-2 border-dashed border-[#D6D3CB] hover:border-[#FF5A45] transition-colors p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer"
+        className="editorial-card border-2 border-dashed border-[#D6D0C2] hover:border-[#D9381E] transition-colors p-6 sm:p-7 flex flex-col sm:flex-row items-center justify-between gap-4 cursor-pointer"
       >
         <input
           ref={fileInputRef}
@@ -191,7 +191,7 @@ export const LibraryClient: React.FC = () => {
           }}
         />
         <div className="flex items-center gap-4 text-left">
-          <div className="w-11 h-11 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center shrink-0">
             <UploadCloud className="w-5 h-5" />
           </div>
           <div>
@@ -207,7 +207,7 @@ export const LibraryClient: React.FC = () => {
             </p>
           </div>
         </div>
-        <span className="px-4 py-2 rounded-full bg-[#FF5A45] text-white text-xs font-semibold shrink-0">
+        <span className="px-4 py-2 rounded-full bg-[#D9381E] text-white text-xs font-semibold shrink-0">
           Browse Files
         </span>
       </div>
@@ -226,7 +226,7 @@ export const LibraryClient: React.FC = () => {
               ) : (
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="font-mono text-[#5C5B56]">{u.stage}</span>
-                  <span className="font-mono font-bold text-[#FF5A45] tabular-nums">{u.progress}%</span>
+                  <span className="font-mono font-bold text-[#D9381E] tabular-nums">{u.progress}%</span>
                 </div>
               )}
             </div>
