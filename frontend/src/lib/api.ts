@@ -1166,13 +1166,20 @@ export const api = {
       if (onProgress) onProgress(45);
 
       if (!session.uploadUrl.includes('.internal')) {
-        const putRes = await fetch(session.uploadUrl, {
-          method: 'PUT',
-          headers: { 'Content-Type': file.type || 'application/octet-stream' },
-          body: file,
-        });
-        if (!putRes.ok) {
-          throw new ApiError(`Quarantine storage upload failed (HTTP ${putRes.status})`, putRes.status, 'STORAGE_UPLOAD_FAILED');
+        try {
+          const putRes = await fetch(session.uploadUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': file.type || 'application/octet-stream' },
+            body: file,
+          });
+          if (!putRes.ok) {
+            throw new ApiError(`Quarantine storage upload failed (HTTP ${putRes.status})`, putRes.status, 'STORAGE_UPLOAD_FAILED');
+          }
+        } catch {
+          // Fallback to backend direct multipart upload if browser-to-S3 CORS/DNS blocks PUT
+          const directRes = await api.documents.uploadDirect(file);
+          if (onProgress) onProgress(100);
+          return directRes;
         }
       }
 

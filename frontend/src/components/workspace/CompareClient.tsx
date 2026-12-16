@@ -64,23 +64,23 @@ const MODE_OPTIONS: Array<{
 
 const MATCH_STYLE: Record<ComparisonMatchType, { badge: string; box: string; label: string }> = {
   exact: {
-    badge: 'bg-[#EFF6FF] text-[#2563EB] border-[#BFDBFE]',
-    box: 'bg-[#EFF6FF] border-[#BFDBFE]',
+    badge: 'bg-[#FDF2F0] text-[#D9381E] border-[#F5C6BE]',
+    box: 'bg-[#FDF2F0] border-[#F5C6BE]',
     label: 'Exact Overlap',
   },
   near_exact: {
-    badge: 'bg-[#FDF6E9] text-[#A15C07] border-[#F0D29C]',
-    box: 'bg-[#FDF6E9] border-[#F0D29C]',
+    badge: 'bg-[#FEF6EE] text-[#B45309] border-[#F5D5B8]',
+    box: 'bg-[#FEF6EE] border-[#F5D5B8]',
     label: 'Near-Exact',
   },
   semantic: {
-    badge: 'bg-[#F0FDFA] text-[#0D9488] border-[#99F6E4]',
-    box: 'bg-[#F0FDFA] border-[#99F6E4]',
+    badge: 'bg-[#EFF4F8] text-[#3B5978] border-[#C5D4E3]',
+    box: 'bg-[#EFF4F8] border-[#C5D4E3]',
     label: 'Semantic',
   },
   modified: {
-    badge: 'bg-amber-500/10 text-[#D97706] border-amber-500/30',
-    box: 'bg-amber-50 border-amber-300',
+    badge: 'bg-[#FEF6EE] text-[#B45309] border-[#F5D5B8]',
+    box: 'bg-[#FEF6EE] border-[#F5D5B8]',
     label: 'Modified',
   },
 };
