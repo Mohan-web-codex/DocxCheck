@@ -423,7 +423,7 @@ export const ConverterClient: React.FC = () => {
                   <th className="py-2.5 px-4 font-bold">Source Document</th>
                   <th className="py-2.5 px-4 font-bold">Target Format</th>
                   <th className="py-2.5 px-4 font-bold">Scope / Pages</th>
-                  <th className="py-2.5 px-4 font-bold text-right">Actions</th>
+                  <th className="py-2.5 px-4 font-bold text-right">Integrity &amp; Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECEAE2]">

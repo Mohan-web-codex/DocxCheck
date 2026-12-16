@@ -973,7 +973,7 @@ export const CompareClient: React.FC = () => {
                         className="px-3 py-2.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#EFF4F8] text-[#3B5978] flex items-center justify-center shrink-0">
                             <FileText className="w-3.5 h-3.5" />
                           </span>
                           <div className="min-w-0">
@@ -1118,65 +1118,65 @@ export const CompareClient: React.FC = () => {
                         outerRadius={76}
                         paddingAngle={2}
                       >
-                        <Cell fill="#C93B26" />
-                        <Cell fill="#A15C07" />
-                        <Cell fill="#1D4ED8" />
-                        <Cell fill="#1A6B4A" />
+                        <Cell fill="#D9381E" />
+                        <Cell fill="#B45309" />
+                        <Cell fill="#3B5978" />
+                        <Cell fill="#1F6E43" />
                       </Pie>
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-2xl font-heading font-bold text-[#1B1B1B] tabular-nums leading-none">
+                    <span className="text-2xl font-heading font-bold text-[#141413] tabular-nums leading-none">
                       {totalCombinedSimilarity}%
                     </span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#C63623] mt-1">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-[#D9381E] mt-1">
                       Correlation
                     </span>
-                    <span className="text-[10px] text-[#7A7870]">{uniquePct}% Unique</span>
+                    <span className="text-[10px] text-[#57534E]">{uniquePct}% Unique</span>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] pt-1 border-t border-[#ECEAE2]">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] pt-1 border-t border-[#E6E2D8]">
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#F4A938]" /> Near-Exact
+                    <span className="flex items-center gap-1.5 text-[#57534E]">
+                      <span className="w-2 h-2 rounded-full bg-[#B45309]" /> Near-Exact
                     </span>
-                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.nearExactPct}%</span>
+                    <span className="font-mono font-bold text-[#141413]">{summary.nearExactPct}%</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#85CDAE]" /> Unique
+                    <span className="flex items-center gap-1.5 text-[#57534E]">
+                      <span className="w-2 h-2 rounded-full bg-[#1F6E43]" /> Unique
                     </span>
-                    <span className="font-mono font-bold text-[#1B1B1B]">{uniquePct}%</span>
+                    <span className="font-mono font-bold text-[#141413]">{uniquePct}%</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#FF5A45]" /> Exact
+                    <span className="flex items-center gap-1.5 text-[#57534E]">
+                      <span className="w-2 h-2 rounded-full bg-[#D9381E]" /> Exact
                     </span>
-                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.exactOverlapPct}%</span>
+                    <span className="font-mono font-bold text-[#141413]">{summary.exactOverlapPct}%</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[#5C5B56]">
-                      <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" /> Semantic
+                    <span className="flex items-center gap-1.5 text-[#57534E]">
+                      <span className="w-2 h-2 rounded-full bg-[#3B5978]" /> Semantic
                     </span>
-                    <span className="font-mono font-bold text-[#1B1B1B]">{summary.semanticSimilarityPct}%</span>
+                    <span className="font-mono font-bold text-[#141413]">{summary.semanticSimilarityPct}%</span>
                   </div>
                 </div>
               </div>
 
               {/* Card 2: Section Similarity Heatmap */}
-              <div className="rounded-[22px] bg-white border border-[#E6E4DF] p-5 flex flex-col justify-between gap-3 shadow-2xs">
+              <div className="rounded-[22px] bg-white border border-[#E6E2D8] p-5 flex flex-col justify-between gap-3 shadow-2xs">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-heading font-bold text-[#1B1B1B]">Section Similarity Heatmap</h3>
-                    <span className="text-[11px] font-mono text-[#7A7870]">{contradictions.length} alerts</span>
+                    <h3 className="text-sm font-heading font-bold text-[#141413]">Section Similarity Heatmap</h3>
+                    <span className="text-[11px] font-mono text-[#57534E]">{contradictions.length} alerts</span>
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-[#5C5B56]">
+                  <div className="flex items-center gap-3 text-[11px] text-[#57534E]">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#FF5A45]" /> Exact
+                      <span className="w-2 h-2 rounded-full bg-[#D9381E]" /> Exact
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#1D4ED8]" /> Semantic
+                      <span className="w-2 h-2 rounded-full bg-[#3B5978]" /> Semantic
                     </span>
                   </div>
                 </div>
@@ -1184,12 +1184,12 @@ export const CompareClient: React.FC = () => {
                 <div className="h-44 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={sectionRows}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEB" />
-                      <XAxis dataKey="page" fontSize={10} stroke="#5C5B56" />
-                      <YAxis fontSize={10} stroke="#5C5B56" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#F3F0E8" />
+                      <XAxis dataKey="page" fontSize={10} stroke="#57534E" />
+                      <YAxis fontSize={10} stroke="#57534E" />
                       <Tooltip />
-                      <Bar dataKey="exact" name="Exact" fill="#C93B26" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="semantic" name="Semantic" fill="#1D4ED8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="exact" name="Exact" fill="#D9381E" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="semantic" name="Semantic" fill="#3B5978" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1272,7 +1272,7 @@ export const CompareClient: React.FC = () => {
                           className="p-2.5 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] hover:border-[#1B1B1B] flex items-center justify-between gap-2 text-[11px] transition-colors"
                         >
                           <div className="min-w-0">
-                            <div className="font-semibold text-[#2563EB] truncate">{ext.title}</div>
+                            <div className="font-semibold text-[#3B5978] truncate">{ext.title}</div>
                             <div className="text-[10px] text-[#5C5B56] font-mono">{ext.source}</div>
                           </div>
                           <span className="px-2 py-0.5 rounded bg-[#FFF0ED] text-[#C63623] font-mono font-bold text-[10px] shrink-0">

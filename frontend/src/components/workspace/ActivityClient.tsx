@@ -278,9 +278,9 @@ export const ActivityClient: React.FC = () => {
           </div>
 
           <div className="p-5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-4">
-            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#5C5B56]">
-              <span>WORKER EXECUTION PIPELINE</span>
-              <span className="font-mono text-[#1B1B1B] tabular-nums">{featuredPct}% Total Progress</span>
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#57534E]">
+              <span>VECTOR MATRIX ALIGNMENT PIPELINE</span>
+              <span className="font-mono text-[#141413] tabular-nums">{featuredPct}% Total Progress</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
@@ -292,24 +292,24 @@ export const ActivityClient: React.FC = () => {
                     <div
                       className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
                         done
-                          ? 'bg-[#EBF6F1] text-[#1A6B4A]'
+                          ? 'bg-[#EEF6F1] text-[#1F6E43]'
                           : current
-                          ? 'bg-[#1D4ED8] text-white ring-4 ring-[#1D4ED8]/20'
-                          : 'bg-[#EFECE4] text-[#525049]'
+                          ? 'bg-[#B45309] text-white ring-4 ring-[#B45309]/20'
+                          : 'bg-[#F3F0E8] text-[#57534E]'
                       }`}
                     >
                       {done ? <Check className="w-4 h-4" /> : current ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : idx + 1}
                     </div>
-                    <div className="text-[11px] font-semibold text-[#1B1B1B]">{st.label}</div>
-                    <div className="text-[10px] text-[#5C5B56]">{st.sub}</div>
+                    <div className="text-[11px] font-semibold text-[#141413]">{st.label}</div>
+                    <div className="text-[10px] text-[#57534E]">{st.sub}</div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="relative h-2 w-full rounded-full bg-[#EFECE4] overflow-hidden">
+            <div className="relative h-2 w-full rounded-full bg-[#F3F0E8] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#C93B26] transition-all duration-300 relative"
+                className="h-full rounded-full bg-[#1F6E43] transition-all duration-300 relative"
                 style={{ width: `${Math.max(12, featuredPct)}%` }}
               >
                 <span className="absolute inset-0 shimmer-bar" />
@@ -344,18 +344,18 @@ export const ActivityClient: React.FC = () => {
                     <Loader2 className="w-4 h-4 animate-spin" />
                   </div>
                   <div className="min-w-0">
-                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#1D4ED8]">
+                    <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#3B5978]">
                       ACTIVE {secBadge.label.toUpperCase()} &middot; #{secJob.id.slice(0, 8)}
                     </div>
-                    <div className="text-xs font-semibold text-[#171614] truncate">
+                    <div className="text-xs font-semibold text-[#141413] truncate">
                       {secJob.targetResource?.title || secJob.stage || 'Processing'} &middot; {secPct}%
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 w-full sm:w-56 shrink-0">
-                  <div className="flex-1 h-1.5 rounded-full bg-[#EFECE4] overflow-hidden">
+                  <div className="flex-1 h-1.5 rounded-full bg-[#F3F0E8] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#1D4ED8] transition-all duration-300"
+                      className="h-full rounded-full bg-[#3B5978] transition-all duration-300"
                       style={{ width: `${Math.max(10, secPct)}%` }}
                     />
                   </div>

@@ -526,21 +526,27 @@ export const ReportsClient: React.FC = () => {
                   </h3>
                   <div className="overflow-x-auto border border-[#E6E4DF] rounded-2xl">
                     <table className="w-full min-w-[480px] text-left text-xs">
-                      <thead className="bg-[#FAF9F5] border-b border-[#E6E4DF] text-[10px] uppercase tracking-wider text-[#5C5B56]">
+                      <thead className="bg-[#FBF9F5] border-b border-[#E6E2D8] text-[10px] uppercase tracking-wider text-[#57534E]">
                         <tr>
                           <th className="py-2.5 px-4 font-bold">Document Title</th>
                           <th className="py-2.5 px-4 font-bold">Format</th>
                           <th className="py-2.5 px-4 font-bold">Reference ID</th>
+                          <th className="py-2.5 px-4 font-bold text-right">Severity</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#ECEAE2]">
+                      <tbody className="divide-y divide-[#ECE9E0]">
                         {p.documentsAnalyzed.map((doc, idx) => (
-                          <tr key={idx} className="hover:bg-[#FAF9F5]/70">
-                            <td className="py-2.5 px-4 font-semibold text-[#1B1B1B]">{doc.title}</td>
-                            <td className="py-2.5 px-4 font-mono uppercase text-[#C63623] font-semibold">
+                          <tr key={idx} className="hover:bg-[#FBF9F5]/70">
+                            <td className="py-2.5 px-4 font-semibold text-[#141413]">{doc.title}</td>
+                            <td className="py-2.5 px-4 font-mono uppercase text-[#D9381E] font-semibold">
                               {doc.fileType}
                             </td>
-                            <td className="py-2.5 px-4 font-mono text-[#7A7870]">{doc.id.slice(0, 12)}</td>
+                            <td className="py-2.5 px-4 font-mono text-[#57534E]">{doc.id.slice(0, 12)}</td>
+                            <td className="py-2.5 px-4 text-right">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#EEF6F1] text-[#1F6E43] border border-[#C3DFCE]">
+                                Verified
+                              </span>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
