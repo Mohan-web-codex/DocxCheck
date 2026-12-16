@@ -36,7 +36,7 @@ export const GuestRetentionBanner: React.FC = () => {
     <div
       role="status"
       aria-label="Guest retention notice"
-      className="h-9 sm:h-10 bg-[#F4F2EC] border-t border-[#E2DFD6] px-3 sm:px-6 flex items-center justify-between gap-3 text-[11px] text-[#525049] shrink-0 z-10"
+      className="h-[38px] bg-[#F3F0E8] border-t border-[#E6E2D8] px-3 sm:px-6 flex items-center justify-between gap-3 text-[11px] text-[#57534E] shrink-0 z-10"
     >
       <div className="flex items-center gap-2 min-w-0">
         <ShieldCheck className="w-3.5 h-3.5 text-[#1F6E43] shrink-0" />

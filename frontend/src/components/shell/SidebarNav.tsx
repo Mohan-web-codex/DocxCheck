@@ -217,7 +217,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
-                      className="absolute inset-0 rounded-xl bg-[#171614] z-0"
+                      className="absolute inset-0 rounded-xl bg-[#141413] z-0"
                     />
                   )}
 

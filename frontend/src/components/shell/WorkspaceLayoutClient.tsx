@@ -67,7 +67,7 @@ const WorkspaceInnerLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [setIsShortcutsModalOpen, isMobileSidebarOpen]);
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-[#FAF9F5] text-[#1B1B1B] antialiased">
+    <div className="flex h-screen w-screen overflow-hidden bg-[#FBF9F5] text-[#141413] antialiased">
       {/* Desktop Permanent Sidebar */}
       <div className="hidden lg:flex h-full shrink-0">
         <SidebarNav
@@ -133,7 +133,7 @@ const WorkspaceInnerLayout: React.FC<{ children: React.ReactNode }> = ({ childre
         <div className="flex-1 flex min-h-0 overflow-hidden relative">
           <main
             id="main-content"
-            className="flex-1 flex flex-col bg-[#FAF9F5] overflow-y-auto overflow-x-hidden min-w-0 min-h-0 focus:outline-none"
+            className="flex-1 flex flex-col bg-[#FBF9F5] overflow-y-auto overflow-x-hidden min-w-0 min-h-0 focus:outline-none"
             tabIndex={-1}
             aria-label="Main Work Canvas"
           >
