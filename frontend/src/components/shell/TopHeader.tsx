@@ -12,7 +12,6 @@ interface TopHeaderProps {
   isInspectorOpen?: boolean;
   onToggleInspector?: () => void;
   onOpenMobileMenu?: () => void;
-  onSearchClick?: () => void;
 }
 
 const ROUTE_LABELS: Record<string, string> = {
@@ -31,24 +30,16 @@ const ROUTE_LABELS: Record<string, string> = {
   settings: 'Settings',
 };
 
-export const TopHeader: React.FC<TopHeaderProps> = ({
-  currentProject,
-  onOpenMobileMenu,
-}) => {
+export const TopHeader: React.FC<TopHeaderProps> = ({ currentProject, onOpenMobileMenu }) => {
   const pathname = usePathname();
   const { workspace, user, quotas } = useWorkspace();
-  const isGuest = user ? user.isAnonymous : quotas?.isAnonymous !== false;
-
   const segments = pathname.split('/').filter(Boolean);
   const lastSeg = segments[segments.length - 1] || 'workspace';
   const activeSubSection = ROUTE_LABELS[lastSeg] || lastSeg;
-
   const activeJobs = quotas?.usage?.activeJobs ?? 0;
-  const workspaceName = workspace?.name || currentProject.name;
 
   return (
     <header className="h-[56px] bg-[#FBF9F5] border-b border-[#E6E2D8] px-4 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-10">
-      {/* Left: Mobile Drawer Trigger & Minimal Figma Breadcrumb */}
       <div className="flex items-center gap-2.5 min-w-0">
         {onOpenMobileMenu && (
           <button
@@ -69,21 +60,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <span>Home</span>
           </Link>
           <span className="hidden sm:inline text-[#D6D0C2] shrink-0">/</span>
-          <span
-            className="font-semibold text-[13px] text-[#141413] truncate max-w-[180px] sm:max-w-none"
-            title={workspaceName}
-          >
+          <span className="font-semibold text-[13px] text-[#141413] truncate" title={workspace?.name || currentProject.name}>
             {activeSubSection}
           </span>
         </nav>
       </div>
 
-      {/* Right: Notification Bell & Dark Circular Profile Avatar */}
       <div className="flex items-center gap-2.5 shrink-0">
         <Link
           href="/workspace/activity"
-          aria-label="Recent Activity & Queue"
-          title="Recent Activity & Live Job Queue"
+          aria-label="Recent Activity"
           className="relative p-2 rounded-xl text-[#57534E] hover:text-[#141413] hover:bg-[#F3F0E8] transition-colors"
         >
           <Bell className="w-4 h-4" />
@@ -91,10 +77,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#D9381E] ring-2 ring-[#FBF9F5]" />
           )}
         </Link>
-
         <Link
           href="/workspace/settings"
-          title={isGuest ? 'Workspace Settings' : 'Workspace Account'}
+          title="Workspace Settings"
           className="w-8 h-8 rounded-full bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs shrink-0 hover:bg-[#D9381E] transition-colors"
         >
           {user?.email ? user.email.slice(0, 2).toUpperCase() : 'G'}

@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, X } from 'lucide-react';
+import Link from 'next/link';
+import { Clock, X } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 
 const DISMISS_KEY = 'docxcheck_guest_bar_dismissed';
@@ -28,7 +29,7 @@ export const GuestRetentionBanner: React.FC = () => {
     try {
       window.sessionStorage.setItem(DISMISS_KEY, '1');
     } catch {
-      // ignore storage errors
+      // ignore
     }
   };
 
@@ -39,18 +40,19 @@ export const GuestRetentionBanner: React.FC = () => {
       className="h-[38px] bg-[#F3F0E8] border-t border-[#E6E2D8] px-3 sm:px-6 flex items-center justify-between gap-3 text-[11px] text-[#57534E] shrink-0 z-10"
     >
       <div className="flex items-center gap-2 min-w-0">
-        <ShieldCheck className="w-3.5 h-3.5 text-[#1F6E43] shrink-0" />
-        <p className="truncate text-[#57534E]">
-          Documents are tenant-isolated and auto-cleaned after 24h for guest sessions
+        <Clock className="w-3.5 h-3.5 text-[#D9381E] shrink-0" />
+        <p className="truncate">
+          Guest workspace activity and cached vector artifacts expire after <span className="font-semibold text-[#D9381E]">24 hours</span>.
         </p>
       </div>
-
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-3 shrink-0">
+        <Link href="/workspace/settings" className="hidden sm:inline font-semibold text-[#D9381E] hover:underline">
+          Workspace privacy &rarr;
+        </Link>
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss guest retention bar"
-          title="Dismiss notice"
           className="p-1 rounded-md text-[#57534E] hover:text-[#141413] hover:bg-[#E6E2D8]/60 transition-colors"
         >
           <X className="w-3.5 h-3.5" />
