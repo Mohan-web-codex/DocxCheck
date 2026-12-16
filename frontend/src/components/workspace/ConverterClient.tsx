@@ -278,7 +278,7 @@ export const ConverterClient: React.FC = () => {
               type="button"
               onClick={handleRunBatch}
               disabled={submitting || queue.length === 0}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D9381E] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
             >
               {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5 fill-current" />}
               <span>{submitting ? 'Converting...' : `Convert Batch (${queue.length})`}</span>
@@ -294,7 +294,7 @@ export const ConverterClient: React.FC = () => {
 
       {/* Error Alert */}
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-xs text-[#C63623]">
+        <div className="p-4 rounded-2xl bg-[#FDF2F0] border border-[#D9381E]/30 flex items-start justify-between gap-3 text-xs text-[#D9381E]">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -317,10 +317,10 @@ export const ConverterClient: React.FC = () => {
           handleDirectDropOrPick(e.dataTransfer.files);
         }}
         className={`rounded-[24px] bg-white border p-6 sm:p-10 text-center space-y-4 shadow-2xs transition-colors ${
-          dragActive ? 'border-[#FF5A45] ring-2 ring-[#FF5A45]/20' : 'border-[#E6E4DF]'
+          dragActive ? 'border-[#D9381E] ring-2 ring-[#D9381E]/20' : 'border-[#E6E4DF]'
         }`}
       >
-        <div className="w-11 h-11 rounded-full bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
+        <div className="w-11 h-11 rounded-full bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center mx-auto">
           {uploadingFiles ? <Loader2 className="w-5 h-5 animate-spin" /> : <UploadCloud className="w-5 h-5" />}
         </div>
 
@@ -361,7 +361,7 @@ export const ConverterClient: React.FC = () => {
             <div className="flex items-center justify-between text-xs font-semibold text-[#1B1B1B]">
               <span>Select Workspace Document ({convertibleDocs.length} convertible)</span>
               {convertibleDocs.length === 0 && (
-                <Link href="/workspace/library" className="text-[#C63623] underline">
+                <Link href="/workspace/library" className="text-[#D9381E] underline">
                   Go to Library
                 </Link>
               )}
@@ -375,7 +375,7 @@ export const ConverterClient: React.FC = () => {
                   className="w-full px-3 py-2 rounded-xl bg-white hover:bg-[#F0EFEB] border border-[#E6E4DF] text-xs flex items-center justify-between gap-2 transition-colors"
                 >
                   <span className="font-medium text-[#1B1B1B] truncate">{doc.title}</span>
-                  <span className="font-mono text-[10px] text-[#C63623] font-bold shrink-0">
+                  <span className="font-mono text-[10px] text-[#D9381E] font-bold shrink-0">
                     + Queue ({(doc.fileType || '').toUpperCase()})
                   </span>
                 </button>
@@ -404,7 +404,7 @@ export const ConverterClient: React.FC = () => {
             <button
               type="button"
               onClick={() => setQueue([])}
-              className="text-xs font-semibold text-[#5C5B56] hover:text-[#C63623] transition-colors"
+              className="text-xs font-semibold text-[#5C5B56] hover:text-[#D9381E] transition-colors"
             >
               Clear All
             </button>
@@ -469,7 +469,7 @@ export const ConverterClient: React.FC = () => {
                           type="button"
                           onClick={() => handleRemoveFromQueue(item.id)}
                           aria-label={`Remove ${item.documentTitle}`}
-                          className="p-1.5 rounded-lg hover:bg-[#FFF0ED] text-[#C63623] transition-colors"
+                          className="p-1.5 rounded-lg hover:bg-[#FDF2F0] text-[#D9381E] transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -586,11 +586,11 @@ export const ConverterClient: React.FC = () => {
                             <Check className="w-3 h-3 text-[#85CDAE]" /> Completed
                           </span>
                         ) : isPending ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#171614] font-semibold text-[11px]">
-                            <Loader2 className="w-3 h-3 animate-spin text-[#1D4ED8]" /> {conv.status}
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EFF4F8] text-[#171614] font-semibold text-[11px]">
+                            <Loader2 className="w-3 h-3 animate-spin text-[#3B5978]" /> {conv.status}
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FF5A45]/20 text-[#FF5A45] font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#D9381E]/20 text-[#D9381E] font-semibold text-[11px]">
                             <XCircle className="w-3 h-3" /> Failed
                           </span>
                         )}
