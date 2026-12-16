@@ -79,9 +79,7 @@ export default function LandingPage() {
       <header className="sticky top-0 z-30 bg-[#FBF9F5]/95 backdrop-blur-sm border-b border-[#E6E2D8]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs">
-              DX
-            </span>
+            <img src="/logo.jpg" alt="DocxCheck" className="w-8 h-8 rounded-xl object-cover border border-[#E6E2D8]" />
             <span className="font-heading font-bold text-base tracking-tight">DocxCheck</span>
           </Link>
           <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[#57534E]">
@@ -440,9 +438,7 @@ export default function LandingPage() {
       <footer className="bg-[#141413] text-[#FBF9F5] py-10 px-4 sm:px-6 mt-auto">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2">
-            <span className="w-7 h-7 rounded-lg bg-white text-[#141413] flex items-center justify-center font-heading font-bold text-xs">
-              DX
-            </span>
+            <img src="/logo.jpg" alt="DocxCheck" className="w-7 h-7 rounded-lg object-cover border border-white/15" />
             <span className="font-heading font-bold">DocxCheck</span>
             <span className="text-[#A8A29E] ml-2">Evidence-First Document Intelligence</span>
           </div>

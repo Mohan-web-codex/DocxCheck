@@ -93,17 +93,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <div className="flex items-center justify-center">
             <Link
               href="/"
-              className="w-9 h-9 rounded-xl bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider hover:bg-[#D9381E] transition-colors"
+              className="w-9 h-9 rounded-xl overflow-hidden border border-[#E6E2D8] bg-[#141413] flex items-center justify-center hover:border-[#D9381E] transition-colors"
               title="DocxCheck Home"
             >
-              DX
+              <img src="/logo.jpg" alt="DocxCheck" className="w-full h-full object-cover" />
             </Link>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-2">
             <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
-              <div className="w-8 h-8 rounded-xl bg-[#141413] text-white flex items-center justify-center font-heading font-bold text-xs tracking-wider shrink-0 group-hover:bg-[#D9381E] transition-colors">
-                DX
+              <div className="w-8 h-8 rounded-xl overflow-hidden bg-[#141413] border border-[#E6E2D8] flex items-center justify-center shrink-0 group-hover:border-[#D9381E] transition-colors">
+                <img src="/logo.jpg" alt="DocxCheck" className="w-full h-full object-cover" />
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-heading font-bold text-[#141413] leading-tight">DocxCheck</div>
