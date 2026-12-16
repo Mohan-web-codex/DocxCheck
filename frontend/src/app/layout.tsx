@@ -68,7 +68,7 @@ const notoSansKannada = Noto_Sans_Kannada({
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#FAF9F5',
+  themeColor: '#FBF9F5',
 };
 
 export const metadata: Metadata = {
