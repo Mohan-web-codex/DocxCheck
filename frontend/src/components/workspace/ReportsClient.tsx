@@ -202,8 +202,8 @@ export const ReportsClient: React.FC = () => {
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
             {[
               { id: 'all', label: 'All Reports', count: categoryCounts.all, dot: '' },
-              { id: 'comparison_audit', label: 'Comparison', count: categoryCounts.comparison_audit, dot: 'bg-[#FF5A45]' },
-              { id: 'executive_brief', label: 'Executive Brief', count: categoryCounts.executive_brief, dot: 'bg-[#F4A938]' },
+              { id: 'comparison_audit', label: 'Comparison', count: categoryCounts.comparison_audit, dot: 'bg-[#D9381E]' },
+              { id: 'executive_brief', label: 'Executive Brief', count: categoryCounts.executive_brief, dot: 'bg-[#B45309]' },
               { id: 'financial_spreadsheet', label: 'Excel Analysis', count: categoryCounts.financial_spreadsheet, dot: 'bg-[#85CDAE]' },
               { id: 'full_dossier', label: 'Full Dossier', count: categoryCounts.full_dossier, dot: 'bg-[#3B5978]' },
             ].map((tab) => {
@@ -255,7 +255,7 @@ export const ReportsClient: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowBuilderModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold shadow-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D9381E] hover:bg-[#B82E18] text-white text-xs font-semibold shadow-sm transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Compile New Report</span>
@@ -277,7 +277,7 @@ export const ReportsClient: React.FC = () => {
 
       {/* Error Banner */}
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-start justify-between gap-3 text-xs text-[#C63623]">
+        <div className="p-4 rounded-2xl bg-[#FDF2F0] border border-[#D9381E]/30 flex items-start justify-between gap-3 text-xs text-[#D9381E]">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -317,12 +317,12 @@ export const ReportsClient: React.FC = () => {
                   onClick={() => setSelectedReport(rep)}
                   className={`w-full text-left p-4 rounded-2xl bg-white border transition-colors space-y-2 ${
                     isSelected
-                      ? 'border-[#C93B26] ring-1 ring-[#C93B26]/20 bg-[#FAF9F5]'
+                      ? 'border-[#D9381E] ring-1 ring-[#D9381E]/20 bg-[#FAF9F5]'
                       : 'border-[#E2DFD6] hover:border-[#171614]/35'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-[10px]">
-                    <span className="px-2 py-0.5 rounded-md bg-[#FFF0ED] text-[#C63623] font-semibold uppercase tracking-wide">
+                    <span className="px-2 py-0.5 rounded-md bg-[#FDF2F0] text-[#D9381E] font-semibold uppercase tracking-wide">
                       {rep.report_type.replace(/_/g, ' ')}
                     </span>
                     <span className="font-mono text-[#7A7870]">#{rep.id.slice(0, 6).toUpperCase()}</span>
@@ -358,7 +358,7 @@ export const ReportsClient: React.FC = () => {
               {/* Top Dossier Header & 7 Export Buttons */}
               <div className="space-y-4 pb-5 border-b border-[#ECE9E0]">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-8 h-8 rounded-xl bg-[#FCEEED] text-[#C93B26] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-xl bg-[#FCEEED] text-[#D9381E] flex items-center justify-center shrink-0">
                     <FileCheck className="w-4 h-4" />
                   </span>
                   <h2 className="text-xl sm:text-2xl font-display font-semibold text-[#171614] tracking-tight">
@@ -428,7 +428,7 @@ export const ReportsClient: React.FC = () => {
               {/* 1. Executive Summary + 4 KPI Cards */}
               <div className="space-y-4">
                 <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
-                  <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                  <span className="w-1 h-4 rounded-full bg-[#D9381E]" />
                   <span>1. Executive Summary</span>
                 </h3>
                 <div className="text-sm text-[#1B1B1B]/85 leading-relaxed whitespace-pre-line">
@@ -452,7 +452,7 @@ export const ReportsClient: React.FC = () => {
                   </div>
                   <div className="p-3.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2]">
                     <div className="text-[10px] font-bold uppercase text-[#7A7870]">Dossier Mode</div>
-                    <div className="text-sm font-heading font-bold text-[#C63623] mt-1 capitalize truncate">
+                    <div className="text-sm font-heading font-bold text-[#D9381E] mt-1 capitalize truncate">
                       {p.reportType.replace(/_/g, ' ')}
                     </div>
                     <div className="text-[10px] text-[#5C5B56]">Structured export</div>
@@ -469,7 +469,7 @@ export const ReportsClient: React.FC = () => {
               {p.findings && p.findings.length > 0 && (
                 <div className="space-y-4">
                   <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
-                    <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                    <span className="w-1 h-4 rounded-full bg-[#D9381E]" />
                     <span>2. Key Findings &amp; Cited Evidence ({p.findings.length})</span>
                   </h3>
                   <div className="space-y-3">
@@ -480,7 +480,7 @@ export const ReportsClient: React.FC = () => {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="w-6 h-6 rounded-full bg-[#C63623] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                            <span className="w-6 h-6 rounded-full bg-[#D9381E] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                               {idx + 1}
                             </span>
                             <h4 className="text-sm font-heading font-bold text-[#1B1B1B] capitalize">
@@ -521,7 +521,7 @@ export const ReportsClient: React.FC = () => {
               {p.documentsAnalyzed && p.documentsAnalyzed.length > 0 && (
                 <div className="space-y-3">
                   <h3 className="text-base font-heading font-bold text-[#1B1B1B] flex items-center gap-2">
-                    <span className="w-1 h-4 rounded-full bg-[#C63623]" />
+                    <span className="w-1 h-4 rounded-full bg-[#D9381E]" />
                     <span>3. Analyzed Document Corpus</span>
                   </h3>
                   <div className="overflow-x-auto border border-[#E6E4DF] rounded-2xl">
@@ -582,7 +582,7 @@ export const ReportsClient: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowBuilderModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A45] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D9381E] text-white text-xs font-semibold"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Compile New Report</span>

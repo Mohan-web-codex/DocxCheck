@@ -206,7 +206,7 @@ export const SettingsClient: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E2DFD6] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-[#C93B26]" />
+            <Settings className="w-5 h-5 text-[#D9381E]" />
             <h1 className="text-2xl font-semibold tracking-tight text-[#171614] font-display">
               Workspace Settings &amp; Privacy
             </h1>
@@ -229,7 +229,7 @@ export const SettingsClient: React.FC = () => {
 
       {/* Banners */}
       {error && (
-        <div className="p-4 rounded-2xl bg-[#FF5A45]/10 border border-[#FF5A45]/30 flex items-center justify-between text-xs text-[#FF5A45]">
+        <div className="p-4 rounded-2xl bg-[#D9381E]/10 border border-[#D9381E]/30 flex items-center justify-between text-xs text-[#D9381E]">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -504,13 +504,13 @@ export const SettingsClient: React.FC = () => {
                   onClick={() => setForm({ ...form, ai_privacy_mode: 'cloud_failover' })}
                   className={`p-4 rounded-2xl border text-left transition-all space-y-1 ${
                     form.ai_privacy_mode === 'cloud_failover'
-                      ? 'bg-[#FAF9F5] border-[#FF5A45] ring-1 ring-[#FF5A45]/25'
+                      ? 'bg-[#FAF9F5] border-[#D9381E] ring-1 ring-[#D9381E]/25'
                       : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
                   }`}
                 >
                   <div className="font-bold text-[#1B1B1B] flex items-center justify-between">
                     <span>Cloud Multi-Provider Failover</span>
-                    {form.ai_privacy_mode === 'cloud_failover' && <Check className="w-4 h-4 text-[#FF5A45]" />}
+                    {form.ai_privacy_mode === 'cloud_failover' && <Check className="w-4 h-4 text-[#D9381E]" />}
                   </div>
                   <p className="text-[11px] text-[#5C5B56] leading-relaxed">
                     Routes grounded prompts across private ML service, Groq, Gemini, and OpenRouter failover tiers.
@@ -522,13 +522,13 @@ export const SettingsClient: React.FC = () => {
                   onClick={() => setForm({ ...form, ai_privacy_mode: 'local_only' })}
                   className={`p-4 rounded-2xl border text-left transition-all space-y-1 ${
                     form.ai_privacy_mode === 'local_only'
-                      ? 'bg-[#FAF9F5] border-[#FF5A45] ring-1 ring-[#FF5A45]/25'
+                      ? 'bg-[#FAF9F5] border-[#D9381E] ring-1 ring-[#D9381E]/25'
                       : 'bg-white border-[#E6E4DF] hover:border-[#1B1B1B]/30'
                   }`}
                 >
                   <div className="font-bold text-[#1B1B1B] flex items-center justify-between">
                     <span>Self-Hosted / Deterministic Only</span>
-                    {form.ai_privacy_mode === 'local_only' && <Check className="w-4 h-4 text-[#FF5A45]" />}
+                    {form.ai_privacy_mode === 'local_only' && <Check className="w-4 h-4 text-[#D9381E]" />}
                   </div>
                   <p className="text-[11px] text-[#5C5B56] leading-relaxed">
                     Restricts inference strictly to private internal ML endpoints without third-party cloud LLM failover.
@@ -552,19 +552,19 @@ export const SettingsClient: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setConfirmPurge(true)}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFF0ED] hover:bg-[#FFE1DB] border border-[#FF5A45]/30 font-semibold text-[#C63623] transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FDF2F0] hover:bg-[#FFE1DB] border border-[#D9381E]/30 font-semibold text-[#D9381E] transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete All Guest Data</span>
                 </button>
               ) : (
-                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#FFF0ED] border border-[#FF5A45]">
-                  <span className="font-semibold text-[#C63623]">Confirm purge?</span>
+                <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-[#FDF2F0] border border-[#D9381E]">
+                  <span className="font-semibold text-[#D9381E]">Confirm purge?</span>
                   <button
                     type="button"
                     onClick={handleDeleteGuestData}
                     disabled={purging}
-                    className="px-3 py-1 rounded-lg bg-[#C63623] text-white font-semibold"
+                    className="px-3 py-1 rounded-lg bg-[#D9381E] text-white font-semibold"
                   >
                     {purging ? 'Purging...' : 'Yes, Delete'}
                   </button>
