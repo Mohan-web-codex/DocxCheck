@@ -143,17 +143,17 @@ export const ActivityClient: React.FC = () => {
   const getJobTypeBadge = (jobType: string) => {
     switch (jobType) {
       case 'spreadsheet_analyze':
-        return { label: 'Spreadsheet Analysis', color: 'bg-[#EFF6FF] text-[#171614]', icon: FileSpreadsheet };
+        return { label: 'Spreadsheet Analysis', color: 'bg-[#EFF4F8] text-[#141413]', icon: FileSpreadsheet };
       case 'file_convert':
-        return { label: 'File Conversion', color: 'bg-[#85CDAE]/25 text-[#1B1B1B]', icon: FileCode };
+        return { label: 'File Conversion', color: 'bg-[#EEF6F1] text-[#1F6E43]', icon: FileCode };
       case 'report_generate':
-        return { label: 'Evidence Report', color: 'bg-[#1B1B1B] text-white', icon: FileText };
+        return { label: 'Evidence Report', color: 'bg-[#141413] text-white', icon: FileText };
       case 'document_translate':
       case 'translate_document':
-        return { label: 'Translation', color: 'bg-[#FFF0ED] text-[#C63623]', icon: Activity };
+        return { label: 'Translation', color: 'bg-[#FDF2F0] text-[#D9381E]', icon: Activity };
       case 'document_summarize':
       case 'summarize_document':
-        return { label: 'Summarization', color: 'bg-[#F4A938]/20 text-[#1B1B1B]', icon: Sparkles };
+        return { label: 'Summarization', color: 'bg-[#FEF6EE] text-[#B45309]', icon: Sparkles };
       case 'similarity_compare':
       case 'document_comparison':
         return { label: 'Document Comparison', color: 'bg-[#F0EFEB] text-[#1B1B1B]', icon: Layers };
@@ -359,7 +359,7 @@ export const ActivityClient: React.FC = () => {
                       style={{ width: `${Math.max(10, secPct)}%` }}
                     />
                   </div>
-                  <span className="text-xs font-mono font-bold text-[#1D4ED8] tabular-nums">{secPct}%</span>
+                  <span className="text-xs font-mono font-bold text-[#3B5978] tabular-nums">{secPct}%</span>
                   <button
                     type="button"
                     onClick={() => handleCancelJob(secJob.id)}
@@ -427,8 +427,8 @@ export const ActivityClient: React.FC = () => {
                             </span>
 
                             {isRunning ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFF6FF] text-[#171614] text-[10px] font-semibold">
-                                <Loader2 className="w-3 h-3 animate-spin text-[#1D4ED8]" />
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EFF4F8] text-[#141413] text-[10px] font-semibold">
+                                <Loader2 className="w-3 h-3 animate-spin text-[#3B5978]" />
                                 <span className="capitalize">{job.status}</span>
                               </span>
                             ) : isDone ? (
