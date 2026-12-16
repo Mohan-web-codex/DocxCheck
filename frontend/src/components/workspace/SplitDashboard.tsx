@@ -182,7 +182,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               if (e.dataTransfer.files?.length) handleUploadFiles(e.dataTransfer.files);
             }}
             className={`editorial-card p-3.5 sm:p-4 max-w-2xl mx-auto transition-colors ${
-              isDraggingHero ? 'ring-2 ring-[#C93B26] border-[#C93B26]' : ''
+              isDraggingHero ? 'ring-2 ring-[#D9381E] border-[#D9381E]' : ''
             }`}
           >
             <input
@@ -268,7 +268,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
               <button
                 type="button"
                 onClick={() => heroFileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFECE4] hover:bg-[#E5E1D6] text-xs font-semibold text-[#171614] transition-colors shrink-0 self-start sm:self-auto"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F3F0E8] hover:bg-[#E6E2D8] text-xs font-semibold text-[#141413] transition-colors shrink-0 self-start sm:self-auto"
               >
                 <Paperclip className="w-3.5 h-3.5" />
                 <span>Attach</span>
@@ -286,7 +286,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({
                 type="submit"
                 disabled={!heroPrompt.trim() || authStatus !== 'ready'}
                 title={!heroPrompt.trim() ? 'Type a question first' : 'Ask Doc'}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9381E] hover:bg-[#B82E18] disabled:opacity-45 text-white text-xs font-semibold transition-colors shrink-0"
               >
                 <span>Ask Doc</span>
                 <ArrowUp className="w-3.5 h-3.5" />
