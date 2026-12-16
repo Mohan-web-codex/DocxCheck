@@ -294,7 +294,7 @@ export default function LandingPage() {
           >
             {/* Callout Top-Left */}
             <div className="hidden lg:flex absolute -left-6 top-6 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E6E2D8] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#FCEEED] text-[#C93B26] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
@@ -305,7 +305,7 @@ export default function LandingPage() {
 
             {/* Callout Top-Right */}
             <div className="hidden lg:flex absolute -right-8 top-20 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#FCEEED] text-[#C93B26] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center">
                 <GitCompareArrows className="w-4 h-4" />
               </div>
               <div>
@@ -316,7 +316,7 @@ export default function LandingPage() {
 
             {/* Callout Bottom-Left */}
             <div className="hidden lg:flex absolute -left-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-[#EFF4F8] text-[#3B5978] flex items-center justify-center">
                 <Database className="w-4 h-4" />
               </div>
               <div>
@@ -327,7 +327,7 @@ export default function LandingPage() {
 
             {/* Callout Bottom-Right */}
             <div className="hidden lg:flex absolute -right-6 -bottom-4 z-20 items-center gap-2.5 px-3.5 py-2.5 rounded-2xl bg-white border border-[#E2DFD6] shadow-editorial text-left">
-              <div className="w-7 h-7 rounded-lg bg-[#EBF6F1] text-[#1A6B4A] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-lg bg-[#EEF6F1] text-[#1F6E43] flex items-center justify-center">
                 <ScanText className="w-4 h-4" />
               </div>
               <div>
