@@ -578,7 +578,7 @@ export const CompareClient: React.FC = () => {
       <div className="bg-white border-b border-[#E2DFD6] px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shrink-0">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <GitCompareArrows className="w-5 h-5 text-[#C93B26]" />
+            <GitCompareArrows className="w-5 h-5 text-[#D9381E]" />
             <h1 className="text-xl font-display font-semibold text-[#141413] tracking-tight">
               Hybrid Document Comparison &amp; Diff
             </h1>
@@ -615,9 +615,9 @@ export const CompareClient: React.FC = () => {
       <div className="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
         {/* Guest Tier Inline Upgrade Banner OR Error Banner */}
         {(guestBlockedSelection || errorBanner) && (
-          <div className="bg-white border border-[#FF5A45]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
+          <div className="bg-white border border-[#D9381E]/35 rounded-[22px] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-start gap-2.5 text-xs">
-              <ShieldAlert className="w-4 h-4 text-[#FF5A45] shrink-0 mt-0.5" />
+              <ShieldAlert className="w-4 h-4 text-[#D9381E] shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <div className="font-semibold text-[#1B1B1B]">
                   {errorBanner?.message ||
@@ -644,7 +644,7 @@ export const CompareClient: React.FC = () => {
                 <button
                   type="submit"
                   disabled={upgradeLoading}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white text-xs font-semibold hover:bg-[#E54D35] disabled:opacity-60"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#D9381E] text-white text-xs font-semibold hover:bg-[#B82E18] disabled:opacity-60"
                 >
                   {upgradeLoading ? 'Linking...' : 'Upgrade Free'}
                 </button>
@@ -667,7 +667,7 @@ export const CompareClient: React.FC = () => {
               handleSideDropUpload('source', e.dataTransfer.files);
             }}
             className={`lg:col-span-5 rounded-[22px] bg-white border p-5 flex flex-col justify-between gap-4 shadow-2xs transition-colors ${
-              dragOverSide === 'source' ? 'border-[#FF5A45] ring-2 ring-[#FF5A45]/20' : 'border-[#E6E4DF]'
+              dragOverSide === 'source' ? 'border-[#D9381E] ring-2 ring-[#D9381E]/20' : 'border-[#E6E4DF]'
             }`}
           >
             <div className="space-y-3">
@@ -687,7 +687,7 @@ export const CompareClient: React.FC = () => {
                 <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto" />
                 <div className="text-xs text-[#5C5B56]">
                   Drop here, or{' '}
-                  <label className="font-semibold text-[#C63623] hover:text-[#FF5A45] underline cursor-pointer">
+                  <label className="font-semibold text-[#D9381E] hover:text-[#D9381E] underline cursor-pointer">
                     browse files
                     <input
                       type="file"
@@ -696,7 +696,7 @@ export const CompareClient: React.FC = () => {
                       onChange={(e) => handleSideDropUpload('source', e.target.files)}
                     />
                   </label>
-                  {uploadingSide === 'source' && <span className="ml-2 font-mono text-[#FF5A45]">Uploading...</span>}
+                  {uploadingSide === 'source' && <span className="ml-2 font-mono text-[#D9381E]">Uploading...</span>}
                 </div>
                 <button
                   type="button"
@@ -747,7 +747,7 @@ export const CompareClient: React.FC = () => {
                         className="px-3 py-2.5 rounded-2xl bg-[#FAF9F5] border border-[#ECEAE2] flex items-center justify-between gap-2"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-7 h-7 rounded-lg bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center shrink-0">
+                          <span className="w-7 h-7 rounded-lg bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center shrink-0">
                             <FileText className="w-3.5 h-3.5" />
                           </span>
                           <div className="min-w-0">
@@ -777,7 +777,7 @@ export const CompareClient: React.FC = () => {
                             type="button"
                             onClick={() => setSourceDocIds((prev) => prev.filter((id) => id !== doc.id))}
                             aria-label={`Remove ${doc.title}`}
-                            className="p-1 text-[#5C5B56] hover:text-[#C63623]"
+                            className="p-1 text-[#5C5B56] hover:text-[#D9381E]"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -813,7 +813,7 @@ export const CompareClient: React.FC = () => {
                       type="button"
                       disabled={exportingFormat !== null}
                       onClick={() => handleExport('md')}
-                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#FF5A45] inline-flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#D9381E] inline-flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
                       <span>.MD</span>
@@ -822,7 +822,7 @@ export const CompareClient: React.FC = () => {
                       type="button"
                       disabled={exportingFormat !== null}
                       onClick={() => handleExport('json')}
-                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#FF5A45] inline-flex items-center gap-1"
+                      className="px-2.5 py-1.5 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-[11px] font-semibold text-[#1B1B1B] hover:border-[#D9381E] inline-flex items-center gap-1"
                     >
                       <Download className="w-3 h-3" />
                       <span>.JSON</span>
@@ -836,7 +836,7 @@ export const CompareClient: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCancelJob}
-                    className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#C63623] inline-flex items-center gap-1"
+                    className="px-3 py-2 rounded-xl bg-[#FAF9F5] border border-[#E6E4DF] text-xs font-semibold text-[#D9381E] inline-flex items-center gap-1"
                   >
                     <Square className="w-3 h-3" />
                     <span>Cancel</span>
@@ -852,7 +852,7 @@ export const CompareClient: React.FC = () => {
                         ? 'Select at least one Source and one Destination document'
                         : 'Run Hybrid Comparison'
                     }
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C93B26] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D9381E] hover:bg-[#A92E1C] disabled:opacity-45 text-white text-xs font-semibold transition-colors"
                   >
                     {isStarting || isPolling ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -897,13 +897,13 @@ export const CompareClient: React.FC = () => {
               handleSideDropUpload('target', e.dataTransfer.files);
             }}
             className={`lg:col-span-5 rounded-2xl bg-white border p-5 flex flex-col justify-between gap-4 transition-colors ${
-              dragOverSide === 'target' ? 'border-[#1D4ED8] ring-2 ring-[#1D4ED8]/20' : 'border-[#E2DFD6]'
+              dragOverSide === 'target' ? 'border-[#3B5978] ring-2 ring-[#3B5978]/20' : 'border-[#E2DFD6]'
             }`}
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5A45]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#D9381E]" />
                   <h2 className="text-sm font-heading font-bold text-[#1B1B1B]">Destination Documents</h2>
                 </div>
                 <span className="text-xs font-mono font-semibold text-[#5C5B56] tabular-nums">
@@ -915,7 +915,7 @@ export const CompareClient: React.FC = () => {
                 <UploadCloud className="w-5 h-5 text-[#7A7870] mx-auto" />
                 <div className="text-xs text-[#5C5B56]">
                   Drop here, or{' '}
-                  <label className="font-semibold text-[#C63623] hover:text-[#FF5A45] underline cursor-pointer">
+                  <label className="font-semibold text-[#D9381E] hover:text-[#D9381E] underline cursor-pointer">
                     browse files
                     <input
                       type="file"
@@ -924,7 +924,7 @@ export const CompareClient: React.FC = () => {
                       onChange={(e) => handleSideDropUpload('target', e.target.files)}
                     />
                   </label>
-                  {uploadingSide === 'target' && <span className="ml-2 font-mono text-[#1D4ED8]">Uploading...</span>}
+                  {uploadingSide === 'target' && <span className="ml-2 font-mono text-[#3B5978]">Uploading...</span>}
                 </div>
                 <button
                   type="button"
@@ -1003,7 +1003,7 @@ export const CompareClient: React.FC = () => {
                             type="button"
                             onClick={() => setTargetDocIds((prev) => prev.filter((id) => id !== doc.id))}
                             aria-label={`Remove ${doc.title}`}
-                            className="p-1 text-[#5C5B56] hover:text-[#C63623]"
+                            className="p-1 text-[#5C5B56] hover:text-[#D9381E]"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -1025,7 +1025,7 @@ export const CompareClient: React.FC = () => {
                   aria-label="Toggle Web Origin Search"
                   onClick={() => setIncludeWebOriginSearch((prev) => !prev)}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
-                    includeWebOriginSearch ? 'bg-[#FF5A45]' : 'bg-[#D6D3CB]'
+                    includeWebOriginSearch ? 'bg-[#D9381E]' : 'bg-[#D6D3CB]'
                   }`}
                 >
                   <span
@@ -1054,7 +1054,7 @@ export const CompareClient: React.FC = () => {
         {isPolling && (
           <div className="bg-white border border-[#E6E4DF] rounded-[22px] p-4 flex items-center justify-between gap-4 shadow-2xs">
             <div className="flex items-center gap-3 text-xs">
-              <Loader2 className="w-4 h-4 animate-spin text-[#FF5A45]" />
+              <Loader2 className="w-4 h-4 animate-spin text-[#D9381E]" />
               <div>
                 <div className="font-semibold text-[#1B1B1B]">
                   Executing candidate retrieval &amp; passage alignment...
@@ -1200,7 +1200,7 @@ export const CompareClient: React.FC = () => {
                     onClick={() => setSelectedMatchId(highestMatch.id)}
                     className="w-full p-2.5 rounded-xl bg-[#FFF7ED] border border-[#FDBA74]/50 flex items-center justify-between text-left text-[11px] hover:bg-[#FFEDD5] transition-colors"
                   >
-                    <span className="text-[#C63623] font-medium truncate">
+                    <span className="text-[#D9381E] font-medium truncate">
                       Highest Match: Page {highestMatch.sourcePage} ({Math.round(highestMatch.confidence * 100)}%)
                     </span>
                     <span className="font-semibold text-[#1B1B1B] shrink-0 ml-2">Jump &rarr;</span>
@@ -1221,18 +1221,18 @@ export const CompareClient: React.FC = () => {
                       {
                         label: targetDocDetail?.title || 'Primary Target Document',
                         pct: Math.min(100, Math.round(summary.exactOverlapPct + summary.nearExactPct)),
-                        bar: 'bg-[#FF5A45]',
+                        bar: 'bg-[#D9381E]',
                       },
                       {
                         label: 'Cross-Concept Semantic Overlap',
                         pct: Math.min(100, Math.round(summary.semanticSimilarityPct)),
-                        bar: 'bg-[#1D4ED8]',
+                        bar: 'bg-[#3B5978]',
                       },
                     ].map((row) => (
                       <div key={row.label} className="space-y-1 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-[#1B1B1B] truncate">{row.label}</span>
-                          <span className="font-mono font-bold text-[#C63623] shrink-0 tabular-nums">
+                          <span className="font-mono font-bold text-[#D9381E] shrink-0 tabular-nums">
                             {row.pct}% overlap
                           </span>
                         </div>
@@ -1275,7 +1275,7 @@ export const CompareClient: React.FC = () => {
                             <div className="font-semibold text-[#3B5978] truncate">{ext.title}</div>
                             <div className="text-[10px] text-[#5C5B56] font-mono">{ext.source}</div>
                           </div>
-                          <span className="px-2 py-0.5 rounded bg-[#FFF0ED] text-[#C63623] font-mono font-bold text-[10px] shrink-0">
+                          <span className="px-2 py-0.5 rounded bg-[#FDF2F0] text-[#D9381E] font-mono font-bold text-[10px] shrink-0">
                             {Math.round(ext.relevanceScore * 100)}%
                           </span>
                         </a>
@@ -1301,7 +1301,7 @@ export const CompareClient: React.FC = () => {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-[#FAF9F5] border border-[#ECEAE2] space-y-1.5">
-                    <div className="font-semibold text-[#C63623]">Missing from Target ({structural.missingInTarget.length})</div>
+                    <div className="font-semibold text-[#D9381E]">Missing from Target ({structural.missingInTarget.length})</div>
                     {structural.missingInTarget.length === 0 ? (
                       <div className="text-[#5C5B56]">None detected</div>
                     ) : (
@@ -1363,7 +1363,7 @@ export const CompareClient: React.FC = () => {
           <div className="px-5 py-3.5 bg-[#FAF9F5] border-b border-[#ECE9E0] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1.5 text-base font-display font-semibold text-[#171614]">
-                <ArrowLeftRight className="w-4 h-4 text-[#C93B26]" />
+                <ArrowLeftRight className="w-4 h-4 text-[#D9381E]" />
                 <span>Synchronized Clause Comparator</span>
               </span>
               <span className="hidden sm:inline text-xs text-[#525049]">Sync Scroll</span>
@@ -1421,7 +1421,7 @@ export const CompareClient: React.FC = () => {
                       <span
                         className={`w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center ${
                           item.done
-                            ? 'bg-[#1A6B4A] text-white'
+                            ? 'bg-[#1F6E43] text-white'
                             : 'bg-[#F4F2EC] text-[#171614] border border-[#E2DFD6]'
                         }`}
                       >
@@ -1493,7 +1493,7 @@ export const CompareClient: React.FC = () => {
                 >
                   <div className="px-4 py-3 bg-white border-b border-[#ECE9E0] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="w-2 h-2 rounded-full bg-[#C93B26] shrink-0" />
+                      <span className="w-2 h-2 rounded-full bg-[#D9381E] shrink-0" />
                       <span className="text-xs font-semibold text-[#171614] truncate">
                         {targetDocDetail?.title || 'Destination Document'}
                       </span>
@@ -1552,7 +1552,7 @@ export const CompareClient: React.FC = () => {
                             onClick={() => setSelectedMatchId(m.id)}
                             className={`w-full text-left p-3 rounded-xl border transition-all space-y-1.5 ${
                               active
-                                ? 'bg-white border-[#C93B26] ring-1 ring-[#C93B26]/20'
+                                ? 'bg-white border-[#D9381E] ring-1 ring-[#D9381E]/20'
                                 : 'bg-white border-[#E2DFD6] hover:border-[#171614]/30'
                             }`}
                           >
@@ -1569,7 +1569,7 @@ export const CompareClient: React.FC = () => {
                             </p>
                             <div className="flex items-center justify-between text-[10px] font-mono text-[#525049]">
                               <span>Src p.{m.sourcePage} &rarr; Tgt p.{m.targetPage}</span>
-                              <span className="font-sans font-semibold text-[#C93B26]">Inspect &rarr;</span>
+                              <span className="font-sans font-semibold text-[#D9381E]">Inspect &rarr;</span>
                             </div>
                           </button>
                         );
@@ -1588,15 +1588,15 @@ export const CompareClient: React.FC = () => {
         </div>
 
         {activeRun?.status === 'failed' && !isPolling && (
-          <div className="bg-white border border-[#FF5A45]/40 rounded-[22px] p-4 flex items-center justify-between text-xs shadow-2xs">
-            <div className="flex items-center gap-2 text-[#C63623]">
+          <div className="bg-white border border-[#D9381E]/40 rounded-[22px] p-4 flex items-center justify-between text-xs shadow-2xs">
+            <div className="flex items-center gap-2 text-[#D9381E]">
               <XCircle className="w-4 h-4 shrink-0" />
               <span>{activeRun.summary?.error || 'Comparison failed.'}</span>
             </div>
             <button
               type="button"
               onClick={handleRunComparison}
-              className="px-3.5 py-1.5 rounded-xl bg-[#FF5A45] text-white font-semibold"
+              className="px-3.5 py-1.5 rounded-xl bg-[#D9381E] text-white font-semibold"
             >
               Retry Comparison
             </button>
