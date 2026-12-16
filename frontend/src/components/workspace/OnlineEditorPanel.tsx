@@ -265,7 +265,7 @@ export const OnlineEditorPanel: React.FC = () => {
   if (!documentsLoading && documents.length === 0) {
     return (
       <div className="p-10 rounded-[24px] bg-white border border-[#E6E4DF] text-center space-y-4 shadow-2xs">
-        <div className="w-12 h-12 rounded-2xl bg-[#FFF0ED] text-[#FF5A45] flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-2xl bg-[#FDF2F0] text-[#D9381E] flex items-center justify-center mx-auto">
           <PenTool className="w-6 h-6" />
         </div>
         <h3 className="text-lg font-semibold text-[#171614] font-display">No Documents in Online Editor</h3>
@@ -273,7 +273,7 @@ export const OnlineEditorPanel: React.FC = () => {
           Upload a DOCX, PDF, or text file directly here to begin editing safely—your original v1 file always stays immutable.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold cursor-pointer transition-colors">
+          <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D9381E] hover:bg-[#B82E18] text-white text-xs font-semibold cursor-pointer transition-colors">
             <UploadCloud className="w-3.5 h-3.5" />
             <span>{uploadingDoc ? 'Uploading...' : 'Upload File'}</span>
             <input type="file" className="hidden" onChange={(e) => handleDirectUpload(e.target.files)} />
@@ -295,7 +295,7 @@ export const OnlineEditorPanel: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
           <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white border border-[#E6E4DF] hover:border-[#1B1B1B] text-xs font-semibold text-[#1B1B1B] cursor-pointer shadow-2xs shrink-0 transition-colors">
-            <UploadCloud className="w-3.5 h-3.5 text-[#FF5A45]" />
+            <UploadCloud className="w-3.5 h-3.5 text-[#D9381E]" />
             <span>{uploadingDoc ? 'Uploading...' : '+ Upload / Switch'}</span>
             <input type="file" className="hidden" onChange={(e) => handleDirectUpload(e.target.files)} />
           </label>
@@ -342,7 +342,7 @@ export const OnlineEditorPanel: React.FC = () => {
             type="button"
             onClick={() => handleExport('docx')}
             disabled={!!exportingFormat || !selectedDocId}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#D9381E] hover:bg-[#B82E18] text-white text-xs font-semibold shadow-sm disabled:opacity-50"
           >
             <Download className="w-3.5 h-3.5" />
             <span>{exportingFormat === 'docx' ? 'Exporting...' : 'Export DOCX'}</span>
@@ -361,7 +361,7 @@ export const OnlineEditorPanel: React.FC = () => {
 
       {/* Banners */}
       {error && (
-        <div className="p-3.5 rounded-2xl bg-[#FFF0ED] border border-[#FF5A45]/30 flex items-center justify-between text-xs text-[#C63623]">
+        <div className="p-3.5 rounded-2xl bg-[#FDF2F0] border border-[#D9381E]/30 flex items-center justify-between text-xs text-[#D9381E]">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
@@ -462,7 +462,7 @@ export const OnlineEditorPanel: React.FC = () => {
           {/* Paper Canvas */}
           <div className="rounded-[24px] bg-white border border-[#E6E4DF] shadow-2xs overflow-hidden p-2 sm:p-6">
             <div className="px-4 pt-2 pb-3 border-b border-[#ECEAE2] flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider">
-              <span className="text-[#C63623] font-bold">
+              <span className="text-[#D9381E] font-bold">
                 LIVE DRAFT REVISION &middot; BASELINE LOCKED ({editorState?.immutableBaseVersion?.versionLabel || 'v1'})
               </span>
               <span className="text-[#7A7870]">Select any paragraph to propose an inline AI diff</span>
@@ -470,7 +470,7 @@ export const OnlineEditorPanel: React.FC = () => {
 
             {loadingDoc ? (
               <div className="p-12 text-center text-xs text-[#5C5B56] flex flex-col items-center gap-2">
-                <Loader2 className="w-5 h-5 animate-spin text-[#FF5A45]" />
+                <Loader2 className="w-5 h-5 animate-spin text-[#D9381E]" />
                 <span>Loading document revision into TipTap editor...</span>
               </div>
             ) : (
@@ -486,11 +486,11 @@ export const OnlineEditorPanel: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.99 }}
                 transition={{ duration: 0.22 }}
-                className="p-6 rounded-2xl bg-[#FAF9F5] border border-[#C93B26]/35 space-y-4"
+                className="p-6 rounded-2xl bg-[#FAF9F5] border border-[#D9381E]/35 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-7 h-7 rounded-lg bg-[#FF5A45] text-white flex items-center justify-center shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#D9381E] text-white flex items-center justify-center shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </span>
                     <div>
@@ -507,11 +507,11 @@ export const OnlineEditorPanel: React.FC = () => {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-4 rounded-2xl bg-[#FFE9E5] border border-[#FAC6BE] space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#C63623]">
+                    <div className="flex items-center justify-between text-[10px] font-mono font-bold uppercase text-[#D9381E]">
                       <span>ORIGINAL (BEFORE)</span>
                       <span>Current Clause</span>
                     </div>
-                    <p className="text-[#1B1B1B]/80 whitespace-pre-wrap leading-relaxed line-through decoration-[#C63623]/40">
+                    <p className="text-[#1B1B1B]/80 whitespace-pre-wrap leading-relaxed line-through decoration-[#D9381E]/40">
                       {proposal.originalText}
                     </p>
                   </div>
@@ -541,7 +541,7 @@ export const OnlineEditorPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleRejectProposal}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F0EFEB] hover:bg-[#FFF0ED] text-xs font-semibold text-[#C63623] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F0EFEB] hover:bg-[#FDF2F0] text-xs font-semibold text-[#D9381E] transition-colors"
                     >
                       <X className="w-3.5 h-3.5" />
                       <span>Reject</span>
@@ -566,7 +566,7 @@ export const OnlineEditorPanel: React.FC = () => {
           {/* Card 1: Writing Actions */}
           <div className="p-5 rounded-[22px] bg-white border border-[#E6E4DF] shadow-2xs space-y-3.5">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#FF5A45]" />
+              <Sparkles className="w-4 h-4 text-[#D9381E]" />
               <h3 className="text-sm font-bold text-[#1B1B1B] font-heading">Writing Actions</h3>
             </div>
 
@@ -607,7 +607,7 @@ export const OnlineEditorPanel: React.FC = () => {
                 onClick={handleProposeAiEdit}
                 disabled={proposing || !selectedDocId}
                 aria-label="Propose AI Edit"
-                className="w-8 h-8 rounded-full bg-[#C63623] hover:bg-[#FF5A45] text-white flex items-center justify-center shrink-0 disabled:opacity-50 transition-colors"
+                className="w-8 h-8 rounded-full bg-[#D9381E] hover:bg-[#D9381E] text-white flex items-center justify-center shrink-0 disabled:opacity-50 transition-colors"
               >
                 {proposing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowUp className="w-4 h-4" />}
               </button>
@@ -633,7 +633,7 @@ export const OnlineEditorPanel: React.FC = () => {
                 type="button"
                 disabled={!!exportingFormat || !selectedDocId}
                 onClick={() => handleExport(quickConvertFormat)}
-                className="px-4 py-2 rounded-xl bg-[#FF5A45] hover:bg-[#E54D35] text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                className="px-4 py-2 rounded-xl bg-[#D9381E] hover:bg-[#B82E18] text-white text-xs font-semibold disabled:opacity-50 transition-colors"
               >
                 Convert
               </button>
@@ -671,7 +671,7 @@ export const OnlineEditorPanel: React.FC = () => {
                       type="button"
                       onClick={() => handleRestoreRevision(rev.id)}
                       disabled={restoringId === rev.id}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1D4ED8] hover:underline"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B5978] hover:underline"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>{restoringId === rev.id ? 'Restoring...' : 'Restore'}</span>
