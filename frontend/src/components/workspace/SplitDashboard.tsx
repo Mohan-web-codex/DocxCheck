@@ -85,7 +85,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({ initialDocId = n
 
   if (viewMode === 'hero') {
     return (
-      <div className="flex-1 w-full bg-[#FBF9F5] px-4 sm:px-6 py-5 lg:py-6 flex flex-col items-center">
+      <div className="ask-warm-glow flex-1 w-full bg-[#FBF9F5] px-4 sm:px-6 py-5 lg:py-6 flex flex-col items-center">
         <div className="w-full max-w-4xl mx-auto space-y-5">
           <div className="text-center space-y-2 pt-2">
             <h1 className="text-3xl sm:text-[44px] leading-tight font-display font-semibold tracking-tight text-[#141413]">
@@ -243,7 +243,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({ initialDocId = n
           <div className="space-y-4 pt-1">
             <h2 className="text-xl font-display font-semibold text-[#141413] tracking-tight">Explore with Ask Doc</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-              <Link href="/workspace/compare" className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 transition-all group">
+              <Link href="/workspace/compare" className="editorial-card tactile-card p-4 flex flex-col justify-between gap-3 group">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-xl bg-[#FDF2F0] border border-[#F5C6BE] text-[#D9381E] flex items-center justify-center shrink-0">
@@ -271,7 +271,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({ initialDocId = n
                 </div>
               </Link>
 
-              <Link href="/workspace/summarize-translate?mode=translate" className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 transition-all group">
+              <Link href="/workspace/summarize-translate?mode=translate" className="editorial-card tactile-card p-4 flex flex-col justify-between gap-3 group">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-xl bg-[#EFF4F8] border border-[#C5D4E3] text-[#3B5978] flex items-center justify-center shrink-0">
@@ -300,7 +300,7 @@ export const SplitDashboard: React.FC<SplitDashboardProps> = ({ initialDocId = n
                 </div>
               </Link>
 
-              <Link href="/workspace/summarize-translate?mode=summarize" className="editorial-card p-4 flex flex-col justify-between gap-3 hover:border-[#141413]/40 transition-all group">
+              <Link href="/workspace/summarize-translate?mode=summarize" className="editorial-card tactile-card p-4 flex flex-col justify-between gap-3 group">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-xl bg-[#FEF6EE] border border-[#F5D5B8] text-[#B45309] flex items-center justify-center shrink-0">

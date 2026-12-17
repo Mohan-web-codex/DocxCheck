@@ -260,7 +260,9 @@ export const ActivityClient: React.FC = () => {
               })}
             </div>
             <div className="relative h-2 w-full rounded-full bg-[#F3F0E8] overflow-hidden">
-              <div className="h-full rounded-full bg-[#1F6E43] transition-all duration-300" style={{ width: `${Math.max(12, featuredPct)}%` }} />
+              <div className="relative h-full rounded-full bg-[#1F6E43] transition-all duration-300 overflow-hidden" style={{ width: `${Math.max(12, featuredPct)}%` }}>
+                <div className="absolute inset-0 pipe-shimmer" />
+              </div>
             </div>
           </div>
         </div>
