@@ -91,6 +91,117 @@ h1, h2, h3, h4, .font-heading {
   background-color: var(--color-canvas);
 }
 
+.hero-warm-glow {
+  background: radial-gradient(75% 65% at 50% 0%, rgba(217, 56, 30, 0.08) 0%, rgba(180, 83, 9, 0.04) 48%, rgba(251, 249, 245, 0) 100%);
+}
+
+.ask-warm-glow {
+  background: radial-gradient(70% 80% at 50% 15%, rgba(217, 56, 30, 0.06) 0%, rgba(243, 240, 232, 0.45) 55%, rgba(251, 249, 245, 0) 100%);
+}
+
+@keyframes wordSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(110%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.word-mask > span {
+  display: inline-block;
+  animation: wordSlideUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-card {
+  animation: cardReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tactile-card {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              border-color 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tactile-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px -12px rgba(20, 20, 19, 0.12), 0 4px 10px -4px rgba(20, 20, 19, 0.05);
+  border-color: var(--color-border-strong);
+}
+
+@keyframes roller {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.roller-viewport {
+  overflow: hidden;
+  width: 100%;
+  mask-image: linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 6%, black 94%, transparent 100%);
+}
+
+.roller-track {
+  display: flex;
+  width: max-content;
+  animation: roller 36s linear infinite;
+}
+
+.roller-viewport:hover .roller-track,
+.roller-track:hover {
+  animation-play-state: paused;
+}
+
+.pipe-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.8s infinite linear;
+}
+
+@keyframes barGrow {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.bar-grow {
+  transform-origin: left center;
+  animation: barGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes marqueeScroll {
   0% {
     transform: translateX(0);
