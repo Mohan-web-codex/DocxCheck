@@ -100,12 +100,15 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="pt-14 pb-12 px-4 sm:px-6 text-center">
+      <section className="hero-warm-glow pt-14 pb-12 px-4 sm:px-6 text-center">
         <div className="max-w-4xl mx-auto space-y-6">
           <h1 className="text-4xl sm:text-6xl font-display font-semibold tracking-tight leading-[1.08] text-[#141413]">
-            Make every document
+            <span className="word-mask"><span style={{ animationDelay: '0ms' }}>Make</span></span>{' '}
+            <span className="word-mask"><span style={{ animationDelay: '60ms' }}>every</span></span>{' '}
+            <span className="word-mask"><span style={{ animationDelay: '120ms' }}>document</span></span>
             <br />
-            work together.
+            <span className="word-mask"><span className="italic text-[#D9381E]" style={{ animationDelay: '180ms' }}>work</span></span>{' '}
+            <span className="word-mask"><span className="italic text-[#D9381E]" style={{ animationDelay: '240ms' }}>together.</span></span>
           </h1>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
@@ -235,17 +238,24 @@ export default function LandingPage() {
       </section>
 
       {/* Capability Marquee */}
-      <div className="border-y border-[#E6E2D8] bg-[#F3F0E8]/60 py-3 px-4 overflow-hidden">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-center gap-6 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#57534E]">
-          <span>DOCUMENT INTELLIGENCE</span>
-          <span>&bull;</span>
-          <span>SEMANTIC SIMILARITY</span>
-          <span>&bull;</span>
-          <span>SIDE-BY-SIDE COMPARISON</span>
-          <span>&bull;</span>
-          <span>AUTO-OCR ENGINE</span>
-          <span>&bull;</span>
-          <span>INDEXING 14 PDFS &middot; 72%</span>
+      <div className="border-y border-[#E6E2D8] bg-[#F3F0E8]/60 py-3 overflow-hidden">
+        <div className="roller-viewport">
+          <div className="roller-track flex items-center gap-8 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#57534E]">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-8 pr-8 shrink-0">
+                <span>DOCUMENT INTELLIGENCE</span>
+                <span>&bull;</span>
+                <span>SEMANTIC SIMILARITY</span>
+                <span>&bull;</span>
+                <span>SIDE-BY-SIDE COMPARISON</span>
+                <span>&bull;</span>
+                <span>AUTO-OCR ENGINE</span>
+                <span>&bull;</span>
+                <span className="text-[#1F6E43]">INDEXING 14 PDFS &middot; 72%</span>
+                <span>&bull;</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -348,10 +358,14 @@ export default function LandingPage() {
             { icon: PenTool, title: 'Online Editor', desc: 'TipTap editing with non-destructive v2 clause revisions and instant rollback.' },
             { icon: FileSpreadsheet, title: 'Excel Intelligence', desc: 'Deterministic workbook audits, z-score outlier coordinates, and trend plots.' },
             { icon: FileBarChart, title: 'Reports & Insights', desc: 'Compile cited evidence dossiers and export in PDF, DOCX, XLSX, CSV, or JSON.' },
-          ].map((c) => {
+          ].map((c, idx) => {
             const Icon = c.icon;
             return (
-              <div key={c.title} className="editorial-card p-5 flex flex-col justify-between gap-3 h-full">
+              <div
+                key={c.title}
+                style={{ animationDelay: `${idx * 60}ms` }}
+                className="editorial-card tactile-card reveal-card p-5 flex flex-col justify-between gap-3 h-full"
+              >
                 <div className="space-y-2">
                   <span className="w-8 h-8 rounded-lg bg-[#F3F0E8] text-[#141413] flex items-center justify-center">
                     <Icon className="w-4 h-4" />
@@ -411,8 +425,12 @@ export default function LandingPage() {
             ['1. Evidence before conclusions', 'Every summary, diff, and Q&A answer links back to verified page citations.'],
             ['2. Human control over AI changes', 'Original v1 uploads remain immutable; proposed edits require explicit approval.'],
             ['3. Tenant-isolated privacy', 'Guest sessions auto-clean after 24 hours with zero cross-workspace leakage.'],
-          ].map(([title, desc]) => (
-            <div key={title} className="editorial-card p-5 space-y-2">
+          ].map(([title, desc], idx) => (
+            <div
+              key={title}
+              style={{ animationDelay: `${idx * 70}ms` }}
+              className="editorial-card tactile-card reveal-card p-5 space-y-2"
+            >
               <ShieldCheck className="w-4 h-4 text-[#1F6E43]" />
               <div className="text-xs font-heading font-bold">{title}</div>
               <p className="text-xs text-[#57534E] leading-relaxed">{desc}</p>
